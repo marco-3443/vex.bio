@@ -55,6 +55,8 @@ const btnCancelEditLink = document.getElementById('btnCancelEditLink');
 const editLinkId = document.getElementById('editLinkId');
 const linkTitle = document.getElementById('linkTitle');
 const linkCategory = document.getElementById('linkCategory');
+const linkCategoryCustomWrap = document.getElementById('linkCategoryCustomWrap');
+const linkCategoryCustom = document.getElementById('linkCategoryCustom');
 const linkDescription = document.getElementById('linkDescription');
 const linkUrl = document.getElementById('linkUrl');
 const linkBadgeText = document.getElementById('linkBadgeText');
@@ -455,6 +457,46 @@ inputCustomIconFile.addEventListener('change', async () => {
 
 // ---------------- Links CRUD & Reorder ----------------
 
+const PRESET_CATEGORIES = Array.from(linkCategory.options)
+  .map((opt) => opt.value)
+  .filter((val) => val !== '__custom__');
+
+function syncCategoryCustomVisibility() {
+  const isCustom = linkCategory.value === '__custom__';
+  linkCategoryCustomWrap.classList.toggle('hidden', !isCustom);
+  linkCategoryCustom.required = isCustom;
+}
+
+function setLinkCategoryValue(rawCategory) {
+  const cat = String(rawCategory || 'عام').trim() || 'عام';
+  if (PRESET_CATEGORIES.includes(cat)) {
+    linkCategory.value = cat;
+    linkCategoryCustom.value = '';
+  } else {
+    linkCategory.value = '__custom__';
+    linkCategoryCustom.value = cat;
+  }
+  syncCategoryCustomVisibility();
+}
+
+function getSelectedLinkCategory() {
+  if (linkCategory.value === '__custom__') {
+    const customVal = linkCategoryCustom.value.trim();
+    if (!customVal) {
+      throw new Error('يرجى كتابة اسم التصنيف المخصص');
+    }
+    return customVal;
+  }
+  return linkCategory.value.trim() || 'عام';
+}
+
+linkCategory.addEventListener('change', () => {
+  syncCategoryCustomVisibility();
+  if (linkCategory.value === '__custom__') {
+    linkCategoryCustom.focus();
+  }
+});
+
 function resetLinkForm() {
   editLinkId.value = '';
   linkFormHeading.textContent = '➕ إضافة زر جديد';
@@ -463,7 +505,7 @@ function resetLinkForm() {
   linkTitle.value = '';
   linkDescription.value = '';
   linkUrl.value = '';
-  linkCategory.value = 'عام';
+  setLinkCategoryValue('عام');
   linkBadgeText.value = '';
   linkIsVisible.checked = true;
   selectedIconType = 'simple_icon';
@@ -486,7 +528,7 @@ function populateLinkFormForEdit(link) {
   linkTitle.value = link.title || '';
   linkDescription.value = link.description || '';
   linkUrl.value = link.url || '';
-  linkCategory.value = link.category || 'عام';
+  setLinkCategoryValue(link.category || 'عام');
   linkBadgeText.value = link.badge_text || '';
   linkIsVisible.checked = Boolean(link.is_visible);
 
@@ -518,7 +560,7 @@ linkForm.addEventListener('submit', async (e) => {
       title,
       description: linkDescription.value.trim() || null,
       url,
-      category: linkCategory.value.trim() || 'عام',
+      category: getSelectedLinkCategory(),
       badge_text: linkBadgeText.value.trim() || null,
       icon_type: selectedIconType,
       icon_value: selectedIconValue,

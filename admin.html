@@ -89,13 +89,31 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1.5">
                 <label for="linkCategory" class="block text-xs font-extrabold text-slate-300">التصنيف</label>
-                <input
-                  id="linkCategory"
-                  type="text"
-                  value="عام"
-                  placeholder="مثال: مشاريعي، التواصل..."
-                  class="input-field"
-                />
+                <select id="linkCategory" class="input-field">
+                  <option value="عام" selected>🌐 عام</option>
+                  <option value="مشاريعي البرمجية">💻 مشاريعي البرمجية</option>
+                  <option value="تعريبات الألعاب">🎮 تعريبات الألعاب</option>
+                  <option value="تواصل اجتماعي">📱 تواصل اجتماعي</option>
+                  <option value="سيرفرات الديسكورد">💬 سيرفرات الديسكورد</option>
+                  <option value="ألعاب ومنصات">🕹️ ألعاب ومنصات</option>
+                  <option value="قنواتي وبثوثي">📺 قنواتي وبثوثي</option>
+                  <option value="ذكاء اصطناعي وشخصيات">🤖 ذكاء اصطناعي وشخصيات</option>
+                  <option value="بوتات وأدوات">🛠️ بوتات وأدوات</option>
+                  <option value="مودات وتعديلات">🧩 مودات وتعديلات</option>
+                  <option value="تصميم ومونتاج">🎨 تصميم ومونتاج</option>
+                  <option value="أنمي ومانجا">⛩️ أنمي ومانجا</option>
+                  <option value="دعم مادي ومتاجر">💎 دعم مادي ومتاجر</option>
+                  <option value="مواقعي وروابطي">🔗 مواقعي وروابطي</option>
+                  <option value="__custom__">➕ تصنيف مخصص...</option>
+                </select>
+                <div id="linkCategoryCustomWrap" class="hidden pt-1.5">
+                  <input
+                    id="linkCategoryCustom"
+                    type="text"
+                    placeholder="اكتب اسم التصنيف الجديد..."
+                    class="input-field text-xs py-2"
+                  />
+                </div>
               </div>
               <div class="space-y-1.5">
                 <label for="linkBadgeText" class="block text-xs font-extrabold text-slate-300">شارة (اختياري)</label>
