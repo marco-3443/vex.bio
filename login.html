@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>تسجيل الدخول | إدارة الملف الشخصي</title>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('wessam_bio_theme_cache_v1');
+          if (!raw) return;
+          var t = JSON.parse(raw);
+          var r = document.documentElement;
+          if (t.bgMain) r.style.setProperty('--bg-main', t.bgMain);
+          if (t.bgCard) r.style.setProperty('--bg-card', t.bgCard);
+          if (t.bgElevated) r.style.setProperty('--bg-elevated', t.bgElevated);
+          if (t.borderColor) r.style.setProperty('--border-color', t.borderColor);
+          if (t.accentPrimary) r.style.setProperty('--accent-primary', t.accentPrimary);
+          if (t.accentContrast) r.style.setProperty('--accent-contrast', t.accentContrast);
+          if (t.accentSecondary) r.style.setProperty('--accent-secondary', t.accentSecondary);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,13 +29,12 @@
     />
   </head>
   <body
-    class="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#060911] text-slate-100 antialiased"
-    style="background: radial-gradient(circle at top center, rgba(251, 191, 36, 0.08), transparent 45%), #060911;"
+    class="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[var(--bg-main)] text-slate-100 antialiased"
   >
     <main class="w-full max-w-md">
       <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
         <div class="text-center space-y-2">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-[#060911] border border-[#1e293b] grid place-items-center text-2xl">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center text-2xl">
             🔐
           </div>
           <h1 class="text-2xl font-black text-white">تسجيل دخول الإدارة</h1>
@@ -68,8 +84,8 @@
           </button>
         </form>
 
-        <div class="pt-4 border-t border-[#1e293b] flex items-center justify-between text-xs font-bold">
-          <a href="./" class="text-slate-400 hover:text-[#fbbf24] transition">
+        <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between text-xs font-bold">
+          <a href="./" class="text-slate-400 hover:text-[var(--accent-primary)] transition">
             ← العودة للملف الشخصي
           </a>
           <span class="text-slate-500">wessam alghamdy63</span>

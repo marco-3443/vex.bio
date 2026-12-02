@@ -2,14 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-main: #09090b;
+  --bg-card: #111114;
+  --bg-elevated: #18181c;
+  --border-color: #27272a;
+  --accent-primary: #fafafa;
+  --accent-contrast: #09090b;
+  --accent-secondary: #a1a1aa;
+  --accent-glow: rgba(250, 250, 250, 0.12);
+}
+
 @layer base {
   html {
     font-family: 'Cairo', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
+    background-color: var(--bg-main);
   }
 
   body {
-    background-color: #060911;
+    background-color: var(--bg-main);
     color: #f8fafc;
     min-height: 100vh;
     overflow-x: hidden;
@@ -17,16 +29,21 @@
 }
 
 .surface-card {
-  background: rgba(15, 22, 38, 0.86);
-  border: 1px solid #1e293b;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   backdrop-filter: blur(12px);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
 }
 
 .input-field {
   width: 100%;
   border-radius: 0.75rem;
-  background-color: #060911;
-  border: 1px solid #1e293b;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
   color: #f8fafc;
   padding: 0.65rem 0.9rem;
   font-size: 0.925rem;
@@ -36,8 +53,8 @@
 
 .input-field:focus {
   outline: none;
-  border-color: #fbbf24;
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
 .btn-primary {
@@ -46,8 +63,8 @@
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.75rem;
-  background-color: #fbbf24;
-  color: #060911;
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast);
   font-weight: 900;
   padding: 0.65rem 1.25rem;
   transition: filter 0.15s ease, transform 0.15s ease;
@@ -69,9 +86,9 @@
   justify-content: center;
   gap: 0.4rem;
   border-radius: 0.75rem;
-  background-color: #0f1626;
+  background-color: var(--bg-elevated);
   color: #e2e8f0;
-  border: 1px solid #1e293b;
+  border: 1px solid var(--border-color);
   font-weight: 800;
   padding: 0.5rem 0.9rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -79,8 +96,8 @@
 }
 
 .btn-ghost:hover:not(:disabled) {
-  border-color: #38bdf8;
-  background-color: #131c31;
+  border-color: var(--accent-primary);
+  background-color: var(--bg-card);
 }
 
 .admin-tab-btn {
@@ -89,16 +106,16 @@
   font-size: 0.9rem;
   font-weight: 800;
   color: #cbd5e1;
-  background-color: #0f1626;
-  border: 1px solid #1e293b;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
   transition: all 0.15s ease;
   cursor: pointer;
 }
 
 .admin-tab-btn.active {
-  background-color: #fbbf24;
-  color: #060911;
-  border-color: #fbbf24;
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast);
+  border-color: var(--accent-primary);
 }
 
 .icon-mode-btn {
@@ -107,14 +124,14 @@
   font-size: 0.8rem;
   font-weight: 800;
   color: #cbd5e1;
-  background-color: #060911;
-  border: 1px solid #1e293b;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
   transition: all 0.15s ease;
   cursor: pointer;
 }
 
 .icon-mode-btn.active {
-  background-color: #38bdf8;
-  color: #060911;
-  border-color: #38bdf8;
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast);
+  border-color: var(--accent-primary);
 }

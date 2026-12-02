@@ -9,8 +9,20 @@ import {
   renderBioIconHtml,
   searchBioIcons,
 } from './bioIcons.js';
+import {
+  BIO_THEMES,
+  DEFAULT_THEME_ID,
+  applyCachedThemeSync,
+  applyThemeToDocument,
+  buildCustomThemeObject,
+  hexToRgba,
+  normalizeHex,
+  resolveThemeConfig,
+} from './bioThemes.js';
 
 const BASE = import.meta.env.BASE_URL;
+
+applyCachedThemeSync();
 
 const profileAdminRoot = document.getElementById('profileAdminRoot');
 const adminToast = document.getElementById('adminToast');
@@ -34,10 +46,20 @@ const btnClearAvatar = document.getElementById('btnClearAvatar');
 const inputBannerFile = document.getElementById('inputBannerFile');
 const inputBannerUrl = document.getElementById('inputBannerUrl');
 const btnClearBanner = document.getElementById('btnClearBanner');
-const inputAccentPicker = document.getElementById('inputAccentPicker');
-const inputAccentColor = document.getElementById('inputAccentColor');
-const inputBgTheme = document.getElementById('inputBgTheme');
 const btnSaveIdentity = document.getElementById('btnSaveIdentity');
+
+// Theme Picker & Custom Builder
+const themePresetsGrid = document.getElementById('themePresetsGrid');
+const activeThemeBadge = document.getElementById('activeThemeBadge');
+const btnActivateCustomTheme = document.getElementById('btnActivateCustomTheme');
+const customBgMainPicker = document.getElementById('customBgMainPicker');
+const customBgMainHex = document.getElementById('customBgMainHex');
+const customBgCardPicker = document.getElementById('customBgCardPicker');
+const customBgCardHex = document.getElementById('customBgCardHex');
+const customAccentPrimaryPicker = document.getElementById('customAccentPrimaryPicker');
+const customAccentPrimaryHex = document.getElementById('customAccentPrimaryHex');
+const customAccentSecondaryPicker = document.getElementById('customAccentSecondaryPicker');
+const customAccentSecondaryHex = document.getElementById('customAccentSecondaryHex');
 
 // Identity Preview
 const previewBannerWrap = document.getElementById('previewBannerWrap');
@@ -88,6 +110,8 @@ let activeIconCategory = 'الكل';
 let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
 let selectedIconColor = '#ffffff';
+let selectedThemeId = DEFAULT_THEME_ID;
+let customThemeDraft = buildCustomThemeObject();
 
 function showToast(message, type = 'success') {
   adminToast.textContent = message;
@@ -132,21 +156,141 @@ btnSignOut.addEventListener('click', async () => {
   window.location.replace(`${BASE}login.html`);
 });
 
+// ---------------- Theme Picker & Customizer ----------------
+
+function syncCustomColorInputs(themeObj) {
+  const custom = buildCustomThemeObject(themeObj);
+  customThemeDraft = custom;
+
+  customBgMainPicker.value = custom.bgMain;
+  customBgMainHex.value = custom.bgMain;
+  customBgCardPicker.value = custom.bgCard;
+  customBgCardHex.value = custom.bgCard;
+  customAccentPrimaryPicker.value = custom.accentPrimary;
+  customAccentPrimaryHex.value = custom.accentPrimary;
+  customAccentSecondaryPicker.value = custom.accentSecondary;
+  customAccentSecondaryHex.value = custom.accentSecondary;
+}
+
+function applyCurrentThemeSelection() {
+  const resolved = resolveThemeConfig(selectedThemeId, customThemeDraft);
+  applyThemeToDocument(resolved, true);
+  activeThemeBadge.textContent =
+    selectedThemeId === 'custom' ? '🎛️ ثيم مخصص (Custom)' : `✅ ${resolved.nameAr}`;
+  renderThemePresetsGrid();
+  updateIdentityPreview();
+}
+
+function renderThemePresetsGrid() {
+  themePresetsGrid.innerHTML = BIO_THEMES.map((theme) => {
+    const isActive = selectedThemeId === theme.id;
+    return `
+      <button
+        type="button"
+        data-theme-id="${escapeHtml(theme.id)}"
+        class="text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 ${
+          isActive
+            ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+            : 'bg-[var(--bg-main)] border-[var(--border-color)] hover:border-slate-500'
+        }"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-white truncate">${escapeHtml(theme.nameAr)}</div>
+            <div dir="ltr" class="text-[10px] font-bold text-slate-400 truncate text-right">${escapeHtml(theme.nameEn)}</div>
+          </div>
+          ${
+            isActive
+              ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0">✅ الثيم النشط</span>'
+              : ''
+          }
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.bgMain)};" title="الخلفية"></span>
+          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.bgCard)};" title="البطاقة"></span>
+          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.accentPrimary)};" title="التمييز الأساسي"></span>
+          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.accentSecondary)};" title="التمييز الثانوي"></span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  themePresetsGrid.querySelectorAll('[data-theme-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-theme-id') || DEFAULT_THEME_ID;
+      selectedThemeId = id;
+      const preset = resolveThemeConfig(id);
+      syncCustomColorInputs(preset);
+      applyCurrentThemeSelection();
+    });
+  });
+}
+
+function bindColorPair(pickerEl, hexEl, fieldKey) {
+  pickerEl.addEventListener('input', () => {
+    const hex = normalizeHex(pickerEl.value);
+    hexEl.value = hex;
+    customThemeDraft = buildCustomThemeObject({
+      ...customThemeDraft,
+      [fieldKey]: hex,
+      bgElevated: undefined,
+      borderColor: undefined,
+    });
+    selectedThemeId = 'custom';
+    applyCurrentThemeSelection();
+  });
+
+  hexEl.addEventListener('input', () => {
+    const raw = hexEl.value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+      const hex = normalizeHex(raw);
+      pickerEl.value = hex;
+      customThemeDraft = buildCustomThemeObject({
+        ...customThemeDraft,
+        [fieldKey]: hex,
+        bgElevated: undefined,
+        borderColor: undefined,
+      });
+      selectedThemeId = 'custom';
+      applyCurrentThemeSelection();
+    }
+  });
+}
+
+bindColorPair(customBgMainPicker, customBgMainHex, 'bgMain');
+bindColorPair(customBgCardPicker, customBgCardHex, 'bgCard');
+bindColorPair(customAccentPrimaryPicker, customAccentPrimaryHex, 'accentPrimary');
+bindColorPair(customAccentSecondaryPicker, customAccentSecondaryHex, 'accentSecondary');
+
+btnActivateCustomTheme.addEventListener('click', () => {
+  selectedThemeId = 'custom';
+  customThemeDraft = buildCustomThemeObject({
+    bgMain: customBgMainHex.value,
+    bgCard: customBgCardHex.value,
+    accentPrimary: customAccentPrimaryHex.value,
+    accentSecondary: customAccentSecondaryHex.value,
+  });
+  applyCurrentThemeSelection();
+  showToast('تم تفعيل وضع الألوان المخصصة — اضغط حفظ وتطبيق المظهر لاعتماده');
+});
+
 // ---------------- Identity & Storage Upload ----------------
 
 function updateIdentityPreview() {
   const name = inputDisplayName.value.trim() || 'wessam alghamdy63';
   const handle = inputHandle.value.trim() || '@wessam_alghamdy63';
   const bio = inputBioText.value.trim();
-  const accent = inputAccentColor.value.trim() || '#fbbf24';
+  const activeTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
+  const accent = activeTheme.accentPrimary;
   const avatarUrl = inputAvatarUrl.value.trim();
   const bannerUrl = inputBannerUrl.value.trim();
 
   previewDisplayName.textContent = name;
   previewHandle.textContent = handle;
-  previewHandle.style.color = accent;
+  previewHandle.style.color = activeTheme.accentSecondary || accent;
   previewBioText.textContent = bio;
   previewAvatarRing.style.border = `3px solid ${accent}`;
+  previewAvatarRing.style.boxShadow = `0 0 24px ${hexToRgba(accent, 0.25)}`;
 
   if (avatarUrl) {
     previewAvatarInner.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`;
@@ -160,7 +304,10 @@ function updateIdentityPreview() {
     previewBannerImg.classList.remove('hidden');
   } else {
     previewBannerImg.classList.add('hidden');
-    previewBannerWrap.style.background = `linear-gradient(135deg, ${accent}33 0%, #0f1626 60%, #060911 100%)`;
+    previewBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
+      accent,
+      0.18
+    )} 0%, ${activeTheme.bgElevated} 60%, ${activeTheme.bgMain} 100%)`;
   }
 }
 
@@ -227,31 +374,23 @@ btnClearBanner.addEventListener('click', () => {
   el.addEventListener('input', updateIdentityPreview);
 });
 
-inputAccentPicker.addEventListener('input', () => {
-  inputAccentColor.value = inputAccentPicker.value;
-  updateIdentityPreview();
-});
-
-inputAccentColor.addEventListener('input', () => {
-  if (/^#[0-9a-fA-F]{6}$/.test(inputAccentColor.value.trim())) {
-    inputAccentPicker.value = inputAccentColor.value.trim();
-  }
-  updateIdentityPreview();
-});
-
-document.querySelectorAll('[data-accent-swatch]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const color = btn.getAttribute('data-accent-swatch');
-    inputAccentColor.value = color;
-    inputAccentPicker.value = color;
-    updateIdentityPreview();
-  });
-});
-
 identityForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   btnSaveIdentity.disabled = true;
   try {
+    const resolvedTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
+    const customPayload =
+      selectedThemeId === 'custom'
+        ? {
+            bgMain: resolvedTheme.bgMain,
+            bgCard: resolvedTheme.bgCard,
+            bgElevated: resolvedTheme.bgElevated,
+            borderColor: resolvedTheme.borderColor,
+            accentPrimary: resolvedTheme.accentPrimary,
+            accentSecondary: resolvedTheme.accentSecondary,
+          }
+        : null;
+
     const payload = {
       id: 1,
       display_name: inputDisplayName.value.trim() || 'wessam alghamdy63',
@@ -259,16 +398,18 @@ identityForm.addEventListener('submit', async (e) => {
       bio_text: inputBioText.value.trim(),
       avatar_url: inputAvatarUrl.value.trim() || null,
       banner_url: inputBannerUrl.value.trim() || null,
-      accent_color: inputAccentColor.value.trim() || '#fbbf24',
-      bg_theme: inputBgTheme.value || 'obsidian',
+      accent_color: resolvedTheme.accentPrimary,
+      theme_id: selectedThemeId,
+      custom_theme: customPayload,
       updated_at: new Date().toISOString(),
     };
 
     const { error } = await supabase.from('bio_profile').upsert(payload, { onConflict: 'id' });
     if (error) throw error;
-    showToast('تم حفظ إعدادات الهوية والمظهر بنجاح ✓');
+    applyThemeToDocument(resolvedTheme, true);
+    showToast('تم حفظ وتطبيق المظهر والهوية بنجاح ✓');
   } catch (err) {
-    showToast(err.message || 'تعذر حفظ إعدادات الهوية', 'error');
+    showToast(err.message || 'تعذر حفظ إعدادات الهوية والمظهر', 'error');
   } finally {
     btnSaveIdentity.disabled = false;
   }
@@ -317,8 +458,8 @@ function renderIconCategories() {
     const active = cat === activeIconCategory;
     return `<button type="button" data-icon-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
       active
-        ? 'bg-[#fbbf24] text-[#060911]'
-        : 'bg-[#0f1626] text-slate-300 border border-[#1e293b] hover:border-slate-500'
+        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+        : 'bg-[var(--bg-card)] text-slate-300 border border-[var(--border-color)] hover:border-slate-500'
     }">${escapeHtml(cat)}</button>`;
   }).join('');
 
@@ -342,17 +483,17 @@ function renderIconGrid() {
     iconDynamicMatchWrap.innerHTML = `
       <button type="button" data-pick-slug="${escapeHtml(slugCandidate)}" data-pick-color="${escapeHtml(
         selectedIconColor
-      )}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0f1626] border border-[#38bdf8]/50 hover:border-[#38bdf8] text-right transition cursor-pointer">
+      )}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-[#060911] grid place-items-center shrink-0">
+          <span class="w-8 h-8 rounded-lg bg-[var(--bg-main)] grid place-items-center shrink-0">
             <img src="${escapeHtml(url)}" alt="${escapeHtml(slugCandidate)}" class="w-5 h-5 object-contain" onerror="this.style.opacity='0.25'" />
           </span>
           <div>
-            <div class="text-xs font-black text-white">جلب مباشر من مكتبة Simple Icons: <span class="text-[#38bdf8]" dir="ltr">${escapeHtml(slugCandidate)}</span></div>
+            <div class="text-xs font-black text-white">جلب مباشر من مكتبة Simple Icons: <span class="text-[var(--accent-secondary)]" dir="ltr">${escapeHtml(slugCandidate)}</span></div>
             <div class="text-[11px] text-slate-400">اضغط لاختيار أي أيقونة من أصل 3,100+ أيقونة حتى لو لم تكن في القائمة</div>
           </div>
         </div>
-        <span class="text-xs font-extrabold text-[#38bdf8]">اختيار</span>
+        <span class="text-xs font-extrabold text-[var(--accent-secondary)]">اختيار</span>
       </button>
     `;
     iconDynamicMatchWrap.querySelector('[data-pick-slug]')?.addEventListener('click', (e) => {
@@ -384,8 +525,8 @@ function renderIconGrid() {
         title="${escapeHtml(item.name)}"
         class="flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer ${
           isSelected
-            ? 'bg-[#131c31] border-[#fbbf24] ring-1 ring-[#fbbf24]'
-            : 'bg-[#0f1626] border-[#1e293b] hover:border-[#38bdf8]'
+            ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+            : 'bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]'
         }"
       >
         <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-6 h-6 object-contain" />
@@ -632,18 +773,18 @@ function renderLinksList() {
         <article class="surface-card rounded-2xl p-4 space-y-3 ${link.is_visible ? '' : 'opacity-60 border-dashed'}">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-xl bg-[#060911] border border-[#1e293b] grid place-items-center shrink-0">
+              <div class="w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center shrink-0">
                 ${iconHtml}
               </div>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="text-base font-black text-white break-words">${escapeHtml(link.title)}</h3>
-                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#060911] text-slate-300 border border-[#1e293b]">${escapeHtml(
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-main)] text-slate-300 border border-[var(--border-color)]">${escapeHtml(
                     link.category || 'عام'
                   )}</span>
                   ${
                     link.badge_text
-                      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[#fbbf24] text-[#060911]">${escapeHtml(
+                      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)]">${escapeHtml(
                           link.badge_text
                         )}</span>`
                       : ''
@@ -659,18 +800,18 @@ function renderLinksList() {
                     ? `<p class="text-xs sm:text-sm text-slate-300 mt-0.5 break-words">${escapeHtml(link.description)}</p>`
                     : ''
                 }
-                <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" dir="ltr" class="inline-block mt-1 text-xs text-[#38bdf8] hover:underline truncate max-w-full">
+                <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" dir="ltr" class="inline-block mt-1 text-xs text-[var(--accent-secondary)] hover:underline truncate max-w-full">
                   ${escapeHtml(link.url)}
                 </a>
               </div>
             </div>
 
-            <div class="px-2.5 py-1 rounded-xl bg-[#060911] border border-[#1e293b] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap">
+            <div class="px-2.5 py-1 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap">
               📊 ${Number(link.click_count || 0)} نقرة
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1e293b]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-color)]">
             <div class="flex items-center gap-1.5">
               <button type="button" data-move-up="${idx}" ${
         idx === 0 ? 'disabled' : ''
@@ -683,7 +824,7 @@ function renderLinksList() {
               <button type="button" data-toggle-vis="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3">
                 ${link.is_visible ? '👁️ إخفاء' : '👁️ إظهار'}
               </button>
-              <button type="button" data-edit-link="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3 text-[#fbbf24]">
+              <button type="button" data-edit-link="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3 text-[var(--accent-primary)]">
                 ✏️ تعديل
               </button>
               <button type="button" data-delete-link="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400">
@@ -758,13 +899,15 @@ async function loadIdentity() {
     inputBioText.value = data.bio_text || '';
     inputAvatarUrl.value = data.avatar_url || '';
     inputBannerUrl.value = data.banner_url || '';
-    inputAccentColor.value = data.accent_color || '#fbbf24';
-    if (/^#[0-9a-fA-F]{6}$/.test(inputAccentColor.value)) {
-      inputAccentPicker.value = inputAccentColor.value;
-    }
-    inputBgTheme.value = data.bg_theme || 'obsidian';
+    selectedThemeId = data.theme_id || DEFAULT_THEME_ID;
+    const resolved = resolveThemeConfig(selectedThemeId, data.custom_theme);
+    syncCustomColorInputs(resolved);
+    applyCurrentThemeSelection();
+  } else {
+    selectedThemeId = DEFAULT_THEME_ID;
+    syncCustomColorInputs(resolveThemeConfig(DEFAULT_THEME_ID));
+    applyCurrentThemeSelection();
   }
-  updateIdentityPreview();
 }
 
 async function loadLinksList() {

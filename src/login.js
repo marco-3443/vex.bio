@@ -1,7 +1,10 @@
 import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
+import { applyCachedThemeSync } from './bioThemes.js';
 
 const BASE = import.meta.env.BASE_URL;
+
+applyCachedThemeSync();
 
 const loginForm = document.getElementById('loginForm');
 const loginEmail = document.getElementById('loginEmail');

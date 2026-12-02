@@ -2,10 +2,18 @@ import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
 import { escapeHtml } from './utils.js';
 import { renderBioIconHtml } from './bioIcons.js';
+import {
+  DEFAULT_THEME_ID,
+  applyCachedThemeSync,
+  applyThemeToDocument,
+  hexToRgba,
+  resolveThemeConfig,
+} from './bioThemes.js';
 
 const BASE = import.meta.env.BASE_URL;
 
-const profileBody = document.getElementById('profileBody');
+applyCachedThemeSync();
+
 const profileBannerWrap = document.getElementById('profileBannerWrap');
 const profileBannerImg = document.getElementById('profileBannerImg');
 const profileAdminBtn = document.getElementById('profileAdminBtn');
@@ -17,59 +25,40 @@ const profileBioText = document.getElementById('profileBioText');
 const profileCategoriesBar = document.getElementById('profileCategoriesBar');
 const profileLinksContainer = document.getElementById('profileLinksContainer');
 
-const THEME_BACKGROUNDS = {
-  obsidian: 'radial-gradient(circle at top center, rgba(251, 191, 36, 0.08), transparent 45%), #060911',
-  midnight: 'radial-gradient(circle at top center, rgba(56, 189, 248, 0.14), transparent 50%), #030712',
-  emerald: 'radial-gradient(circle at top center, rgba(16, 185, 129, 0.14), transparent 50%), #020b09',
-  crimson: 'radial-gradient(circle at top center, rgba(244, 63, 94, 0.14), transparent 50%), #0c0407',
-};
-
 let currentProfile = {
   display_name: 'wessam alghamdy63',
   handle: '@wessam_alghamdy63',
   bio_text: 'مطوّر أنظمة وأدوات برمجية',
   avatar_url: '',
   banner_url: '',
-  accent_color: '#fbbf24',
-  bg_theme: 'obsidian',
+  theme_id: DEFAULT_THEME_ID,
+  custom_theme: null,
 };
+let activeTheme = applyCachedThemeSync();
 let allVisibleLinks = [];
 let activeCategory = 'الكل';
 
-function hexToRgba(hex, alpha = 0.35) {
-  const cleaned = String(hex || '#fbbf24').replace('#', '').trim();
-  const full =
-    cleaned.length === 3
-      ? cleaned
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : cleaned;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
-    return `rgba(251, 191, 36, ${alpha})`;
-  }
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 function applyProfileTheme(profile) {
-  const accent = profile.accent_color || '#fbbf24';
-  const bgTheme = THEME_BACKGROUNDS[profile.bg_theme] || THEME_BACKGROUNDS.obsidian;
-  profileBody.style.background = bgTheme;
-  profileBody.style.setProperty('--bio-accent', accent);
+  activeTheme = applyThemeToDocument(
+    resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme),
+    true
+  );
+
+  const accent = activeTheme.accentPrimary;
 
   profileAvatarRing.style.border = `3px solid ${accent}`;
-  profileAvatarRing.style.boxShadow = `0 0 32px ${hexToRgba(accent, 0.38)}`;
-  profileHandle.style.color = accent;
+  profileAvatarRing.style.boxShadow = `0 0 32px ${hexToRgba(accent, 0.28)}`;
+  profileHandle.style.color = activeTheme.accentSecondary || accent;
 
   if (profile.banner_url) {
     profileBannerImg.src = profile.banner_url;
     profileBannerImg.classList.remove('hidden');
   } else {
     profileBannerImg.classList.add('hidden');
-    profileBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(accent, 0.24)} 0%, #0f1626 55%, #060911 100%)`;
+    profileBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
+      accent,
+      0.18
+    )} 0%, ${activeTheme.bgElevated} 55%, ${activeTheme.bgMain} 100%)`;
   }
 
   if (profile.avatar_url) {
@@ -87,7 +76,7 @@ function applyProfileTheme(profile) {
   document.title = `${profile.display_name || 'wessam alghamdy63'} | الروابط الشخصية`;
 }
 
-function buildLinkCardHtml(link, accent) {
+function buildLinkCardHtml(link) {
   const safeUrl = escapeHtml(link.url);
   const safeTitle = escapeHtml(link.title);
   const safeDesc = escapeHtml(link.description || '');
@@ -101,7 +90,7 @@ function buildLinkCardHtml(link, accent) {
   );
 
   return `
-    <div class="group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#131c31]" style="border-color: #1e293b;" data-link-wrapper="${escapeHtml(link.id)}">
+    <div class="group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)]" data-link-wrapper="${escapeHtml(link.id)}">
       <a
         href="${safeUrl}"
         target="_blank"
@@ -109,19 +98,17 @@ function buildLinkCardHtml(link, accent) {
         data-bio-link-id="${escapeHtml(link.id)}"
         class="flex items-center gap-4 p-4 sm:p-5 pr-4 pl-16 sm:pl-20 rounded-2xl focus:outline-none"
       >
-        <div class="w-14 h-14 rounded-2xl bg-[#060911] border border-[#1e293b] group-hover:border-[var(--bio-accent)] grid place-items-center shrink-0 transition-colors shadow-inner">
+        <div class="w-14 h-14 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] group-hover:border-[var(--accent-primary)] grid place-items-center shrink-0 transition-colors shadow-inner">
           ${iconHtml}
         </div>
         <div class="min-w-0 flex-1 text-right">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-[var(--bio-accent)] transition-colors break-words">
+            <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-[var(--accent-primary)] transition-colors break-words">
               ${safeTitle}
             </h2>
             ${
               safeBadge
-                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black text-[#060911] shrink-0" style="background-color: ${escapeHtml(
-                    accent
-                  )};">${safeBadge}</span>`
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0">${safeBadge}</span>`
                 : ''
             }
           </div>
@@ -138,11 +125,11 @@ function buildLinkCardHtml(link, accent) {
           type="button"
           data-copy-url="${safeUrl}"
           title="نسخ الرابط"
-          class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#060911] hover:bg-[#1e293b] text-slate-200 border border-[#1e293b] transition cursor-pointer"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[var(--bg-main)] hover:bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-color)] transition cursor-pointer"
         >
           نسخ
         </button>
-        <span class="hidden sm:inline-flex text-slate-400 group-hover:text-[var(--bio-accent)] transition-transform group-hover:-translate-x-0.5 pointer-events-none">
+        <span class="hidden sm:inline-flex text-slate-400 group-hover:text-[var(--accent-primary)] transition-transform group-hover:-translate-x-0.5 pointer-events-none">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 12H5"></path>
             <path d="m12 19-7-7 7-7"></path>
@@ -167,22 +154,17 @@ function renderCategories() {
   profileCategoriesBar.classList.remove('hidden');
   profileCategoriesBar.classList.add('flex');
 
-  const accent = currentProfile.accent_color || '#fbbf24';
   const allTabs = ['الكل', ...categories];
   profileCategoriesBar.innerHTML = allTabs
     .map((cat) => {
       const isActive = cat === activeCategory;
-      const style = isActive
-        ? `background-color: ${escapeHtml(accent)}; border-color: ${escapeHtml(accent)}; color: #060911;`
-        : '';
       return `<button
         type="button"
         data-cat-filter="${escapeHtml(cat)}"
-        style="${style}"
         class="px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer ${
           isActive
-            ? 'shadow-lg'
-            : 'bg-[#0f1626] text-slate-200 border border-[#1e293b] hover:border-slate-500'
+            ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] border border-[var(--accent-primary)] shadow-lg'
+            : 'bg-[var(--bg-card)] text-slate-200 border border-[var(--border-color)] hover:border-[var(--accent-primary)]'
         }"
       >${escapeHtml(cat)}</button>`;
     })
@@ -198,7 +180,6 @@ function renderCategories() {
 }
 
 function renderLinks() {
-  const accent = currentProfile.accent_color || '#fbbf24';
   const filtered =
     activeCategory === 'الكل'
       ? allVisibleLinks
@@ -226,11 +207,11 @@ function renderLinks() {
         return `
           <div class="space-y-3">
             <div class="flex items-center gap-2 px-1">
-              <span class="w-2 h-2 rounded-full" style="background-color: ${escapeHtml(accent)};"></span>
+              <span class="w-2 h-2 rounded-full bg-[var(--accent-primary)]"></span>
               <h3 class="text-sm sm:text-base font-black text-slate-200">${escapeHtml(cat)}</h3>
             </div>
             <div class="space-y-3">
-              ${groupLinks.map((link) => buildLinkCardHtml(link, accent)).join('')}
+              ${groupLinks.map((link) => buildLinkCardHtml(link)).join('')}
             </div>
           </div>
         `;
@@ -239,7 +220,7 @@ function renderLinks() {
   } else {
     profileLinksContainer.innerHTML = `
       <div class="space-y-3">
-        ${filtered.map((link) => buildLinkCardHtml(link, accent)).join('')}
+        ${filtered.map((link) => buildLinkCardHtml(link)).join('')}
       </div>
     `;
   }
