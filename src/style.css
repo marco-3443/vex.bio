@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #060911;
+    color: #f8fafc;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+.surface-card {
+  background: rgba(15, 22, 38, 0.86);
+  border: 1px solid #1e293b;
+  backdrop-filter: blur(12px);
+}
+
+.input-field {
+  width: 100%;
+  border-radius: 0.75rem;
+  background-color: #060911;
+  border: 1px solid #1e293b;
+  color: #f8fafc;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.925rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background-color: #fbbf24;
+  color: #060911;
+  font-weight: 900;
+  padding: 0.65rem 1.25rem;
+  transition: filter 0.15s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.75rem;
+  background-color: #0f1626;
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+  font-weight: 800;
+  padding: 0.5rem 0.9rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background-color: #131c31;
+}
+
+.admin-tab-btn {
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  background-color: #0f1626;
+  border: 1px solid #1e293b;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.admin-tab-btn.active {
+  background-color: #fbbf24;
+  color: #060911;
+  border-color: #fbbf24;
+}
+
+.icon-mode-btn {
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  background-color: #060911;
+  border: 1px solid #1e293b;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.icon-mode-btn.active {
+  background-color: #38bdf8;
+  color: #060911;
+  border-color: #38bdf8;
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الدخول | إدارة الملف الشخصي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#060911] text-slate-100 antialiased"
+    style="background: radial-gradient(circle at top center, rgba(251, 191, 36, 0.08), transparent 45%), #060911;"
+  >
+    <main class="w-full max-w-md">
+      <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-[#060911] border border-[#1e293b] grid place-items-center text-2xl">
+            🔐
+          </div>
+          <h1 class="text-2xl font-black text-white">تسجيل دخول الإدارة</h1>
+          <p class="text-sm font-semibold text-slate-400">
+            سجّل الدخول بحسابك المصرّح له لإدارة الهوية والروابط والأيقونات.
+          </p>
+        </div>
+
+        <div
+          id="loginAlert"
+          class="hidden rounded-xl border px-4 py-3 text-sm font-bold"
+        ></div>
+
+        <form id="loginForm" class="space-y-4">
+          <div class="space-y-1.5">
+            <label for="loginEmail" class="block text-sm font-extrabold text-slate-200">
+              البريد الإلكتروني
+            </label>
+            <input
+              id="loginEmail"
+              type="email"
+              dir="ltr"
+              required
+              autocomplete="email"
+              placeholder="name@example.com"
+              class="input-field"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="loginPassword" class="block text-sm font-extrabold text-slate-200">
+              كلمة المرور
+            </label>
+            <input
+              id="loginPassword"
+              type="password"
+              dir="ltr"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="input-field"
+            />
+          </div>
+
+          <button id="btnLoginSubmit" type="submit" class="btn-primary w-full py-3">
+            <span>دخول إلى لوحة التحكم</span>
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-[#1e293b] flex items-center justify-between text-xs font-bold">
+          <a href="./" class="text-slate-400 hover:text-[#fbbf24] transition">
+            ← العودة للملف الشخصي
+          </a>
+          <span class="text-slate-500">wessam alghamdy63</span>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="/src/login.js"></script>
+  </body>
+</html>
