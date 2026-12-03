@@ -11,6 +11,8 @@
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <title>wessam alghamdy63 | الروابط الشخصية</title>
     <meta name="description" content="الصفحة الشخصية وجميع الروابط والحسابات الرسمية لـ wessam alghamdy63" />
+    <link rel="preconnect" href="https://zggsutzcdmaixthxgpih.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://zggsutzcdmaixthxgpih.supabase.co" />
     <script>
       (function () {
         try {
@@ -46,6 +48,8 @@
             id="profileBannerImg"
             src=""
             alt="صورة الغلاف"
+            loading="lazy"
+            decoding="async"
             class="hidden w-full h-full object-cover"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-main)]/85 via-transparent to-transparent"></div>
@@ -98,9 +102,27 @@
         class="hidden mt-6 flex-wrap items-center justify-center gap-2"
       ></div>
 
-      <section id="profileLinksContainer" class="mt-6 space-y-6">
-        <div class="surface-card rounded-2xl p-6 text-center text-slate-300 font-bold">
-          جاري تحميل الروابط...
+      <section id="profileLinksContainer" class="mt-6 space-y-3" aria-busy="true">
+        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
+          <div class="flex-1 space-y-2.5">
+            <div class="h-4 w-40 rounded-lg bg-[var(--bg-elevated)]"></div>
+            <div class="h-3 w-56 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
+          </div>
+        </div>
+        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
+          <div class="flex-1 space-y-2.5">
+            <div class="h-4 w-36 rounded-lg bg-[var(--bg-elevated)]"></div>
+            <div class="h-3 w-48 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
+          </div>
+        </div>
+        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
+          <div class="flex-1 space-y-2.5">
+            <div class="h-4 w-44 rounded-lg bg-[var(--bg-elevated)]"></div>
+            <div class="h-3 w-52 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
+          </div>
         </div>
       </section>
     </main>

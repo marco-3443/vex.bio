@@ -1,7 +1,7 @@
 import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
 import { escapeHtml } from './utils.js';
-import { renderBioIconHtml } from './bioIcons.js';
+import { renderBioIcon, renderBioIconHtml } from './bioIcons.js';
 import {
   DEFAULT_THEME_ID,
   applyCachedThemeSync,
@@ -16,6 +16,8 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
+const BIO_CACHE_KEY = 'wessam_bio_cache_v1';
+const FETCH_TIMEOUT_MS = 5000;
 
 applyCachedThemeSync();
 
@@ -30,7 +32,7 @@ const profileBioText = document.getElementById('profileBioText');
 const profileCategoriesBar = document.getElementById('profileCategoriesBar');
 const profileLinksContainer = document.getElementById('profileLinksContainer');
 
-let currentProfile = {
+const DEFAULT_PROFILE = {
   display_name: 'wessam alghamdy63',
   handle: '@wessam_alghamdy63',
   bio_text: 'مطوّر أنظمة وأدوات برمجية',
@@ -39,9 +41,37 @@ let currentProfile = {
   theme_id: DEFAULT_THEME_ID,
   custom_theme: null,
 };
+
+let currentProfile = { ...DEFAULT_PROFILE };
 let activeTheme = applyCachedThemeSync();
 let allVisibleLinks = [];
 let activeCategory = 'الكل';
+
+function readBioCache() {
+  try {
+    const raw = localStorage.getItem(BIO_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      profile: parsed.profile && typeof parsed.profile === 'object' ? parsed.profile : null,
+      links: Array.isArray(parsed.links) ? parsed.links : [],
+      raw,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeBioCache(profile, links) {
+  try {
+    const payload = JSON.stringify({ profile, links });
+    localStorage.setItem(BIO_CACHE_KEY, payload);
+    return payload;
+  } catch {
+    return '';
+  }
+}
 
 function applyProfileTheme(profile) {
   activeTheme = applyThemeToDocument(
@@ -67,9 +97,7 @@ function applyProfileTheme(profile) {
   }
 
   if (profile.avatar_url) {
-    profileAvatarInner.innerHTML = `<img src="${escapeHtml(profile.avatar_url)}" alt="${escapeHtml(
-      profile.display_name
-    )}" class="w-full h-full object-cover" />`;
+    profileAvatarInner.innerHTML = `<img src="${escapeHtml(profile.avatar_url)}" alt="${escapeHtml(profile.display_name)}" loading="eager" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />`;
   } else {
     const initial = (String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase();
     profileAvatarInner.innerHTML = `<span class="text-4xl font-black text-white">${escapeHtml(initial)}</span>`;
@@ -88,13 +116,16 @@ function buildLinkCardHtml(link) {
   const safeTitle = escapeHtml(link.title);
   const safeDesc = escapeHtml(link.description || '');
   const safeBadge = escapeHtml(link.badge_text || '');
-  const iconHtml = renderBioIconHtml(
-    link.icon_type,
-    link.icon_value,
-    link.icon_color || '#ffffff',
-    link.title,
-    'w-8 h-8'
-  );
+  const iconHtml =
+    link.icon_type === 'simple_icon' || !link.icon_type
+      ? renderBioIcon(link.icon_value, link.icon_color || '#ffffff', link.title, 'w-8 h-8')
+      : renderBioIconHtml(
+          link.icon_type,
+          link.icon_value,
+          link.icon_color || '#ffffff',
+          link.title,
+          'w-8 h-8'
+        );
 
   return `
     <div class="group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)]" data-link-wrapper="${escapeHtml(link.id)}">
@@ -187,6 +218,7 @@ function renderCategories() {
 }
 
 function renderLinks() {
+  profileLinksContainer.setAttribute('aria-busy', 'false');
   const filtered =
     activeCategory === 'الكل'
       ? allVisibleLinks
@@ -271,52 +303,96 @@ function syncAdminButton(user) {
   }
 }
 
-async function loadProfilePage() {
+async function runBackgroundSecurityChecks() {
   await initSecurityShield();
   const manifestCheck = await verifyRuntimeManifest(BASE);
   if (!manifestCheck.ok) {
-    profileLinksContainer.innerHTML = `<div class="surface-card rounded-2xl p-6 text-center border border-red-500/50 bg-red-500/10 text-red-200 font-bold">⚠️ تحذير أمني: ${escapeHtml(
-      manifestCheck.reason
-    )}</div>`;
-    return;
+    profileLinksContainer.innerHTML = `<div class="surface-card rounded-2xl p-6 text-center border border-red-500/50 bg-red-500/10 text-red-200 font-bold">⚠️ تحذير أمني: ${escapeHtml(manifestCheck.reason)}</div>`;
   }
+}
 
-  const { data: authData } = await supabase.auth.getUser();
-  syncAdminButton(authData?.user ?? null);
+async function syncAuthStateInBackground() {
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    syncAdminButton(authData?.user ?? null);
+  } catch {
+    syncAdminButton(null);
+  }
 
   supabase.auth.onAuthStateChange((_event, session) => {
     syncAdminButton(session?.user ?? null);
   });
+}
+
+async function fetchFreshProfileAndLinks() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
-    const [{ data: profileData }, { data: linksData, error: linksError }] = await Promise.all([
-      supabase.from('bio_profile').select('*').eq('id', 1).maybeSingle(),
-      supabase
-        .from('bio_links')
-        .select('*')
-        .eq('is_visible', true)
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: true }),
-    ]);
+    const [{ data: profileData, error: profileError }, { data: linksData, error: linksError }] =
+      await Promise.all([
+        supabase
+          .from('bio_profile')
+          .select('id, display_name, handle, bio_text, avatar_url, banner_url, theme_id, custom_theme, accent_color')
+          .eq('id', 1)
+          .abortSignal(controller.signal)
+          .maybeSingle(),
+        supabase
+          .from('bio_links')
+          .select('id, title, description, url, category, icon_type, icon_value, icon_color, badge_text, sort_order, is_visible')
+          .eq('is_visible', true)
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true })
+          .abortSignal(controller.signal),
+      ]);
 
-    if (profileData) {
-      currentProfile = { ...currentProfile, ...profileData };
-    }
+    return { profileData, profileError, linksData, linksError };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function loadProfilePage() {
+  const cached = readBioCache();
+  if (cached && cached.profile) {
+    currentProfile = { ...DEFAULT_PROFILE, ...cached.profile };
+    allVisibleLinks = cached.links;
     applyProfileTheme(currentProfile);
+    renderCategories();
+    renderLinks();
+  }
 
-    if (linksError) {
+  void runBackgroundSecurityChecks();
+  void syncAuthStateInBackground();
+
+  try {
+    const { profileData, linksData, linksError } = await fetchFreshProfileAndLinks();
+
+    if (linksError && !cached) {
+      applyProfileTheme(currentProfile);
       profileLinksContainer.innerHTML =
         '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">تعذر تحميل الروابط حالياً.</div>';
       return;
     }
 
-    allVisibleLinks = linksData || [];
-    renderCategories();
-    renderLinks();
+    const freshProfile = profileData ? { ...DEFAULT_PROFILE, ...profileData } : currentProfile;
+    const freshLinks = Array.isArray(linksData) ? linksData : allVisibleLinks;
+    const serializedFresh = JSON.stringify({ profile: freshProfile, links: freshLinks });
+
+    if (!cached || cached.raw !== serializedFresh) {
+      currentProfile = freshProfile;
+      allVisibleLinks = freshLinks;
+      applyProfileTheme(currentProfile);
+      renderCategories();
+      renderLinks();
+      writeBioCache(currentProfile, allVisibleLinks);
+    }
   } catch {
-    applyProfileTheme(currentProfile);
-    profileLinksContainer.innerHTML =
-      '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">حدث خطأ غير متوقع أثناء تحميل الملف الشخصي.</div>';
+    if (!cached) {
+      applyProfileTheme(currentProfile);
+      profileLinksContainer.innerHTML =
+        '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">تعذر الاتصال بقاعدة البيانات حالياً.</div>';
+    }
   }
 }
 

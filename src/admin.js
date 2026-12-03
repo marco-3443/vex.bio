@@ -2,12 +2,10 @@ import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
 import { escapeHtml } from './utils.js';
 import {
-  ICON_CATEGORIES,
   getAutoFaviconUrl,
   getSimpleIconUrl,
   normalizeSimpleIconSlug,
   renderBioIconHtml,
-  searchBioIcons,
 } from './bioIcons.js';
 import {
   BIO_THEMES,
@@ -26,6 +24,15 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
+const BIO_CACHE_KEY = 'wessam_bio_cache_v1';
+
+function invalidateBioCache() {
+  try {
+    localStorage.removeItem(BIO_CACHE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 applyCachedThemeSync();
 
@@ -117,6 +124,14 @@ let selectedIconValue = 'github';
 let selectedIconColor = '#ffffff';
 let selectedThemeId = DEFAULT_THEME_ID;
 let customThemeDraft = buildCustomThemeObject();
+let iconCatalogModule = null;
+
+async function ensureIconCatalog() {
+  if (!iconCatalogModule) {
+    iconCatalogModule = await import('./bioIconsCatalog.js');
+  }
+  return iconCatalogModule;
+}
 
 function showToast(message, type = 'success') {
   adminToast.textContent = message;
@@ -412,6 +427,7 @@ identityForm.addEventListener('submit', async (e) => {
     const { error } = await supabase.from('bio_profile').upsert(payload, { onConflict: 'id' });
     if (error) throw error;
     applyThemeToDocument(resolvedTheme, true);
+    invalidateBioCache();
     showToast('تم حفظ وتطبيق المظهر والهوية بنجاح ✓');
   } catch (err) {
     showToast(err.message || 'تعذر حفظ إعدادات الهوية والمظهر', 'error');
@@ -459,7 +475,8 @@ document.querySelectorAll('[data-icon-mode]').forEach((btn) => {
 });
 
 function renderIconCategories() {
-  iconCategoryPills.innerHTML = ICON_CATEGORIES.map((cat) => {
+  const categories = iconCatalogModule?.ICON_CATEGORIES || ['الكل'];
+  iconCategoryPills.innerHTML = categories.map((cat) => {
     const active = cat === activeIconCategory;
     return `<button type="button" data-icon-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
       active
@@ -479,7 +496,7 @@ function renderIconCategories() {
 
 function renderIconGrid() {
   const q = iconSearchInput.value.trim();
-  const matches = searchBioIcons(q, activeIconCategory);
+  const matches = iconCatalogModule ? iconCatalogModule.searchBioIcons(q, activeIconCategory) : [];
 
   const slugCandidate = normalizeSimpleIconSlug(q);
   if (slugCandidate.length >= 2) {
@@ -734,6 +751,7 @@ linkForm.addEventListener('submit', async (e) => {
       showToast('تمت إضافة الزر بنجاح ✓');
     }
 
+    invalidateBioCache();
     resetLinkForm();
     await loadLinksList();
   } catch (err) {
@@ -758,6 +776,7 @@ async function swapLinkOrder(indexA, indexB) {
     ]);
     if (err1) throw err1;
     if (err2) throw err2;
+    invalidateBioCache();
     await loadLinksList();
   } catch (err) {
     showToast(err.message || 'تعذر تغيير الترتيب', 'error');
@@ -877,6 +896,7 @@ function renderLinksList() {
         showToast(error.message, 'error');
         return;
       }
+      invalidateBioCache();
       await loadLinksList();
     });
   });
@@ -898,6 +918,7 @@ function renderLinksList() {
         showToast(error.message, 'error');
         return;
       }
+      invalidateBioCache();
       showToast('تم حذف الزر ✓');
       await loadLinksList();
     });
@@ -955,6 +976,7 @@ async function initProfileAdmin() {
 
   adminUserEmail.textContent = user.email;
   profileAdminRoot.classList.remove('hidden');
+  await ensureIconCatalog();
   renderIconCategories();
   renderIconGrid();
   updateSelectedIconPreview();
