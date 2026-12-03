@@ -158,7 +158,12 @@ fn static_security_audit(files: &[PathBuf], root: &Path) -> Vec<String> {
             }
             if let Some(pos) = line.find("http://") {
                 let slice = &line[pos..];
-                if !slice.starts_with("http://www.w3.org/") && !slice.starts_with("http://localhost") {
+                let is_scheme_check =
+                    line.contains("startsWith('http://')") || line.contains("startsWith(\"http://\")");
+                if !is_scheme_check
+                    && !slice.starts_with("http://www.w3.org/")
+                    && !slice.starts_with("http://localhost")
+                {
                     violations.push(format!(
                         "[AUDIT] {}:{}: insecure http:// URL detected",
                         rel_str,

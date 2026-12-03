@@ -1,3 +1,4 @@
+import { sanitizeUrl } from './securityShield.js';
 import { escapeHtml } from './utils.js';
 
 export function normalizeHexColor(color, fallback = 'ffffff') {
@@ -51,14 +52,53 @@ export function resolveBioIconUrl(iconType, iconValue, iconColor = '#ffffff') {
   }
   if (iconType === 'auto_favicon') {
     if (/^https?:\/\//i.test(String(iconValue || ''))) {
-      return iconValue;
+      return sanitizeUrl(iconValue);
     }
     return getAutoFaviconUrl(iconValue);
   }
   if (iconType === 'custom_upload') {
-    return String(iconValue || '').trim();
+    return sanitizeUrl(String(iconValue || '').trim());
   }
   return getSimpleIconUrl(iconValue || 'link', iconColor);
+}
+
+export function createBioIconElement(
+  iconType,
+  iconValue,
+  iconColor = '#ffffff',
+  title = '',
+  sizeClass = 'w-7 h-7'
+) {
+  const frag = document.createDocumentFragment();
+  const url = resolveBioIconUrl(iconType, iconValue, iconColor);
+  const initialText = (String(title || '?').trim()[0] || '🔗').toUpperCase();
+
+  const fallbackSpan = document.createElement('span');
+  fallbackSpan.className = 'items-center justify-center text-base font-black text-white';
+  fallbackSpan.textContent = initialText;
+
+  if (!url) {
+    fallbackSpan.style.display = 'inline-flex';
+    frag.appendChild(fallbackSpan);
+    return frag;
+  }
+
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = String(title || 'أيقونة');
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.className = `${sizeClass} object-contain select-none`;
+
+  fallbackSpan.style.display = 'none';
+  img.addEventListener('error', () => {
+    img.style.display = 'none';
+    fallbackSpan.style.display = 'inline-flex';
+  });
+
+  frag.appendChild(img);
+  frag.appendChild(fallbackSpan);
+  return frag;
 }
 
 export function renderBioIcon(iconName, color = '#ffffff', title = '', sizeClass = 'w-7 h-7') {

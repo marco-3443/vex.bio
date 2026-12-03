@@ -1,11 +1,10 @@
 import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
-import { escapeHtml } from './utils.js';
 import {
+  createBioIconElement,
   getAutoFaviconUrl,
   getSimpleIconUrl,
   normalizeSimpleIconSlug,
-  renderBioIconHtml,
 } from './bioIcons.js';
 import {
   BIO_THEMES,
@@ -25,6 +24,8 @@ import {
 
 const BASE = import.meta.env.BASE_URL;
 const BIO_CACHE_KEY = 'wessam_bio_cache_v1';
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 function invalidateBioCache() {
   try {
@@ -202,48 +203,70 @@ function applyCurrentThemeSelection() {
 }
 
 function renderThemePresetsGrid() {
-  themePresetsGrid.innerHTML = BIO_THEMES.map((theme) => {
-    const isActive = selectedThemeId === theme.id;
-    return `
-      <button
-        type="button"
-        data-theme-id="${escapeHtml(theme.id)}"
-        class="text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 ${
-          isActive
-            ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
-            : 'bg-[var(--bg-main)] border-[var(--border-color)] hover:border-slate-500'
-        }"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-black text-white truncate">${escapeHtml(theme.nameAr)}</div>
-            <div dir="ltr" class="text-[10px] font-bold text-slate-400 truncate text-right">${escapeHtml(theme.nameEn)}</div>
-          </div>
-          ${
-            isActive
-              ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0">✅ الثيم النشط</span>'
-              : ''
-          }
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.bgMain)};" title="الخلفية"></span>
-          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.bgCard)};" title="البطاقة"></span>
-          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.accentPrimary)};" title="التمييز الأساسي"></span>
-          <span class="w-5 h-5 rounded-full border border-white/15" style="background-color: ${escapeHtml(theme.accentSecondary)};" title="التمييز الثانوي"></span>
-        </div>
-      </button>
-    `;
-  }).join('');
+  themePresetsGrid.replaceChildren();
 
-  themePresetsGrid.querySelectorAll('[data-theme-id]').forEach((btn) => {
+  for (const theme of BIO_THEMES) {
+    const isActive = selectedThemeId === theme.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isActive
+      ? 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+      : 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-main)] border-[var(--border-color)] hover:border-slate-500';
+
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-center justify-between gap-2';
+
+    const titlesDiv = document.createElement('div');
+    titlesDiv.className = 'min-w-0';
+
+    const arDiv = document.createElement('div');
+    arDiv.className = 'text-xs font-black text-white truncate';
+    arDiv.textContent = theme.nameAr;
+
+    const enDiv = document.createElement('div');
+    enDiv.dir = 'ltr';
+    enDiv.className = 'text-[10px] font-bold text-slate-400 truncate text-right';
+    enDiv.textContent = theme.nameEn;
+
+    titlesDiv.appendChild(arDiv);
+    titlesDiv.appendChild(enDiv);
+    topRow.appendChild(titlesDiv);
+
+    if (isActive) {
+      const badge = document.createElement('span');
+      badge.className =
+        'px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0';
+      badge.textContent = '✅ الثيم النشط';
+      topRow.appendChild(badge);
+    }
+
+    const swatchesRow = document.createElement('div');
+    swatchesRow.className = 'flex items-center gap-1.5';
+    const swatchColors = [
+      { color: theme.bgMain, title: 'الخلفية' },
+      { color: theme.bgCard, title: 'البطاقة' },
+      { color: theme.accentPrimary, title: 'التمييز الأساسي' },
+      { color: theme.accentSecondary, title: 'التمييز الثانوي' },
+    ];
+    for (const s of swatchColors) {
+      const dot = document.createElement('span');
+      dot.className = 'w-5 h-5 rounded-full border border-white/15';
+      dot.style.backgroundColor = s.color;
+      dot.title = s.title;
+      swatchesRow.appendChild(dot);
+    }
+
+    btn.appendChild(topRow);
+    btn.appendChild(swatchesRow);
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-theme-id') || DEFAULT_THEME_ID;
-      selectedThemeId = id;
-      const preset = resolveThemeConfig(id);
+      selectedThemeId = theme.id;
+      const preset = resolveThemeConfig(theme.id);
       syncCustomColorInputs(preset);
       applyCurrentThemeSelection();
     });
-  });
+
+    themePresetsGrid.appendChild(btn);
+  }
 }
 
 function bindColorPair(pickerEl, hexEl, fieldKey) {
@@ -302,8 +325,8 @@ function updateIdentityPreview() {
   const bio = inputBioText.value.trim();
   const activeTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
   const accent = activeTheme.accentPrimary;
-  const avatarUrl = inputAvatarUrl.value.trim();
-  const bannerUrl = inputBannerUrl.value.trim();
+  const avatarUrl = sanitizeUrl(inputAvatarUrl.value.trim());
+  const bannerUrl = sanitizeUrl(inputBannerUrl.value.trim());
 
   previewDisplayName.textContent = name;
   previewHandle.textContent = handle;
@@ -312,17 +335,26 @@ function updateIdentityPreview() {
   previewAvatarRing.style.border = `3px solid ${accent}`;
   previewAvatarRing.style.boxShadow = `0 0 24px ${hexToRgba(accent, 0.25)}`;
 
+  previewAvatarInner.replaceChildren();
   if (avatarUrl) {
-    previewAvatarInner.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`;
+    const img = document.createElement('img');
+    img.src = avatarUrl;
+    img.alt = name;
+    img.className = 'w-full h-full object-cover';
+    previewAvatarInner.appendChild(img);
   } else {
     const initial = (name[0] || 'W').toUpperCase();
-    previewAvatarInner.innerHTML = `<span class="text-2xl font-black text-white">${escapeHtml(initial)}</span>`;
+    const span = document.createElement('span');
+    span.className = 'text-2xl font-black text-white';
+    span.textContent = initial;
+    previewAvatarInner.appendChild(span);
   }
 
   if (bannerUrl) {
     previewBannerImg.src = bannerUrl;
     previewBannerImg.classList.remove('hidden');
   } else {
+    previewBannerImg.removeAttribute('src');
     previewBannerImg.classList.add('hidden');
     previewBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
       accent,
@@ -332,11 +364,19 @@ function updateIdentityPreview() {
 }
 
 async function uploadToBioAssets(file, folder) {
-  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
-  if (!allowedTypes.includes(file.type)) {
-    throw new Error('الصيغة غير مدعومة. المسموح: PNG, JPG, WEBP, SVG');
+  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type)) {
+    throw new Error('الصيغة غير مدعومة. المسموح فقط: PNG, JPG, WEBP');
   }
-  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('حجم الصورة يتجاوز الحد الأقصى المسموح (5 ميجابايت).');
+  }
+
+  const extMap = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+  };
+  const ext = extMap[file.type] || 'png';
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const { error } = await supabase.storage.from('bio-assets').upload(path, file, {
@@ -398,6 +438,18 @@ identityForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   btnSaveIdentity.disabled = true;
   try {
+    const rawAvatar = inputAvatarUrl.value.trim();
+    const rawBanner = inputBannerUrl.value.trim();
+    const safeAvatar = rawAvatar ? sanitizeUrl(rawAvatar) : null;
+    const safeBanner = rawBanner ? sanitizeUrl(rawBanner) : null;
+
+    if (rawAvatar && !safeAvatar) {
+      throw new Error('رابط صورة الأفاتار غير آمن أو غير صالح');
+    }
+    if (rawBanner && !safeBanner) {
+      throw new Error('رابط صورة الغلاف غير آمن أو غير صالح');
+    }
+
     const resolvedTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
     const customPayload =
       selectedThemeId === 'custom'
@@ -416,8 +468,8 @@ identityForm.addEventListener('submit', async (e) => {
       display_name: inputDisplayName.value.trim() || 'wessam alghamdy63',
       handle: inputHandle.value.trim() || '@wessam_alghamdy63',
       bio_text: inputBioText.value.trim(),
-      avatar_url: inputAvatarUrl.value.trim() || null,
-      banner_url: inputBannerUrl.value.trim() || null,
+      avatar_url: safeAvatar,
+      banner_url: safeBanner,
       accent_color: resolvedTheme.accentPrimary,
       theme_id: selectedThemeId,
       custom_theme: customPayload,
@@ -439,12 +491,9 @@ identityForm.addEventListener('submit', async (e) => {
 // ---------------- Icon Picker ----------------
 
 function updateSelectedIconPreview() {
-  selectedIconPreviewBox.innerHTML = renderBioIconHtml(
-    selectedIconType,
-    selectedIconValue,
-    selectedIconColor,
-    'معاينة',
-    'w-6 h-6'
+  selectedIconPreviewBox.replaceChildren();
+  selectedIconPreviewBox.appendChild(
+    createBioIconElement(selectedIconType, selectedIconValue, selectedIconColor, 'معاينة', 'w-6 h-6')
   );
   if (selectedIconType === 'simple_icon') {
     selectedIconLabel.textContent = `Simple Icons: ${selectedIconValue}`;
@@ -476,22 +525,23 @@ document.querySelectorAll('[data-icon-mode]').forEach((btn) => {
 
 function renderIconCategories() {
   const categories = iconCatalogModule?.ICON_CATEGORIES || ['الكل'];
-  iconCategoryPills.innerHTML = categories.map((cat) => {
-    const active = cat === activeIconCategory;
-    return `<button type="button" data-icon-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-      active
-        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-        : 'bg-[var(--bg-card)] text-slate-300 border border-[var(--border-color)] hover:border-slate-500'
-    }">${escapeHtml(cat)}</button>`;
-  }).join('');
+  iconCategoryPills.replaceChildren();
 
-  iconCategoryPills.querySelectorAll('[data-icon-cat]').forEach((btn) => {
+  for (const cat of categories) {
+    const active = cat === activeIconCategory;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = cat;
+    btn.className = active
+      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+      : 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-300 border border-[var(--border-color)] hover:border-slate-500';
     btn.addEventListener('click', () => {
-      activeIconCategory = btn.getAttribute('data-icon-cat') || 'الكل';
+      activeIconCategory = cat;
       renderIconCategories();
       renderIconGrid();
     });
-  });
+    iconCategoryPills.appendChild(btn);
+  }
 }
 
 function renderIconGrid() {
@@ -499,69 +549,107 @@ function renderIconGrid() {
   const matches = iconCatalogModule ? iconCatalogModule.searchBioIcons(q, activeIconCategory) : [];
 
   const slugCandidate = normalizeSimpleIconSlug(q);
+  iconDynamicMatchWrap.replaceChildren();
   if (slugCandidate.length >= 2) {
     const url = getSimpleIconUrl(slugCandidate, selectedIconColor);
     iconDynamicMatchWrap.classList.remove('hidden');
-    iconDynamicMatchWrap.innerHTML = `
-      <button type="button" data-pick-slug="${escapeHtml(slugCandidate)}" data-pick-color="${escapeHtml(
-        selectedIconColor
-      )}" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-[var(--bg-main)] grid place-items-center shrink-0">
-            <img src="${escapeHtml(url)}" alt="${escapeHtml(slugCandidate)}" class="w-5 h-5 object-contain" onerror="this.style.opacity='0.25'" />
-          </span>
-          <div>
-            <div class="text-xs font-black text-white">جلب مباشر من مكتبة Simple Icons: <span class="text-[var(--accent-secondary)]" dir="ltr">${escapeHtml(slugCandidate)}</span></div>
-            <div class="text-[11px] text-slate-400">اضغط لاختيار أي أيقونة من أصل 3,100+ أيقونة حتى لو لم تكن في القائمة</div>
-          </div>
-        </div>
-        <span class="text-xs font-extrabold text-[var(--accent-secondary)]">اختيار</span>
-      </button>
-    `;
-    iconDynamicMatchWrap.querySelector('[data-pick-slug]')?.addEventListener('click', (e) => {
-      const target = e.currentTarget;
+
+    const dynamicBtn = document.createElement('button');
+    dynamicBtn.type = 'button';
+    dynamicBtn.className =
+      'w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer';
+
+    const leftRow = document.createElement('div');
+    leftRow.className = 'flex items-center gap-2.5';
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-main)] grid place-items-center shrink-0';
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = slugCandidate;
+    img.className = 'w-5 h-5 object-contain';
+    img.addEventListener('error', () => {
+      img.style.opacity = '0.25';
+    });
+    iconWrap.appendChild(img);
+
+    const textWrap = document.createElement('div');
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'text-xs font-black text-white';
+    titleDiv.textContent = 'جلب مباشر من مكتبة Simple Icons: ';
+
+    const slugSpan = document.createElement('span');
+    slugSpan.className = 'text-[var(--accent-secondary)]';
+    slugSpan.dir = 'ltr';
+    slugSpan.textContent = slugCandidate;
+    titleDiv.appendChild(slugSpan);
+
+    const subDiv = document.createElement('div');
+    subDiv.className = 'text-[11px] text-slate-400';
+    subDiv.textContent = 'اضغط لاختيار أي أيقونة من أصل 3,100+ أيقونة حتى لو لم تكن في القائمة';
+
+    textWrap.appendChild(titleDiv);
+    textWrap.appendChild(subDiv);
+    leftRow.appendChild(iconWrap);
+    leftRow.appendChild(textWrap);
+
+    const chooseSpan = document.createElement('span');
+    chooseSpan.className = 'text-xs font-extrabold text-[var(--accent-secondary)]';
+    chooseSpan.textContent = 'اختيار';
+
+    dynamicBtn.appendChild(leftRow);
+    dynamicBtn.appendChild(chooseSpan);
+    dynamicBtn.addEventListener('click', () => {
       selectedIconType = 'simple_icon';
-      selectedIconValue = target.getAttribute('data-pick-slug') || 'link';
+      selectedIconValue = slugCandidate || 'link';
       updateSelectedIconPreview();
       renderIconGrid();
     });
+
+    iconDynamicMatchWrap.appendChild(dynamicBtn);
   } else {
     iconDynamicMatchWrap.classList.add('hidden');
-    iconDynamicMatchWrap.innerHTML = '';
   }
 
+  iconPickerGrid.replaceChildren();
   if (matches.length === 0) {
-    iconPickerGrid.innerHTML =
-      '<div class="col-span-full py-6 text-center text-xs font-bold text-slate-400">لا توجد نتائج مطابقة في القائمة السريعة — يمكنك استخدام زر الجلب المباشر أعلاه.</div>';
+    const emptyDiv = document.createElement('div');
+    emptyDiv.className = 'col-span-full py-6 text-center text-xs font-bold text-slate-400';
+    emptyDiv.textContent =
+      'لا توجد نتائج مطابقة في القائمة السريعة — يمكنك استخدام زر الجلب المباشر أعلاه.';
+    iconPickerGrid.appendChild(emptyDiv);
     return;
   }
 
-  iconPickerGrid.innerHTML = matches
-    .map((item) => {
-      const isSelected = selectedIconType === 'simple_icon' && selectedIconValue === item.slug;
-      const previewUrl = getSimpleIconUrl(item.slug, item.color || '#ffffff');
-      return `<button
-        type="button"
-        data-pick-slug="${escapeHtml(item.slug)}"
-        data-pick-color="${escapeHtml(item.color || '#ffffff')}"
-        title="${escapeHtml(item.name)}"
-        class="flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer ${
-          isSelected
-            ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
-            : 'bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]'
-        }"
-      >
-        <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-6 h-6 object-contain" />
-        <span class="text-[10px] font-bold text-slate-200 truncate w-full text-center">${escapeHtml(item.name)}</span>
-      </button>`;
-    })
-    .join('');
+  for (const item of matches) {
+    const isSelected = selectedIconType === 'simple_icon' && selectedIconValue === item.slug;
+    const previewUrl = getSimpleIconUrl(item.slug, item.color || '#ffffff');
 
-  iconPickerGrid.querySelectorAll('[data-pick-slug]').forEach((btn) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = item.name;
+    btn.className = isSelected
+      ? 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+      : 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]';
+
+    const img = document.createElement('img');
+    img.src = previewUrl;
+    img.alt = item.name;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.className = 'w-6 h-6 object-contain';
+
+    const label = document.createElement('span');
+    label.className = 'text-[10px] font-bold text-slate-200 truncate w-full text-center';
+    label.textContent = item.name;
+
+    btn.appendChild(img);
+    btn.appendChild(label);
     btn.addEventListener('click', () => {
       selectedIconType = 'simple_icon';
-      selectedIconValue = btn.getAttribute('data-pick-slug') || 'github';
-      const brandColor = btn.getAttribute('data-pick-color') || '#ffffff';
+      selectedIconValue = item.slug || 'github';
+      const brandColor = item.color || '#ffffff';
       selectedIconColor = brandColor;
       iconColorHex.value = brandColor;
       if (/^#[0-9a-fA-F]{6}$/.test(brandColor)) {
@@ -570,7 +658,9 @@ function renderIconGrid() {
       updateSelectedIconPreview();
       renderIconGrid();
     });
-  });
+
+    iconPickerGrid.appendChild(btn);
+  }
 }
 
 iconSearchInput.addEventListener('input', renderIconGrid);
@@ -720,7 +810,7 @@ linkForm.addEventListener('submit', async (e) => {
       throw new Error('يرجى إدخال نص الزر والرابط');
     }
     if (!url) {
-      throw new Error('الرابط غير آمن أو غير صالح — يُسمح فقط بروابط https:// الصحيحة');
+      throw new Error('الرابط غير آمن — يُسمح فقط بروابط الويب أو البريد (https / http / mailto)');
     }
     const adminNonce = createAdminNonce();
     if (!adminNonce) {
@@ -785,113 +875,147 @@ async function swapLinkOrder(indexA, indexB) {
 
 function renderLinksList() {
   linksTotalCount.textContent = String(linksState.length);
+  adminLinksList.replaceChildren();
 
   if (linksState.length === 0) {
-    adminLinksList.innerHTML =
-      '<div class="surface-card rounded-2xl p-8 text-center text-slate-300 font-bold">لا توجد أزرار بعد — أضف أول زر من النموذج الجانبي.</div>';
+    const emptyCard = document.createElement('div');
+    emptyCard.className = 'surface-card rounded-2xl p-8 text-center text-slate-300 font-bold';
+    emptyCard.textContent = 'لا توجد أزرار بعد — أضف أول زر من النموذج الجانبي.';
+    adminLinksList.appendChild(emptyCard);
     return;
   }
 
-  adminLinksList.innerHTML = linksState
-    .map((link, idx) => {
-      const iconHtml = renderBioIconHtml(
-        link.icon_type,
+  linksState.forEach((link, idx) => {
+    const article = document.createElement('article');
+    article.className = `surface-card rounded-2xl p-4 space-y-3 ${
+      link.is_visible ? '' : 'opacity-60 border-dashed'
+    }`;
+
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-start justify-between gap-3';
+
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'flex items-start gap-3 min-w-0';
+
+    const iconBox = document.createElement('div');
+    iconBox.className =
+      'w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center shrink-0';
+    iconBox.appendChild(
+      createBioIconElement(
+        link.icon_type || 'simple_icon',
         link.icon_value,
         link.icon_color || '#ffffff',
         link.title,
         'w-7 h-7'
-      );
-      return `
-        <article class="surface-card rounded-2xl p-4 space-y-3 ${link.is_visible ? '' : 'opacity-60 border-dashed'}">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center shrink-0">
-                ${iconHtml}
-              </div>
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-base font-black text-white break-words">${escapeHtml(link.title)}</h3>
-                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-main)] text-slate-300 border border-[var(--border-color)]">${escapeHtml(
-                    link.category || 'عام'
-                  )}</span>
-                  ${
-                    link.badge_text
-                      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)]">${escapeHtml(
-                          link.badge_text
-                        )}</span>`
-                      : ''
-                  }
-                  ${
-                    !link.is_visible
-                      ? '<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-700 text-slate-200">مخفي</span>'
-                      : ''
-                  }
-                </div>
-                ${
-                  link.description
-                    ? `<p class="text-xs sm:text-sm text-slate-300 mt-0.5 break-words">${escapeHtml(link.description)}</p>`
-                    : ''
-                }
-                <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" dir="ltr" class="inline-block mt-1 text-xs text-[var(--accent-secondary)] hover:underline truncate max-w-full">
-                  ${escapeHtml(link.url)}
-                </a>
-              </div>
-            </div>
+      )
+    );
 
-            <div class="px-2.5 py-1 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap">
-              📊 ${Number(link.click_count || 0)} نقرة
-            </div>
-          </div>
+    const details = document.createElement('div');
+    details.className = 'min-w-0';
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-color)]">
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-move-up="${idx}" ${
-        idx === 0 ? 'disabled' : ''
-      } class="btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30" title="تحريك للأعلى">⬆️</button>
-              <button type="button" data-move-down="${idx}" ${
-        idx === linksState.length - 1 ? 'disabled' : ''
-      } class="btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30" title="تحريك للأسفل">⬇️</button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-toggle-vis="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3">
-                ${link.is_visible ? '👁️ إخفاء' : '👁️ إظهار'}
-              </button>
-              <button type="button" data-edit-link="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3 text-[var(--accent-primary)]">
-                ✏️ تعديل
-              </button>
-              <button type="button" data-delete-link="${escapeHtml(link.id)}" class="btn-ghost text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400">
-                🗑️ حذف
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+    const titleRow = document.createElement('div');
+    titleRow.className = 'flex flex-wrap items-center gap-2';
 
-  adminLinksList.querySelectorAll('[data-move-up]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-move-up'));
+    const h3 = document.createElement('h3');
+    h3.className = 'text-base font-black text-white break-words';
+    h3.textContent = String(link.title || '');
+    titleRow.appendChild(h3);
+
+    const catBadge = document.createElement('span');
+    catBadge.className =
+      'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-main)] text-slate-300 border border-[var(--border-color)]';
+    catBadge.textContent = String(link.category || 'عام');
+    titleRow.appendChild(catBadge);
+
+    if (link.badge_text) {
+      const badge = document.createElement('span');
+      badge.className =
+        'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)]';
+      badge.textContent = String(link.badge_text);
+      titleRow.appendChild(badge);
+    }
+
+    if (!link.is_visible) {
+      const hiddenBadge = document.createElement('span');
+      hiddenBadge.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-700 text-slate-200';
+      hiddenBadge.textContent = 'مخفي';
+      titleRow.appendChild(hiddenBadge);
+    }
+
+    details.appendChild(titleRow);
+
+    if (link.description) {
+      const desc = document.createElement('p');
+      desc.className = 'text-xs sm:text-sm text-slate-300 mt-0.5 break-words';
+      desc.textContent = String(link.description);
+      details.appendChild(desc);
+    }
+
+    const safeHref = sanitizeUrl(link.url);
+    if (safeHref) {
+      const urlAnchor = document.createElement('a');
+      urlAnchor.href = safeHref;
+      urlAnchor.target = '_blank';
+      urlAnchor.rel = 'noopener noreferrer';
+      urlAnchor.dir = 'ltr';
+      urlAnchor.className = 'inline-block mt-1 text-xs text-[var(--accent-secondary)] hover:underline truncate max-w-full';
+      urlAnchor.textContent = safeHref;
+      details.appendChild(urlAnchor);
+    }
+
+    leftGroup.appendChild(iconBox);
+    leftGroup.appendChild(details);
+
+    const clicksBadge = document.createElement('div');
+    clicksBadge.className =
+      'px-2.5 py-1 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap';
+    clicksBadge.textContent = `📊 ${Number(link.click_count || 0)} نقرة`;
+
+    topRow.appendChild(leftGroup);
+    topRow.appendChild(clicksBadge);
+
+    const bottomRow = document.createElement('div');
+    bottomRow.className =
+      'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-color)]';
+
+    const orderBtns = document.createElement('div');
+    orderBtns.className = 'flex items-center gap-1.5';
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.disabled = idx === 0;
+    upBtn.className = 'btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30';
+    upBtn.title = 'تحريك للأعلى';
+    upBtn.textContent = '⬆️';
+    upBtn.addEventListener('click', () => {
       void swapLinkOrder(idx, idx - 1);
     });
-  });
 
-  adminLinksList.querySelectorAll('[data-move-down]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-move-down'));
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.disabled = idx === linksState.length - 1;
+    downBtn.className = 'btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30';
+    downBtn.title = 'تحريك للأسفل';
+    downBtn.textContent = '⬇️';
+    downBtn.addEventListener('click', () => {
       void swapLinkOrder(idx, idx + 1);
     });
-  });
 
-  adminLinksList.querySelectorAll('[data-toggle-vis]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-toggle-vis');
-      const item = linksState.find((l) => l.id === id);
-      if (!item) return;
+    orderBtns.appendChild(upBtn);
+    orderBtns.appendChild(downBtn);
+
+    const actionBtns = document.createElement('div');
+    actionBtns.className = 'flex flex-wrap items-center gap-1.5';
+
+    const visBtn = document.createElement('button');
+    visBtn.type = 'button';
+    visBtn.className = 'btn-ghost text-xs py-1.5 px-3';
+    visBtn.textContent = link.is_visible ? '👁️ إخفاء' : '👁️ إظهار';
+    visBtn.addEventListener('click', async () => {
       const { error } = await supabase
         .from('bio_links')
-        .update({ is_visible: !item.is_visible })
-        .eq('id', id);
+        .update({ is_visible: !link.is_visible })
+        .eq('id', link.id);
       if (error) {
         showToast(error.message, 'error');
         return;
@@ -899,21 +1023,22 @@ function renderLinksList() {
       invalidateBioCache();
       await loadLinksList();
     });
-  });
 
-  adminLinksList.querySelectorAll('[data-edit-link]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-edit-link');
-      const item = linksState.find((l) => l.id === id);
-      if (item) populateLinkFormForEdit(item);
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-ghost text-xs py-1.5 px-3 text-[var(--accent-primary)]';
+    editBtn.textContent = '✏️ تعديل';
+    editBtn.addEventListener('click', () => {
+      populateLinkFormForEdit(link);
     });
-  });
 
-  adminLinksList.querySelectorAll('[data-delete-link]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-delete-link');
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-ghost text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400';
+    delBtn.textContent = '🗑️ حذف';
+    delBtn.addEventListener('click', async () => {
       if (!confirm('هل أنت متأكد من حذف هذا الزر نهائياً؟')) return;
-      const { error } = await supabase.from('bio_links').delete().eq('id', id);
+      const { error } = await supabase.from('bio_links').delete().eq('id', link.id);
       if (error) {
         showToast(error.message, 'error');
         return;
@@ -922,6 +1047,17 @@ function renderLinksList() {
       showToast('تم حذف الزر ✓');
       await loadLinksList();
     });
+
+    actionBtns.appendChild(visBtn);
+    actionBtns.appendChild(editBtn);
+    actionBtns.appendChild(delBtn);
+
+    bottomRow.appendChild(orderBtns);
+    bottomRow.appendChild(actionBtns);
+
+    article.appendChild(topRow);
+    article.appendChild(bottomRow);
+    adminLinksList.appendChild(article);
   });
 }
 
@@ -952,8 +1088,11 @@ async function loadLinksList() {
     .order('created_at', { ascending: true });
 
   if (error) {
-    adminLinksList.innerHTML =
-      '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">تعذر تحميل الأزرار.</div>';
+    adminLinksList.replaceChildren();
+    const errDiv = document.createElement('div');
+    errDiv.className = 'surface-card rounded-2xl p-6 text-center text-red-300 font-bold';
+    errDiv.textContent = 'تعذر تحميل الأزرار.';
+    adminLinksList.appendChild(errDiv);
     return;
   }
 

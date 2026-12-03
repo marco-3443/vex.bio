@@ -62,17 +62,29 @@ export function escapeStrict(input) {
 
 export function sanitizeUrl(rawUrl) {
   const str = String(rawUrl ?? '').trim();
+  if (!str) return '';
   if (wasmReady) {
     return sanitize_external_url(str);
   }
-  if (!/^https:\/\/[^/\s@]+\.[^/\s@]+/i.test(str)) {
-    return '';
-  }
   const lower = str.toLowerCase();
-  if (lower.includes('javascript:') || lower.includes('data:') || lower.includes('<script')) {
+  if (
+    lower.includes('javascript:') ||
+    lower.includes('data:') ||
+    lower.includes('vbscript:') ||
+    lower.includes('<script') ||
+    lower.includes('onerror=') ||
+    lower.includes('onload=')
+  ) {
     return '';
   }
-  return str;
+  if (lower.startsWith('mailto:')) {
+    const addr = str.slice(7).split('?')[0].trim();
+    return addr.includes('@') && !addr.includes(' ') ? str : '';
+  }
+  if (lower.startsWith('https://') || lower.startsWith('http://')) {
+    return /^https?:\/\/[^/\s@]+\.[^/\s@]+/i.test(str) ? str : '';
+  }
+  return '';
 }
 
 export function computeSha256Hex(bytes) {

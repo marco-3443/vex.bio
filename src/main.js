@@ -1,7 +1,6 @@
 import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
-import { escapeHtml } from './utils.js';
-import { renderBioIcon, renderBioIconHtml } from './bioIcons.js';
+import { createBioIconElement } from './bioIcons.js';
 import {
   DEFAULT_THEME_ID,
   applyCachedThemeSync,
@@ -73,6 +72,16 @@ function writeBioCache(profile, links) {
   }
 }
 
+function showStatusCard(message, isError = false) {
+  profileLinksContainer.replaceChildren();
+  const card = document.createElement('div');
+  card.className = isError
+    ? 'surface-card rounded-2xl p-6 text-center border border-red-500/50 bg-red-500/10 text-red-200 font-bold'
+    : 'surface-card rounded-2xl p-6 text-center text-red-300 font-bold';
+  card.textContent = message;
+  profileLinksContainer.appendChild(card);
+}
+
 function applyProfileTheme(profile) {
   activeTheme = applyThemeToDocument(
     resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme),
@@ -85,10 +94,12 @@ function applyProfileTheme(profile) {
   profileAvatarRing.style.boxShadow = `0 0 32px ${hexToRgba(accent, 0.28)}`;
   profileHandle.style.color = activeTheme.accentSecondary || accent;
 
-  if (profile.banner_url) {
-    profileBannerImg.src = profile.banner_url;
+  const safeBannerUrl = sanitizeUrl(profile.banner_url || '');
+  if (safeBannerUrl) {
+    profileBannerImg.src = safeBannerUrl;
     profileBannerImg.classList.remove('hidden');
   } else {
+    profileBannerImg.removeAttribute('src');
     profileBannerImg.classList.add('hidden');
     profileBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
       accent,
@@ -96,11 +107,23 @@ function applyProfileTheme(profile) {
     )} 0%, ${activeTheme.bgElevated} 55%, ${activeTheme.bgMain} 100%)`;
   }
 
-  if (profile.avatar_url) {
-    profileAvatarInner.innerHTML = `<img src="${escapeHtml(profile.avatar_url)}" alt="${escapeHtml(profile.display_name)}" loading="eager" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />`;
+  profileAvatarInner.replaceChildren();
+  const safeAvatarUrl = sanitizeUrl(profile.avatar_url || '');
+  if (safeAvatarUrl) {
+    const avatarImg = document.createElement('img');
+    avatarImg.src = safeAvatarUrl;
+    avatarImg.alt = String(profile.display_name || 'wessam alghamdy63');
+    avatarImg.loading = 'eager';
+    avatarImg.setAttribute('fetchpriority', 'high');
+    avatarImg.decoding = 'async';
+    avatarImg.className = 'w-full h-full object-cover';
+    profileAvatarInner.appendChild(avatarImg);
   } else {
     const initial = (String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase();
-    profileAvatarInner.innerHTML = `<span class="text-4xl font-black text-white">${escapeHtml(initial)}</span>`;
+    const span = document.createElement('span');
+    span.className = 'text-4xl font-black text-white';
+    span.textContent = initial;
+    profileAvatarInner.appendChild(span);
   }
 
   profileDisplayName.textContent = profile.display_name || 'wessam alghamdy63';
@@ -109,73 +132,129 @@ function applyProfileTheme(profile) {
   document.title = `${profile.display_name || 'wessam alghamdy63'} | الروابط الشخصية`;
 }
 
-function buildLinkCardHtml(link) {
+function createArrowSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+
+  const path1 = document.createElementNS(ns, 'path');
+  path1.setAttribute('d', 'M19 12H5');
+  const path2 = document.createElementNS(ns, 'path');
+  path2.setAttribute('d', 'm12 19-7-7 7-7');
+  svg.appendChild(path1);
+  svg.appendChild(path2);
+  return svg;
+}
+
+function createLinkCardElement(link) {
   const safeHref = sanitizeUrl(link.url);
-  if (!safeHref) return '';
-  const safeUrl = escapeHtml(safeHref);
-  const safeTitle = escapeHtml(link.title);
-  const safeDesc = escapeHtml(link.description || '');
-  const safeBadge = escapeHtml(link.badge_text || '');
-  const iconHtml =
-    link.icon_type === 'simple_icon' || !link.icon_type
-      ? renderBioIcon(link.icon_value, link.icon_color || '#ffffff', link.title, 'w-8 h-8')
-      : renderBioIconHtml(
-          link.icon_type,
-          link.icon_value,
-          link.icon_color || '#ffffff',
-          link.title,
-          'w-8 h-8'
-        );
+  if (!safeHref) return null;
 
-  return `
-    <div class="group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)]" data-link-wrapper="${escapeHtml(link.id)}">
-      <a
-        href="${safeUrl}"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-bio-link-id="${escapeHtml(link.id)}"
-        class="flex items-center gap-4 p-4 sm:p-5 pr-4 pl-16 sm:pl-20 rounded-2xl focus:outline-none"
-      >
-        <div class="w-14 h-14 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] group-hover:border-[var(--accent-primary)] grid place-items-center shrink-0 transition-colors shadow-inner">
-          ${iconHtml}
-        </div>
-        <div class="min-w-0 flex-1 text-right">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-[var(--accent-primary)] transition-colors break-words">
-              ${safeTitle}
-            </h2>
-            ${
-              safeBadge
-                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0">${safeBadge}</span>`
-                : ''
-            }
-          </div>
-          ${
-            safeDesc
-              ? `<p class="mt-1 text-sm font-semibold text-slate-300 leading-snug break-words">${safeDesc}</p>`
-              : ''
-          }
-        </div>
-      </a>
+  const wrapper = document.createElement('div');
+  wrapper.className =
+    'group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)]';
+  wrapper.dataset.linkWrapper = String(link.id || '');
 
-      <div class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-        <button
-          type="button"
-          data-copy-url="${safeUrl}"
-          title="نسخ الرابط"
-          class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[var(--bg-main)] hover:bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-color)] transition cursor-pointer"
-        >
-          نسخ
-        </button>
-        <span class="hidden sm:inline-flex text-slate-400 group-hover:text-[var(--accent-primary)] transition-transform group-hover:-translate-x-0.5 pointer-events-none">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5"></path>
-            <path d="m12 19-7-7 7-7"></path>
-          </svg>
-        </span>
-      </div>
-    </div>
-  `;
+  const anchor = document.createElement('a');
+  anchor.href = safeHref;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.className =
+    'flex items-center gap-4 p-4 sm:p-5 pr-4 pl-16 sm:pl-20 rounded-2xl focus:outline-none';
+  anchor.addEventListener('click', () => {
+    if (link.id) {
+      void supabase.rpc('increment_bio_link_click', { link_id: link.id });
+    }
+  });
+
+  const iconBox = document.createElement('div');
+  iconBox.className =
+    'w-14 h-14 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] group-hover:border-[var(--accent-primary)] grid place-items-center shrink-0 transition-colors shadow-inner';
+  iconBox.appendChild(
+    createBioIconElement(
+      link.icon_type || 'simple_icon',
+      link.icon_value,
+      link.icon_color || '#ffffff',
+      link.title,
+      'w-8 h-8'
+    )
+  );
+
+  const textCol = document.createElement('div');
+  textCol.className = 'min-w-0 flex-1 text-right';
+
+  const titleRow = document.createElement('div');
+  titleRow.className = 'flex flex-wrap items-center gap-2';
+
+  const h2 = document.createElement('h2');
+  h2.className =
+    'text-base sm:text-lg font-extrabold text-white group-hover:text-[var(--accent-primary)] transition-colors break-words';
+  h2.textContent = String(link.title || '');
+  titleRow.appendChild(h2);
+
+  if (link.badge_text) {
+    const badge = document.createElement('span');
+    badge.className =
+      'px-2.5 py-0.5 rounded-full text-xs font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0';
+    badge.textContent = String(link.badge_text);
+    titleRow.appendChild(badge);
+  }
+  textCol.appendChild(titleRow);
+
+  if (link.description) {
+    const desc = document.createElement('p');
+    desc.className = 'mt-1 text-sm font-semibold text-slate-300 leading-snug break-words';
+    desc.textContent = String(link.description);
+    textCol.appendChild(desc);
+  }
+
+  anchor.appendChild(iconBox);
+  anchor.appendChild(textCol);
+
+  const actionsWrap = document.createElement('div');
+  actionsWrap.className = 'absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 flex items-center gap-2';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.title = 'نسخ الرابط';
+  copyBtn.className =
+    'px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[var(--bg-main)] hover:bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-color)] transition cursor-pointer';
+  copyBtn.textContent = 'نسخ';
+  copyBtn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(safeHref);
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'تم النسخ ✓';
+      copyBtn.classList.add('text-emerald-300', 'border-emerald-400/50');
+      setTimeout(() => {
+        copyBtn.textContent = orig;
+        copyBtn.classList.remove('text-emerald-300', 'border-emerald-400/50');
+      }, 1600);
+    } catch {
+      // Clipboard permission unavailable
+    }
+  });
+
+  const arrowSpan = document.createElement('span');
+  arrowSpan.className =
+    'hidden sm:inline-flex text-slate-400 group-hover:text-[var(--accent-primary)] transition-transform group-hover:-translate-x-0.5 pointer-events-none';
+  arrowSpan.appendChild(createArrowSvg());
+
+  actionsWrap.appendChild(copyBtn);
+  actionsWrap.appendChild(arrowSpan);
+
+  wrapper.appendChild(anchor);
+  wrapper.appendChild(actionsWrap);
+  return wrapper;
 }
 
 function renderCategories() {
@@ -183,9 +262,10 @@ function renderCategories() {
     new Set(allVisibleLinks.map((l) => (l.category || 'عام').trim()).filter(Boolean))
   );
 
+  profileCategoriesBar.replaceChildren();
   if (categories.length <= 1) {
     profileCategoriesBar.classList.add('hidden');
-    profileCategoriesBar.innerHTML = '';
+    profileCategoriesBar.classList.remove('flex');
     return;
   }
 
@@ -193,45 +273,52 @@ function renderCategories() {
   profileCategoriesBar.classList.add('flex');
 
   const allTabs = ['الكل', ...categories];
-  profileCategoriesBar.innerHTML = allTabs
-    .map((cat) => {
-      const isActive = cat === activeCategory;
-      return `<button
-        type="button"
-        data-cat-filter="${escapeHtml(cat)}"
-        class="px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer ${
-          isActive
-            ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] border border-[var(--accent-primary)] shadow-lg'
-            : 'bg-[var(--bg-card)] text-slate-200 border border-[var(--border-color)] hover:border-[var(--accent-primary)]'
-        }"
-      >${escapeHtml(cat)}</button>`;
-    })
-    .join('');
-
-  profileCategoriesBar.querySelectorAll('[data-cat-filter]').forEach((btn) => {
+  for (const cat of allTabs) {
+    const isActive = cat === activeCategory;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = cat;
+    btn.className = isActive
+      ? 'px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-contrast)] border border-[var(--accent-primary)] shadow-lg'
+      : 'px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-200 border border-[var(--border-color)] hover:border-[var(--accent-primary)]';
     btn.addEventListener('click', () => {
-      activeCategory = btn.getAttribute('data-cat-filter') || 'الكل';
+      activeCategory = cat;
       renderCategories();
       renderLinks();
     });
-  });
+    profileCategoriesBar.appendChild(btn);
+  }
 }
 
 function renderLinks() {
   profileLinksContainer.setAttribute('aria-busy', 'false');
+  profileLinksContainer.replaceChildren();
+
   const filtered =
     activeCategory === 'الكل'
       ? allVisibleLinks
       : allVisibleLinks.filter((l) => (l.category || 'عام').trim() === activeCategory);
 
   if (filtered.length === 0) {
-    profileLinksContainer.innerHTML = `
-      <div class="surface-card rounded-2xl p-8 text-center space-y-2">
-        <div class="text-3xl">🔗</div>
-        <p class="text-base font-extrabold text-white">لا توجد روابط مضافة حالياً.</p>
-        <p class="text-sm text-slate-400">سيتم عرض الروابط والحسابات هنا فور إضافتها.</p>
-      </div>
-    `;
+    const emptyCard = document.createElement('div');
+    emptyCard.className = 'surface-card rounded-2xl p-8 text-center space-y-2';
+
+    const iconDiv = document.createElement('div');
+    iconDiv.className = 'text-3xl';
+    iconDiv.textContent = '🔗';
+
+    const titleP = document.createElement('p');
+    titleP.className = 'text-base font-extrabold text-white';
+    titleP.textContent = 'لا توجد روابط مضافة حالياً.';
+
+    const subP = document.createElement('p');
+    subP.className = 'text-sm text-slate-400';
+    subP.textContent = 'سيتم عرض الروابط والحسابات هنا فور إضافتها.';
+
+    emptyCard.appendChild(iconDiv);
+    emptyCard.appendChild(titleP);
+    emptyCard.appendChild(subP);
+    profileLinksContainer.appendChild(emptyCard);
     return;
   }
 
@@ -240,58 +327,45 @@ function renderLinks() {
   );
 
   if (activeCategory === 'الكل' && categories.length > 1) {
-    profileLinksContainer.innerHTML = categories
-      .map((cat) => {
-        const groupLinks = filtered.filter((l) => (l.category || 'عام').trim() === cat);
-        return `
-          <div class="space-y-3">
-            <div class="flex items-center gap-2 px-1">
-              <span class="w-2 h-2 rounded-full bg-[var(--accent-primary)]"></span>
-              <h3 class="text-sm sm:text-base font-black text-slate-200">${escapeHtml(cat)}</h3>
-            </div>
-            <div class="space-y-3">
-              ${groupLinks.map((link) => buildLinkCardHtml(link)).join('')}
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+    for (const cat of categories) {
+      const groupWrap = document.createElement('div');
+      groupWrap.className = 'space-y-3';
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'flex items-center gap-2 px-1';
+
+      const dot = document.createElement('span');
+      dot.className = 'w-2 h-2 rounded-full bg-[var(--accent-primary)]';
+
+      const heading = document.createElement('h3');
+      heading.className = 'text-sm sm:text-base font-black text-slate-200';
+      heading.textContent = cat;
+
+      headerRow.appendChild(dot);
+      headerRow.appendChild(heading);
+
+      const listCol = document.createElement('div');
+      listCol.className = 'space-y-3';
+
+      const groupLinks = filtered.filter((l) => (l.category || 'عام').trim() === cat);
+      for (const link of groupLinks) {
+        const card = createLinkCardElement(link);
+        if (card) listCol.appendChild(card);
+      }
+
+      groupWrap.appendChild(headerRow);
+      groupWrap.appendChild(listCol);
+      profileLinksContainer.appendChild(groupWrap);
+    }
   } else {
-    profileLinksContainer.innerHTML = `
-      <div class="space-y-3">
-        ${filtered.map((link) => buildLinkCardHtml(link)).join('')}
-      </div>
-    `;
+    const listCol = document.createElement('div');
+    listCol.className = 'space-y-3';
+    for (const link of filtered) {
+      const card = createLinkCardElement(link);
+      if (card) listCol.appendChild(card);
+    }
+    profileLinksContainer.appendChild(listCol);
   }
-
-  profileLinksContainer.querySelectorAll('[data-bio-link-id]').forEach((anchor) => {
-    anchor.addEventListener('click', () => {
-      const linkId = anchor.getAttribute('data-bio-link-id');
-      if (linkId) {
-        void supabase.rpc('increment_bio_link_click', { link_id: linkId });
-      }
-    });
-  });
-
-  profileLinksContainer.querySelectorAll('[data-copy-url]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const url = btn.getAttribute('data-copy-url') || '';
-      try {
-        await navigator.clipboard.writeText(url);
-        const orig = btn.textContent;
-        btn.textContent = 'تم النسخ ✓';
-        btn.classList.add('text-emerald-300', 'border-emerald-400/50');
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.classList.remove('text-emerald-300', 'border-emerald-400/50');
-        }, 1600);
-      } catch {
-        // Clipboard permission unavailable
-      }
-    });
-  });
 }
 
 function syncAdminButton(user) {
@@ -307,7 +381,7 @@ async function runBackgroundSecurityChecks() {
   await initSecurityShield();
   const manifestCheck = await verifyRuntimeManifest(BASE);
   if (!manifestCheck.ok) {
-    profileLinksContainer.innerHTML = `<div class="surface-card rounded-2xl p-6 text-center border border-red-500/50 bg-red-500/10 text-red-200 font-bold">⚠️ تحذير أمني: ${escapeHtml(manifestCheck.reason)}</div>`;
+    showStatusCard(`⚠️ تحذير أمني: ${manifestCheck.reason}`, true);
   }
 }
 
@@ -370,8 +444,7 @@ async function loadProfilePage() {
 
     if (linksError && !cached) {
       applyProfileTheme(currentProfile);
-      profileLinksContainer.innerHTML =
-        '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">تعذر تحميل الروابط حالياً.</div>';
+      showStatusCard('تعذر تحميل الروابط حالياً.');
       return;
     }
 
@@ -390,8 +463,7 @@ async function loadProfilePage() {
   } catch {
     if (!cached) {
       applyProfileTheme(currentProfile);
-      profileLinksContainer.innerHTML =
-        '<div class="surface-card rounded-2xl p-6 text-center text-red-300 font-bold">تعذر الاتصال بقاعدة البيانات حالياً.</div>';
+      showStatusCard('تعذر الاتصال بقاعدة البيانات حالياً.');
     }
   }
 }

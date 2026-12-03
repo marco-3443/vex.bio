@@ -113,14 +113,11 @@ pub fn sanitize_external_url(raw_url: &str) -> String {
     }
 
     let lower = trimmed.to_ascii_lowercase();
-    if !lower.starts_with("https://") {
-        return String::new();
-    }
-
     let dangerous_tokens = [
         "javascript:",
         "data:",
         "vbscript:",
+        "file:",
         "<script",
         "onerror=",
         "onload=",
@@ -130,7 +127,22 @@ pub fn sanitize_external_url(raw_url: &str) -> String {
         return String::new();
     }
 
-    let after_scheme = &trimmed[8..];
+    if lower.starts_with("mailto:") {
+        let addr = trimmed[7..].split('?').next().unwrap_or("").trim();
+        if addr.is_empty() || !addr.contains('@') || addr.contains(' ') {
+            return String::new();
+        }
+        return trimmed.to_string();
+    }
+
+    let after_scheme = if lower.starts_with("https://") {
+        &trimmed[8..]
+    } else if lower.starts_with("http://") {
+        &trimmed[7..]
+    } else {
+        return String::new();
+    };
+
     let host_part = after_scheme.split(['/', '?', '#']).next().unwrap_or("");
     if host_part.is_empty() || !host_part.contains('.') || host_part.contains('@') {
         return String::new();
@@ -225,8 +237,15 @@ mod tests {
             sanitize_external_url("https://github.com/marco-3443"),
             "https://github.com/marco-3443"
         );
+        assert_eq!(
+            sanitize_external_url("http://example.com/page"),
+            "http://example.com/page"
+        );
+        assert_eq!(
+            sanitize_external_url("mailto:test@example.com"),
+            "mailto:test@example.com"
+        );
         assert_eq!(sanitize_external_url("javascript:alert(1)"), "");
-        assert_eq!(sanitize_external_url("http://insecure.example.com"), "");
         assert_eq!(sanitize_external_url("data:text/html,<script>"), "");
     }
 
