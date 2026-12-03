@@ -19,6 +19,11 @@ import {
   normalizeHex,
   resolveThemeConfig,
 } from './bioThemes.js';
+import {
+  createAdminNonce,
+  initSecurityShield,
+  sanitizeUrl,
+} from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -295,8 +300,8 @@ function updateIdentityPreview() {
   if (avatarUrl) {
     previewAvatarInner.innerHTML = `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`;
   } else {
-    const initial = escapeHtml((name[0] || 'W').toUpperCase());
-    previewAvatarInner.innerHTML = `<span class="text-2xl font-black text-white">${initial}</span>`;
+    const initial = (name[0] || 'W').toUpperCase();
+    previewAvatarInner.innerHTML = `<span class="text-2xl font-black text-white">${escapeHtml(initial)}</span>`;
   }
 
   if (bannerUrl) {
@@ -692,9 +697,17 @@ linkForm.addEventListener('submit', async (e) => {
   try {
     const id = editLinkId.value.trim();
     const title = linkTitle.value.trim();
-    const url = linkUrl.value.trim();
-    if (!title || !url) {
+    const rawUrl = linkUrl.value.trim();
+    const url = sanitizeUrl(rawUrl);
+    if (!title || !rawUrl) {
       throw new Error('يرجى إدخال نص الزر والرابط');
+    }
+    if (!url) {
+      throw new Error('الرابط غير آمن أو غير صالح — يُسمح فقط بروابط https:// الصحيحة');
+    }
+    const adminNonce = createAdminNonce();
+    if (!adminNonce) {
+      throw new Error('تعذر توليد بصمة التحقق الأمنية للعملية');
     }
 
     const payload = {
@@ -928,6 +941,7 @@ async function loadLinksList() {
 }
 
 async function initProfileAdmin() {
+  await initSecurityShield();
   const { data } = await supabase.auth.getUser();
   const user = data?.user ?? null;
 

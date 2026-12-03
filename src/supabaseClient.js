@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { checkAdminEmail } from './securityShield.js';
 
 export const SUPABASE_URL = 'https://zggsutzcdmaixthxgpih.supabase.co';
 export const SUPABASE_ANON_KEY =
@@ -15,5 +16,5 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 });
 
 export function isAdminUser(user) {
-  return Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+  return Boolean(user && user.email && checkAdminEmail(user.email));
 }

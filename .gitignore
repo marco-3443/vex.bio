@@ -3,3 +3,6 @@ dist/
 .env
 .env.local
 _ref_*.js
+rust-shield/target/
+rust-guard/target/
+src/wasm/

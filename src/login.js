@@ -1,10 +1,12 @@
 import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
 import { applyCachedThemeSync } from './bioThemes.js';
+import { initSecurityShield } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
 
 applyCachedThemeSync();
+void initSecurityShield();
 
 const loginForm = document.getElementById('loginForm');
 const loginEmail = document.getElementById('loginEmail');

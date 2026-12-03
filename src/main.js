@@ -9,6 +9,11 @@ import {
   hexToRgba,
   resolveThemeConfig,
 } from './bioThemes.js';
+import {
+  initSecurityShield,
+  sanitizeUrl,
+  verifyRuntimeManifest,
+} from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -66,8 +71,8 @@ function applyProfileTheme(profile) {
       profile.display_name
     )}" class="w-full h-full object-cover" />`;
   } else {
-    const initial = escapeHtml((String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase());
-    profileAvatarInner.innerHTML = `<span class="text-4xl font-black text-white">${initial}</span>`;
+    const initial = (String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase();
+    profileAvatarInner.innerHTML = `<span class="text-4xl font-black text-white">${escapeHtml(initial)}</span>`;
   }
 
   profileDisplayName.textContent = profile.display_name || 'wessam alghamdy63';
@@ -77,7 +82,9 @@ function applyProfileTheme(profile) {
 }
 
 function buildLinkCardHtml(link) {
-  const safeUrl = escapeHtml(link.url);
+  const safeHref = sanitizeUrl(link.url);
+  if (!safeHref) return '';
+  const safeUrl = escapeHtml(safeHref);
   const safeTitle = escapeHtml(link.title);
   const safeDesc = escapeHtml(link.description || '');
   const safeBadge = escapeHtml(link.badge_text || '');
@@ -265,6 +272,15 @@ function syncAdminButton(user) {
 }
 
 async function loadProfilePage() {
+  await initSecurityShield();
+  const manifestCheck = await verifyRuntimeManifest(BASE);
+  if (!manifestCheck.ok) {
+    profileLinksContainer.innerHTML = `<div class="surface-card rounded-2xl p-6 text-center border border-red-500/50 bg-red-500/10 text-red-200 font-bold">⚠️ تحذير أمني: ${escapeHtml(
+      manifestCheck.reason
+    )}</div>`;
+    return;
+  }
+
   const { data: authData } = await supabase.auth.getUser();
   syncAdminButton(authData?.user ?? null);
 
