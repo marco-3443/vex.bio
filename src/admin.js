@@ -24,12 +24,14 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v2';
+const BIO_CACHE_KEY = 'wessam_bio_cache_v3';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 function invalidateBioCache() {
   try {
+    localStorage.removeItem('wessam_bio_cache_v1');
+    localStorage.removeItem('wessam_bio_cache_v2');
     localStorage.removeItem(BIO_CACHE_KEY);
   } catch {
     // Ignore storage access errors

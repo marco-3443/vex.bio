@@ -53,6 +53,15 @@
             class="hidden w-full h-full object-cover"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-main)]/85 via-transparent to-transparent"></div>
+          <a
+            id="profileAdminBtn"
+            href="./admin.html"
+            style="position: absolute; top: 14px; left: 14px; z-index: 20; background-color: rgba(10, 10, 12, 0.72); backdrop-filter: blur(8px);"
+            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 hover:border-[var(--accent-primary)] text-xs font-extrabold text-slate-100 hover:text-[var(--accent-primary)] shadow-lg transition"
+          >
+            <span>⚙️</span>
+            <span>لوحة التحكم</span>
+          </a>
         </div>
 
         <div class="px-5 sm:px-8 pb-7 -mt-14 sm:-mt-16 relative text-center">
@@ -117,16 +126,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Hidden Floating Admin Button (visible only to authenticated admin) -->
-    <a
-      id="profileAdminBtn"
-      href="./admin.html"
-      class="hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[var(--bg-card)] hover:bg-[var(--accent-primary)] text-white hover:text-[var(--accent-contrast)] border border-[var(--border-color)] text-xs sm:text-sm font-black shadow-2xl backdrop-blur-md transition"
-    >
-      <span>⚙️</span>
-      <span>لوحة التحكم</span>
-    </a>
 
     <!-- Copy Toast Notification -->
     <div

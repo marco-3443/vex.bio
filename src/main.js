@@ -15,9 +15,21 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v2';
+const BIO_CACHE_KEY = 'wessam_bio_cache_v3';
+const LEGACY_CACHE_KEYS = ['wessam_bio_cache_v1', 'wessam_bio_cache_v2'];
 const FETCH_TIMEOUT_MS = 5000;
 
+function clearLegacyCaches() {
+  try {
+    for (const key of LEGACY_CACHE_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+clearLegacyCaches();
 applyCachedThemeSync();
 
 const profileBannerWrap = document.getElementById('profileBannerWrap');
