@@ -9,11 +9,10 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <title>لوحة التحكم | wessam alghamdy63</title>
+    <title>لوحة التحكم | wessam-bio</title>
     <script>
       (function () {
         try {
-          localStorage.removeItem('wessam_bio_theme_cache_v1');
           var raw = localStorage.getItem('wessam_bio_theme_cache_v2');
           if (!raw) return;
           var t = JSON.parse(raw);
@@ -35,290 +34,129 @@
       rel="stylesheet"
     />
   </head>
-  <body class="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased">
-    <!-- Top Navigation -->
-    <header class="sticky top-0 z-30 border-b border-[var(--border-color)] bento-glass">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-lg">
-            ⚙️
+  <body class="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased">
+    <div id="profileAdminRoot" class="hidden min-h-screen flex flex-col lg:flex-row">
+      <!-- Mobile Header Bar -->
+      <div class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)] bento-glass sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">⚙️</span>
+          <span class="font-black text-sm">لوحة التحكم</span>
+        </div>
+        <button id="mobileSidebarToggle" type="button" class="action-secondary text-xs py-1.5 px-3">
+          ☰ القائمة
+        </button>
+      </div>
+
+      <!-- Right Navigation Sidebar (260px) -->
+      <aside
+        id="adminSidebar"
+        class="hidden lg:flex flex-col justify-between w-full lg:w-[260px] shrink-0 border-b lg:border-b-0 lg:border-l border-[var(--border-color)] bg-[var(--bg-card)] p-5 lg:sticky lg:top-0 lg:h-screen z-20"
+      >
+        <div class="space-y-6">
+          <div class="flex items-center gap-3 pb-4 border-b border-[var(--border-color)]">
+            <div class="w-10 h-10 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-lg shrink-0">
+              ⚙️
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-black text-[var(--text-primary)] truncate">إدارة wessam-bio</div>
+              <div id="adminUserEmail" dir="ltr" class="text-[11px] font-bold text-[var(--accent-secondary)] truncate">
+                wessam alghamdy63
+              </div>
+            </div>
           </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-black text-[var(--text-primary)]">لوحة إدارة الملف الشخصي</h1>
-            <p id="adminUserEmail" dir="ltr" class="text-xs font-bold text-[var(--accent-secondary)]">wessam alghamdy63</p>
-          </div>
+
+          <nav class="space-y-1.5" aria-label="التنقل الرئيسي">
+            <button id="navBtnLinks" type="button" class="sidebar-nav-item active">
+              <span>🔗</span>
+              <span>إدارة الروابط والأزرار</span>
+            </button>
+            <button id="navBtnIdentity" type="button" class="sidebar-nav-item">
+              <span>👤</span>
+              <span>الهوية والصور</span>
+            </button>
+            <button id="navBtnThemes" type="button" class="sidebar-nav-item">
+              <span>🎨</span>
+              <span>المظهر والثيمات</span>
+            </button>
+          </nav>
         </div>
 
-        <div class="flex items-center gap-2">
-          <a href="./" class="action-secondary text-xs sm:text-sm py-2 px-3.5">
+        <div class="space-y-3 pt-5 border-t border-[var(--border-color)] mt-6">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-2.5 text-center">
+              <div id="statTotalLinks" class="text-base font-black text-[var(--text-primary)]">0</div>
+              <div class="text-[10px] font-bold text-[var(--text-secondary)]">الروابط</div>
+            </div>
+            <div class="rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-2.5 text-center">
+              <div id="statTotalClicks" class="text-base font-black text-[var(--accent)]">0</div>
+              <div class="text-[10px] font-bold text-[var(--text-secondary)]">النقرات</div>
+            </div>
+          </div>
+
+          <a href="./" class="action-secondary w-full text-xs py-2.5">
             <span>👁️</span>
-            <span>معاينة الموقع</span>
+            <span>فتح الموقع العام</span>
           </a>
           <button
             id="btnSignOut"
             type="button"
-            class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-xs sm:text-sm font-extrabold text-red-200 transition cursor-pointer"
+            class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-xs font-extrabold text-red-200 transition cursor-pointer"
           >
             تسجيل الخروج
           </button>
         </div>
-      </div>
-    </header>
+      </aside>
 
-    <main id="profileAdminRoot" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div
-        id="adminToast"
-        role="status"
-        aria-live="polite"
-        class="hidden fixed bottom-5 left-5 z-50 max-w-sm rounded-2xl border px-4 py-3 text-sm font-extrabold shadow-2xl backdrop-blur-md"
-      ></div>
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+        <div
+          id="adminToast"
+          role="status"
+          aria-live="polite"
+          class="hidden fixed bottom-5 left-5 z-50 max-w-sm rounded-2xl border px-4 py-3 text-sm font-extrabold shadow-2xl backdrop-blur-md"
+        ></div>
 
-      <!-- Quick Stats Bar -->
-      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bento-card rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-[var(--text-secondary)]">إجمالي الروابط</div>
-            <div id="statTotalLinks" class="mt-1 text-2xl font-black text-[var(--text-primary)]">0</div>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-lg">
-            🔗
-          </div>
-        </div>
+        <!-- Screen 1: Links & Buttons Manager -->
+        <section id="screenLinks" class="space-y-5">
+          <div class="bento-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-lg sm:text-xl font-black text-[var(--text-primary)]">🔗 إدارة الروابط والأزرار</h1>
+              <p class="text-xs font-bold text-[var(--text-secondary)] mt-0.5">
+                أضف، عدّل، رتّب بالسحب أو الأسهم، وتحكم في ظهور كل زر.
+              </p>
+            </div>
 
-        <div class="bento-card rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-[var(--text-secondary)]">الروابط الظاهرة</div>
-            <div id="statVisibleLinks" class="mt-1 text-2xl font-black text-emerald-300">0</div>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-lg">
-            👁️
-          </div>
-        </div>
-
-        <div class="bento-card rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-[var(--text-secondary)]">إجمالي النقرات</div>
-            <div id="statTotalClicks" class="mt-1 text-2xl font-black text-[var(--accent)]">0</div>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-lg">
-            📊
-          </div>
-        </div>
-      </section>
-
-      <!-- Section Switcher -->
-      <nav class="flex flex-wrap items-center gap-2" aria-label="أقسام الإدارة">
-        <button id="tabBtnLinks" type="button" class="nav-pill active">
-          🔗 إدارة الأزرار والروابط
-        </button>
-        <button id="tabBtnIdentity" type="button" class="nav-pill">
-          🎨 الهوية والمظهر
-        </button>
-      </nav>
-
-      <!-- Section 1: Links & Icons Manager -->
-      <section id="tabPanelLinks" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-5 bento-card rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 id="linkFormHeading" class="text-lg font-black text-[var(--text-primary)]">➕ إضافة زر جديد</h2>
-            <button
-              id="btnCancelEditLink"
-              type="button"
-              class="hidden action-secondary text-xs py-1.5 px-3"
-            >
-              إلغاء التعديل
-            </button>
-          </div>
-
-          <form id="linkForm" class="space-y-4">
-            <input id="editLinkId" type="hidden" value="" />
-
-            <div class="space-y-1.5">
-              <label for="linkTitle" class="block text-xs font-extrabold text-slate-200">عنوان الزر *</label>
+            <div class="flex flex-wrap items-center gap-2.5">
               <input
-                id="linkTitle"
+                id="adminLinksSearch"
                 type="text"
-                required
-                placeholder="مثال: حسابي على GitHub"
-                class="field-control"
+                placeholder="بحث سريع في الروابط..."
+                class="field-control sm:w-56 text-xs py-2"
               />
+              <button id="btnOpenAddLinkDrawer" type="button" class="action-primary text-xs sm:text-sm py-2.5 px-4 shrink-0">
+                <span>+</span>
+                <span>إضافة زر جديد</span>
+              </button>
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1.5">
-                <label for="linkCategory" class="block text-xs font-extrabold text-slate-200">التصنيف</label>
-                <select id="linkCategory" class="field-control">
-                  <option value="عام" selected>🌐 عام</option>
-                  <option value="مشاريعي البرمجية">💻 مشاريعي البرمجية</option>
-                  <option value="تعريبات الألعاب">🎮 تعريبات الألعاب</option>
-                  <option value="تواصل اجتماعي">📱 تواصل اجتماعي</option>
-                  <option value="سيرفرات الديسكورد">💬 سيرفرات الديسكورد</option>
-                  <option value="ألعاب ومنصات">🕹️ ألعاب ومنصات</option>
-                  <option value="قنواتي وبثوثي">📺 قنواتي وبثوثي</option>
-                  <option value="ذكاء اصطناعي وشخصيات">🤖 ذكاء اصطناعي وشخصيات</option>
-                  <option value="بوتات وأدوات">🛠️ بوتات وأدوات</option>
-                  <option value="مودات وتعديلات">🧩 مودات وتعديلات</option>
-                  <option value="تصميم ومونتاج">🎨 تصميم ومونتاج</option>
-                  <option value="أنمي ومانجا">⛩️ أنمي ومانجا</option>
-                  <option value="دعم مادي ومتاجر">💎 دعم مادي ومتاجر</option>
-                  <option value="مواقعي وروابطي">🔗 مواقعي وروابطي</option>
-                  <option value="__custom__">➕ تصنيف مخصص...</option>
-                </select>
-                <div id="linkCategoryCustomWrap" class="hidden pt-1.5">
-                  <input
-                    id="linkCategoryCustom"
-                    type="text"
-                    placeholder="اكتب اسم التصنيف الجديد..."
-                    class="field-control text-xs py-2"
-                  />
-                </div>
-              </div>
-              <div class="space-y-1.5">
-                <label for="linkBadgeText" class="block text-xs font-extrabold text-slate-200">شارة (اختياري)</label>
-                <input
-                  id="linkBadgeText"
-                  type="text"
-                  placeholder="مثال: جديد، مميز"
-                  class="field-control"
-                />
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              <label for="linkDescription" class="block text-xs font-extrabold text-slate-200">وصف مختصر (اختياري)</label>
-              <input
-                id="linkDescription"
-                type="text"
-                placeholder="وصف يظهر أسفل عنوان الزر"
-                class="field-control"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label for="linkUrl" class="block text-xs font-extrabold text-slate-200">الرابط (URL) *</label>
-              <input
-                id="linkUrl"
-                type="url"
-                dir="ltr"
-                required
-                placeholder="https://github.com/username"
-                class="field-control"
-              />
-            </div>
-
-            <!-- Icon Picker -->
-            <div class="rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-4 space-y-4">
-              <div class="flex items-center gap-3 min-w-0">
-                <div
-                  id="selectedIconPreviewBox"
-                  class="w-11 h-11 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] grid place-items-center shrink-0"
-                ></div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-primary)]">الأيقونة المختارة</div>
-                  <div id="selectedIconLabel" dir="ltr" class="text-[11px] font-bold text-[var(--accent-secondary)] truncate">
-                    Simple Icons: github
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" data-icon-mode="simple_icon" class="mode-chip active">
-                  مكتبة Simple Icons
-                </button>
-                <button type="button" data-icon-mode="auto_favicon" class="mode-chip">
-                  جلب تلقائي من الرابط
-                </button>
-                <button type="button" data-icon-mode="custom_upload" class="mode-chip">
-                  رفع صورة مخصصة
-                </button>
-              </div>
-
-              <div id="iconModeSimplePanel" class="space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <input
-                    id="iconSearchInput"
-                    type="text"
-                    placeholder="ابحث بالعربي أو الإنجليزي (أو اكتب اسم أيقونة من 3,100+)"
-                    class="field-control sm:col-span-8 text-xs py-2"
-                  />
-                  <div class="sm:col-span-4 flex items-center gap-1.5">
-                    <input
-                      id="iconColorPicker"
-                      type="color"
-                      value="#ffffff"
-                      class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0"
-                    />
-                    <input
-                      id="iconColorHex"
-                      type="text"
-                      dir="ltr"
-                      value="#ffffff"
-                      class="field-control text-xs py-2"
-                    />
-                  </div>
-                </div>
-
-                <div id="iconCategoryPills" class="flex flex-wrap gap-1.5"></div>
-                <div id="iconDynamicMatchWrap" class="hidden"></div>
-
-                <div
-                  id="iconPickerGrid"
-                  class="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-60 overflow-y-auto pr-1"
-                ></div>
-              </div>
-
-              <div id="iconModeFaviconPanel" class="hidden space-y-2">
-                <p class="text-xs font-bold text-[var(--text-secondary)]">
-                  يجلب الشعار الرسمي مباشرة من نطاق الرابط المكتوب في خانة URL أعلاه.
-                </p>
-                <button id="btnFetchAutoFavicon" type="button" class="action-secondary w-full text-xs py-2.5">
-                  🌐 جلب أيقونة الموقع تلقائياً
-                </button>
-              </div>
-
-              <div id="iconModeUploadPanel" class="hidden space-y-2">
-                <label class="block text-xs font-bold text-[var(--text-secondary)]">
-                  ارفع أيقونة مخصصة (PNG / JPG / WEBP بحد أقصى 5 ميجابايت):
-                </label>
-                <input
-                  id="inputCustomIconFile"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  class="block w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[var(--accent)] file:text-[var(--accent-contrast)] hover:file:brightness-110 cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <label class="flex items-center gap-2.5 cursor-pointer select-none">
-              <input id="linkIsVisible" type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]" />
-              <span class="text-sm font-bold text-slate-200">إظهار هذا الزر في الصفحة العامة</span>
-            </label>
-
-            <button id="btnSaveLink" type="submit" class="action-primary w-full py-3">
-              <span id="btnSaveLinkLabel">إضافة الزر الآن</span>
-            </button>
-          </form>
-        </div>
-
-        <div class="lg:col-span-7 space-y-4">
-          <div class="flex items-center justify-between px-1">
-            <h2 class="text-lg font-black text-[var(--text-primary)]">📋 قائمة الأزرار (اسحب أو استخدم الأسهم للترتيب)</h2>
           </div>
 
           <div id="adminLinksList" class="space-y-3">
-            <div class="bento-card rounded-2xl p-6 text-center text-slate-300 font-bold">
+            <div class="bento-card rounded-2xl p-8 text-center text-slate-300 font-bold">
               جاري تحميل الأزرار...
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Section 2: Identity & Theme -->
-      <section id="tabPanelIdentity" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <form id="identityForm" class="lg:col-span-7 bento-card rounded-3xl p-5 sm:p-6 space-y-6">
-          <div class="space-y-4">
-            <h2 class="text-lg font-black text-[var(--text-primary)]">👤 بيانات الهوية</h2>
+        <!-- Screen 2: Identity & Images -->
+        <section id="screenIdentity" class="hidden max-w-3xl space-y-5">
+          <div class="bento-card rounded-2xl p-5">
+            <h1 class="text-lg sm:text-xl font-black text-[var(--text-primary)]">👤 الهوية والصور</h1>
+            <p class="text-xs font-bold text-[var(--text-secondary)] mt-0.5">
+              تعديل بيانات البطاقة الشخصية ورفع الصور إلى حاوية bio-assets.
+            </p>
+          </div>
 
+          <form id="identityForm" class="bento-card rounded-3xl p-5 sm:p-6 space-y-5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
                 <label for="inputDisplayName" class="block text-xs font-extrabold text-slate-200">الاسم الظاهر</label>
@@ -368,14 +206,22 @@
                 />
               </div>
             </div>
-          </div>
 
-          <!-- 25 Dark Luxury Themes Grid -->
-          <div class="pt-4 border-t border-[var(--border-color)] space-y-4">
+            <button id="btnSaveIdentityOnly" type="submit" class="action-primary w-full py-3">
+              💾 حفظ بيانات الهوية والصور
+            </button>
+          </form>
+        </section>
+
+        <!-- Screen 3: Appearance & Themes -->
+        <section id="screenThemes" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <form id="themesForm" class="xl:col-span-7 bento-card rounded-3xl p-5 sm:p-6 space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-black text-[var(--text-primary)]">🎨 القوالب الداكنة الفخمة (25 ثيماً)</h3>
-                <p class="text-xs font-bold text-[var(--text-secondary)]">اختر قالباً للمعاينة الفورية في لوحة التحكم.</p>
+                <h1 class="text-lg sm:text-xl font-black text-[var(--text-primary)]">🎨 القوالب الداكنة الفخمة (25 ثيماً)</h1>
+                <p class="text-xs font-bold text-[var(--text-secondary)] mt-0.5">
+                  اختر قالباً للمعاينة الفورية ثم احفظه ليظهر لجميع الزوار.
+                </p>
               </div>
               <span
                 id="activeThemeBadge"
@@ -387,91 +233,282 @@
 
             <div
               id="themePresetsGrid"
-              class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1"
             ></div>
+
+            <div class="pt-4 border-t border-[var(--border-color)] space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-black text-[var(--text-primary)]">🎛️ تخصيص الألوان يدوياً (Custom)</h2>
+                  <p class="text-xs font-bold text-[var(--text-secondary)]">صمّم ألوانك الخاصة بحرية تامة.</p>
+                </div>
+                <button
+                  id="btnActivateCustomTheme"
+                  type="button"
+                  class="action-secondary text-xs py-1.5 px-3"
+                >
+                  تفعيل الوضع المخصص
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-4">
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-extrabold text-slate-200">لون الخلفية الرئيسية</label>
+                  <div class="flex items-center gap-2">
+                    <input id="customBgMainPicker" type="color" value="#070709" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
+                    <input id="customBgMainHex" type="text" dir="ltr" value="#070709" class="field-control text-xs py-2" />
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-extrabold text-slate-200">لون البطاقات</label>
+                  <div class="flex items-center gap-2">
+                    <input id="customBgCardPicker" type="color" value="#0f0f13" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
+                    <input id="customBgCardHex" type="text" dir="ltr" value="#0f0f13" class="field-control text-xs py-2" />
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-extrabold text-slate-200">لون التمييز الأساسي</label>
+                  <div class="flex items-center gap-2">
+                    <input id="customAccentPrimaryPicker" type="color" value="#fafafa" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
+                    <input id="customAccentPrimaryHex" type="text" dir="ltr" value="#fafafa" class="field-control text-xs py-2" />
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-extrabold text-slate-200">لون التمييز الثانوي</label>
+                  <div class="flex items-center gap-2">
+                    <input id="customAccentSecondaryPicker" type="color" value="#a1a1aa" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
+                    <input id="customAccentSecondaryHex" type="text" dir="ltr" value="#a1a1aa" class="field-control text-xs py-2" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button id="btnSaveThemesOnly" type="submit" class="action-primary w-full py-3">
+              💾 حفظ وتطبيق المظهر
+            </button>
+          </form>
+
+          <!-- Live Preview -->
+          <aside class="xl:col-span-5 bento-card rounded-3xl overflow-hidden shadow-2xl xl:sticky xl:top-8">
+            <div class="px-5 py-3 border-b border-[var(--border-color)] text-xs font-black text-slate-300">
+              👁️ معاينة حية لبطاقة الهوية
+            </div>
+            <div id="previewBannerWrap" class="h-32 w-full bg-[var(--bg-elevated)] relative overflow-hidden">
+              <img id="previewBannerImg" src="" alt="معاينة الغلاف" class="hidden w-full h-full object-cover" />
+              <div
+                class="absolute inset-0 pointer-events-none"
+                style="background: linear-gradient(to top, var(--bg-card) 4%, transparent 100%);"
+              ></div>
+            </div>
+            <div class="px-6 pb-7 -mt-12 relative space-y-3">
+              <div id="previewAvatarRing" class="w-20 h-20 rounded-3xl p-1 bg-[var(--bg-primary)]">
+                <div id="previewAvatarInner" class="w-full h-full rounded-[18px] overflow-hidden bg-[var(--bg-elevated)] grid place-items-center">
+                  <span class="text-2xl font-black text-white">W</span>
+                </div>
+              </div>
+              <h3 id="previewDisplayName" class="text-xl font-black text-[var(--text-primary)]">wessam alghamdy63</h3>
+              <p id="previewHandle" dir="ltr" class="text-xs font-extrabold text-[var(--accent-secondary)] text-right">@wessam_alghamdy63</p>
+              <p id="previewBioText" class="text-xs font-bold text-[var(--text-secondary)] leading-relaxed"></p>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <!-- Slide-Over Drawer for Add / Edit Link -->
+    <div
+      id="linkDrawerOverlay"
+      class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex justify-end"
+    >
+      <div
+        id="linkDrawerPanel"
+        class="w-full max-w-xl h-full overflow-y-auto bg-[var(--bg-card)] border-r border-[var(--border-color)] p-5 sm:p-7 space-y-5 shadow-2xl"
+      >
+        <div class="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-color)]">
+          <h2 id="linkFormHeading" class="text-lg font-black text-[var(--text-primary)]">➕ إضافة زر جديد</h2>
+          <button id="btnCloseLinkDrawer" type="button" class="action-secondary text-xs py-1.5 px-3">
+            ✕ إغلاق
+          </button>
+        </div>
+
+        <form id="linkForm" class="space-y-4">
+          <input id="editLinkId" type="hidden" value="" />
+
+          <div class="space-y-1.5">
+            <label for="linkTitle" class="block text-xs font-extrabold text-slate-200">عنوان الزر *</label>
+            <input
+              id="linkTitle"
+              type="text"
+              required
+              placeholder="مثال: حسابي على GitHub"
+              class="field-control"
+            />
           </div>
 
-          <!-- Custom Theme Builder -->
-          <div class="pt-4 border-t border-[var(--border-color)] space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-black text-[var(--text-primary)]">🎛️ تخصيص الألوان يدوياً (Custom)</h3>
-                <p class="text-xs font-bold text-[var(--text-secondary)]">صمّم ألوانك الخاصة بحرية تامة.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="linkCategory" class="block text-xs font-extrabold text-slate-200">التصنيف</label>
+              <select id="linkCategory" class="field-control">
+                <option value="عام" selected>🌐 عام</option>
+                <option value="مشاريعي البرمجية">💻 مشاريعي البرمجية</option>
+                <option value="تعريبات الألعاب">🎮 تعريبات الألعاب</option>
+                <option value="تواصل اجتماعي">📱 تواصل اجتماعي</option>
+                <option value="سيرفرات الديسكورد">💬 سيرفرات الديسكورد</option>
+                <option value="ألعاب ومنصات">🕹️ ألعاب ومنصات</option>
+                <option value="قنواتي وبثوثي">📺 قنواتي وبثوثي</option>
+                <option value="ذكاء اصطناعي وشخصيات">🤖 ذكاء اصطناعي وشخصيات</option>
+                <option value="بوتات وأدوات">🛠️ بوتات وأدوات</option>
+                <option value="مودات وتعديلات">🧩 مودات وتعديلات</option>
+                <option value="تصميم ومونتاج">🎨 تصميم ومونتاج</option>
+                <option value="أنمي ومانجا">⛩️ أنمي ومانجا</option>
+                <option value="دعم مادي ومتاجر">💎 دعم مادي ومتاجر</option>
+                <option value="مواقعي وروابطي">🔗 مواقعي وروابطي</option>
+                <option value="__custom__">➕ تصنيف مخصص...</option>
+              </select>
+              <div id="linkCategoryCustomWrap" class="hidden pt-1.5">
+                <input
+                  id="linkCategoryCustom"
+                  type="text"
+                  placeholder="اكتب اسم التصنيف الجديد..."
+                  class="field-control text-xs py-2"
+                />
               </div>
-              <button
-                id="btnActivateCustomTheme"
-                type="button"
-                class="action-secondary text-xs py-1.5 px-3"
-              >
-                تفعيل الوضع المخصص
+            </div>
+            <div class="space-y-1.5">
+              <label for="linkBadgeText" class="block text-xs font-extrabold text-slate-200">شارة (اختياري)</label>
+              <input
+                id="linkBadgeText"
+                type="text"
+                placeholder="مثال: جديد، مميز"
+                class="field-control"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="linkDescription" class="block text-xs font-extrabold text-slate-200">وصف مختصر (اختياري)</label>
+            <input
+              id="linkDescription"
+              type="text"
+              placeholder="وصف يظهر داخل البطاقة"
+              class="field-control"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="linkUrl" class="block text-xs font-extrabold text-slate-200">الرابط (URL) *</label>
+            <input
+              id="linkUrl"
+              type="url"
+              dir="ltr"
+              required
+              placeholder="https://github.com/username"
+              class="field-control"
+            />
+          </div>
+
+          <!-- Icon Picker -->
+          <div class="rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-4 space-y-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <div
+                id="selectedIconPreviewBox"
+                class="w-11 h-11 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] grid place-items-center shrink-0"
+              ></div>
+              <div class="min-w-0">
+                <div class="text-xs font-black text-[var(--text-primary)]">الأيقونة المختارة</div>
+                <div id="selectedIconLabel" dir="ltr" class="text-[11px] font-bold text-[var(--accent-secondary)] truncate">
+                  Simple Icons: github
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-icon-mode="simple_icon" class="mode-chip active">
+                مكتبة Simple Icons
+              </button>
+              <button type="button" data-icon-mode="auto_favicon" class="mode-chip">
+                جلب تلقائي من الرابط
+              </button>
+              <button type="button" data-icon-mode="custom_upload" class="mode-chip">
+                رفع صورة مخصصة
               </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-4">
-              <div class="space-y-1.5">
-                <label class="block text-xs font-extrabold text-slate-200">لون الخلفية الرئيسية</label>
-                <div class="flex items-center gap-2">
-                  <input id="customBgMainPicker" type="color" value="#070709" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
-                  <input id="customBgMainHex" type="text" dir="ltr" value="#070709" class="field-control text-xs py-2" />
+            <div id="iconModeSimplePanel" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input
+                  id="iconSearchInput"
+                  type="text"
+                  placeholder="ابحث بالعربي أو الإنجليزي (3,100+ أيقونة)"
+                  class="field-control sm:col-span-8 text-xs py-2"
+                />
+                <div class="sm:col-span-4 flex items-center gap-1.5">
+                  <input
+                    id="iconColorPicker"
+                    type="color"
+                    value="#ffffff"
+                    class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0"
+                  />
+                  <input
+                    id="iconColorHex"
+                    type="text"
+                    dir="ltr"
+                    value="#ffffff"
+                    class="field-control text-xs py-2"
+                  />
                 </div>
               </div>
 
-              <div class="space-y-1.5">
-                <label class="block text-xs font-extrabold text-slate-200">لون البطاقات</label>
-                <div class="flex items-center gap-2">
-                  <input id="customBgCardPicker" type="color" value="#0f0f13" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
-                  <input id="customBgCardHex" type="text" dir="ltr" value="#0f0f13" class="field-control text-xs py-2" />
-                </div>
-              </div>
+              <div id="iconCategoryPills" class="flex flex-wrap gap-1.5"></div>
+              <div id="iconDynamicMatchWrap" class="hidden"></div>
 
-              <div class="space-y-1.5">
-                <label class="block text-xs font-extrabold text-slate-200">لون التمييز الأساسي</label>
-                <div class="flex items-center gap-2">
-                  <input id="customAccentPrimaryPicker" type="color" value="#fafafa" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
-                  <input id="customAccentPrimaryHex" type="text" dir="ltr" value="#fafafa" class="field-control text-xs py-2" />
-                </div>
-              </div>
+              <div
+                id="iconPickerGrid"
+                class="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1"
+              ></div>
+            </div>
 
-              <div class="space-y-1.5">
-                <label class="block text-xs font-extrabold text-slate-200">لون التمييز الثانوي</label>
-                <div class="flex items-center gap-2">
-                  <input id="customAccentSecondaryPicker" type="color" value="#a1a1aa" class="w-10 h-9 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] cursor-pointer shrink-0" />
-                  <input id="customAccentSecondaryHex" type="text" dir="ltr" value="#a1a1aa" class="field-control text-xs py-2" />
-                </div>
-              </div>
+            <div id="iconModeFaviconPanel" class="hidden space-y-2">
+              <p class="text-xs font-bold text-[var(--text-secondary)]">
+                يجلب الشعار الرسمي مباشرة من نطاق الرابط المكتوب في خانة URL أعلاه.
+              </p>
+              <button id="btnFetchAutoFavicon" type="button" class="action-secondary w-full text-xs py-2.5">
+                🌐 جلب أيقونة الموقع تلقائياً
+              </button>
+            </div>
+
+            <div id="iconModeUploadPanel" class="hidden space-y-2">
+              <label class="block text-xs font-bold text-[var(--text-secondary)]">
+                ارفع أيقونة مخصصة (PNG / JPG / WEBP بحد أقصى 5 ميجابايت):
+              </label>
+              <input
+                id="inputCustomIconFile"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                class="block w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[var(--accent)] file:text-[var(--accent-contrast)] hover:file:brightness-110 cursor-pointer"
+              />
             </div>
           </div>
 
-          <button id="btnSaveIdentity" type="submit" class="action-primary w-full py-3">
-            💾 حفظ وتطبيق المظهر والهوية
-          </button>
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="linkIsVisible" type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]" />
+            <span class="text-sm font-bold text-slate-200">إظهار هذا الزر في الصفحة العامة</span>
+          </label>
+
+          <div class="flex items-center gap-2.5 pt-2">
+            <button id="btnSaveLink" type="submit" class="action-primary flex-1 py-3">
+              <span id="btnSaveLinkLabel">إضافة الزر الآن</span>
+            </button>
+            <button id="btnCancelEditLink" type="button" class="action-secondary py-3 px-4">
+              إلغاء
+            </button>
+          </div>
         </form>
-
-        <!-- Live Preview -->
-        <aside class="lg:col-span-5 bento-card rounded-3xl overflow-hidden shadow-2xl lg:sticky lg:top-20">
-          <div class="px-5 py-3 border-b border-[var(--border-color)] text-xs font-black text-slate-300">
-            👁️ معاينة مباشرة لبطاقة الهوية
-          </div>
-          <div id="previewBannerWrap" class="h-32 w-full bg-[var(--bg-elevated)] relative overflow-hidden">
-            <img id="previewBannerImg" src="" alt="معاينة الغلاف" class="hidden w-full h-full object-cover" />
-            <div
-              class="absolute inset-0 pointer-events-none"
-              style="background: linear-gradient(to top, var(--bg-card) 2%, transparent 100%);"
-            ></div>
-          </div>
-          <div class="px-6 pb-7 -mt-12 relative text-center">
-            <div id="previewAvatarRing" class="w-22 h-22 w-20 h-20 mx-auto rounded-full p-1 bg-[var(--bg-primary)]">
-              <div id="previewAvatarInner" class="w-full h-full rounded-full overflow-hidden bg-[var(--bg-elevated)] grid place-items-center">
-                <span class="text-2xl font-black text-white">W</span>
-              </div>
-            </div>
-            <h3 id="previewDisplayName" class="mt-3 text-xl font-black text-[var(--text-primary)]">wessam alghamdy63</h3>
-            <p id="previewHandle" dir="ltr" class="mt-1 text-xs font-extrabold text-[var(--accent-secondary)]">@wessam_alghamdy63</p>
-            <p id="previewBioText" class="mt-2.5 text-xs font-bold text-[var(--text-secondary)] leading-relaxed"></p>
-          </div>
-        </aside>
-      </section>
-    </main>
+      </div>
+    </div>
 
     <script type="module" src="/src/admin.js"></script>
   </body>

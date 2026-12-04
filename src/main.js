@@ -15,8 +15,8 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v3';
-const LEGACY_CACHE_KEYS = ['wessam_bio_cache_v1', 'wessam_bio_cache_v2'];
+const BIO_CACHE_KEY = 'wessam_bio_cache_v4';
+const LEGACY_CACHE_KEYS = ['wessam_bio_cache_v1', 'wessam_bio_cache_v2', 'wessam_bio_cache_v3'];
 const FETCH_TIMEOUT_MS = 5000;
 
 function clearLegacyCaches() {
@@ -41,6 +41,8 @@ const heroDisplayName = document.getElementById('heroDisplayName');
 const heroHandleBtn = document.getElementById('heroHandleBtn');
 const heroHandleText = document.getElementById('heroHandleText');
 const heroBioText = document.getElementById('heroBioText');
+const heroLinksCount = document.getElementById('heroLinksCount');
+const categoryFilterShell = document.getElementById('categoryFilterShell');
 const categoryFilterBar = document.getElementById('categoryFilterBar');
 const linksFeedContainer = document.getElementById('linksFeedContainer');
 const copyToast = document.getElementById('copyToast');
@@ -114,8 +116,8 @@ function showStatusCard(message, isError = false) {
   linksFeedContainer.replaceChildren();
   const card = document.createElement('div');
   card.className = isError
-    ? 'bento-card rounded-2xl p-6 text-center border-red-500/40 bg-red-500/10 text-red-200 font-bold'
-    : 'bento-card rounded-2xl p-6 text-center text-red-300 font-bold';
+    ? 'md:col-span-2 bento-card rounded-2xl p-6 text-center border-red-500/40 bg-red-500/10 text-red-200 font-bold'
+    : 'md:col-span-2 bento-card rounded-2xl p-6 text-center text-red-300 font-bold';
   card.textContent = message;
   linksFeedContainer.appendChild(card);
 }
@@ -129,9 +131,9 @@ function applyProfileTheme(profile) {
   const accent = activeTheme.accentPrimary;
   heroAvatarRing.style.background = `linear-gradient(135deg, ${hexToRgba(
     accent,
-    0.55
-  )}, ${hexToRgba(activeTheme.accentSecondary || accent, 0.25)})`;
-  heroAvatarRing.style.boxShadow = `0 12px 32px ${hexToRgba(accent, 0.16)}`;
+    0.5
+  )}, ${hexToRgba(activeTheme.accentSecondary || accent, 0.22)})`;
+  heroAvatarRing.style.boxShadow = `0 12px 28px ${hexToRgba(accent, 0.14)}`;
   heroHandleText.style.color = activeTheme.accentSecondary || accent;
 
   const safeBannerUrl = sanitizeUrl(profile.banner_url || '');
@@ -161,7 +163,7 @@ function applyProfileTheme(profile) {
   } else {
     const initial = (String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase();
     const span = document.createElement('span');
-    span.className = 'text-4xl font-black text-white';
+    span.className = 'text-3xl font-black text-white';
     span.textContent = initial;
     heroAvatarInner.appendChild(span);
   }
@@ -170,6 +172,17 @@ function applyProfileTheme(profile) {
   heroHandleText.textContent = profile.handle || '@wessam_alghamdy63';
   heroBioText.textContent = profile.bio_text || '';
   document.title = `${profile.display_name || 'wessam alghamdy63'} | الملف الشخصي`;
+}
+
+function extractDisplayDomain(safeHref) {
+  if (safeHref.toLowerCase().startsWith('mailto:')) {
+    return safeHref.slice(7).split('?')[0];
+  }
+  try {
+    return new URL(safeHref).hostname.replace(/^www\./, '');
+  } catch {
+    return safeHref;
+  }
 }
 
 function createCopyIconSvg() {
@@ -220,33 +233,22 @@ function createExternalArrowSvg() {
   return svg;
 }
 
-function createLinkCardElement(link) {
+function createBentoLinkCard(link) {
   const safeHref = sanitizeUrl(link.url);
   if (!safeHref) return null;
 
-  const card = document.createElement('div');
+  const card = document.createElement('article');
   card.className =
-    'group relative bento-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)] hover:border-white/20';
+    'group bento-card rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)] hover:border-white/20';
   card.dataset.linkWrapper = String(link.id || '');
 
-  const row = document.createElement('div');
-  row.className = 'flex items-center justify-between gap-3 p-3.5 sm:p-4';
+  // Card Header: Icon on right, Badge + Copy button on left
+  const headerRow = document.createElement('div');
+  headerRow.className = 'flex items-start justify-between gap-3';
 
-  const anchor = document.createElement('a');
-  anchor.href = safeHref;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener noreferrer';
-  anchor.className = 'flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1 focus:outline-none';
-  anchor.addEventListener('click', () => {
-    if (link.id) {
-      void supabase.rpc('increment_bio_link_click', { link_id: link.id });
-    }
-  });
-
-  // Right: Icon Box with subtle theme tint
   const iconBox = document.createElement('div');
   iconBox.className =
-    'w-14 h-14 rounded-2xl border border-[var(--border-color)] group-hover:border-[var(--accent)] grid place-items-center shrink-0 transition-colors';
+    'w-12 h-12 rounded-2xl border border-[var(--border-color)] group-hover:border-[var(--accent)] grid place-items-center shrink-0 transition-colors';
   iconBox.style.backgroundColor = 'var(--accent-tint)';
   iconBox.appendChild(
     createBioIconElement(
@@ -258,48 +260,23 @@ function createLinkCardElement(link) {
     )
   );
 
-  // Center: Title + Capsule Badge + Description
-  const textCol = document.createElement('div');
-  textCol.className = 'min-w-0 flex-1 text-right';
-
-  const titleRow = document.createElement('div');
-  titleRow.className = 'flex flex-wrap items-center gap-2';
-
-  const titleEl = document.createElement('h2');
-  titleEl.className =
-    'text-base sm:text-lg font-extrabold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors break-words';
-  titleEl.textContent = String(link.title || '');
-  titleRow.appendChild(titleEl);
+  const headerLeft = document.createElement('div');
+  headerLeft.className = 'flex items-center gap-2 shrink-0';
 
   if (link.badge_text) {
     const badge = document.createElement('span');
     badge.className =
-      'px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0';
+      'px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)]';
     badge.textContent = String(link.badge_text);
-    titleRow.appendChild(badge);
+    headerLeft.appendChild(badge);
   }
-  textCol.appendChild(titleRow);
-
-  if (link.description) {
-    const descEl = document.createElement('p');
-    descEl.className = 'mt-1 text-xs sm:text-sm font-bold text-[var(--text-secondary)] leading-snug break-words';
-    descEl.textContent = String(link.description);
-    textCol.appendChild(descEl);
-  }
-
-  anchor.appendChild(iconBox);
-  anchor.appendChild(textCol);
-
-  // Left: Independent Copy Button + Open Arrow
-  const actionsWrap = document.createElement('div');
-  actionsWrap.className = 'flex items-center gap-2 shrink-0';
 
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
   copyBtn.title = 'نسخ الرابط';
   copyBtn.ariaLabel = `نسخ رابط ${String(link.title || '')}`;
   copyBtn.className =
-    'w-9 h-9 rounded-xl bg-[var(--bg-primary)] hover:bg-[var(--bg-elevated)] text-slate-300 hover:text-[var(--accent)] border border-[var(--border-color)] grid place-items-center transition cursor-pointer';
+    'w-8 h-8 rounded-xl bg-[var(--bg-primary)] hover:bg-[var(--bg-card)] text-slate-300 hover:text-[var(--accent)] border border-[var(--border-color)] grid place-items-center transition cursor-pointer';
   copyBtn.appendChild(createCopyIconSvg());
   copyBtn.addEventListener('click', async (e) => {
     e.preventDefault();
@@ -315,27 +292,61 @@ function createLinkCardElement(link) {
       showCopyToast('تعذر نسخ الرابط تلقائياً');
     }
   });
+  headerLeft.appendChild(copyBtn);
 
-  const openArrow = document.createElement('a');
-  openArrow.href = safeHref;
-  openArrow.target = '_blank';
-  openArrow.rel = 'noopener noreferrer';
-  openArrow.ariaLabel = `فتح ${String(link.title || '')}`;
-  openArrow.className =
-    'hidden sm:grid w-9 h-9 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] place-items-center text-slate-400 group-hover:text-[var(--accent)] group-hover:-translate-x-0.5 transition';
-  openArrow.appendChild(createExternalArrowSvg());
-  openArrow.addEventListener('click', () => {
+  headerRow.appendChild(iconBox);
+  headerRow.appendChild(headerLeft);
+
+  // Card Body + Footer wrapped in clickable anchor
+  const anchor = document.createElement('a');
+  anchor.href = safeHref;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.className = 'flex-1 flex flex-col justify-between gap-4 focus:outline-none';
+  anchor.addEventListener('click', () => {
     if (link.id) {
       void supabase.rpc('increment_bio_link_click', { link_id: link.id });
     }
   });
 
-  actionsWrap.appendChild(copyBtn);
-  actionsWrap.appendChild(openArrow);
+  const bodyCol = document.createElement('div');
+  bodyCol.className = 'space-y-1.5 text-right';
 
-  row.appendChild(anchor);
-  row.appendChild(actionsWrap);
-  card.appendChild(row);
+  const titleEl = document.createElement('h2');
+  titleEl.className =
+    'text-base sm:text-lg font-black text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors break-words';
+  titleEl.textContent = String(link.title || '');
+  bodyCol.appendChild(titleEl);
+
+  if (link.description) {
+    const descEl = document.createElement('p');
+    descEl.className = 'text-xs sm:text-sm font-bold text-[var(--text-secondary)] leading-relaxed break-words';
+    descEl.textContent = String(link.description);
+    bodyCol.appendChild(descEl);
+  }
+
+  const footerRow = document.createElement('div');
+  footerRow.className =
+    'pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2';
+
+  const domainSpan = document.createElement('span');
+  domainSpan.dir = 'ltr';
+  domainSpan.className = 'text-xs font-bold text-slate-400 truncate';
+  domainSpan.textContent = extractDisplayDomain(safeHref);
+
+  const arrowSpan = document.createElement('span');
+  arrowSpan.className =
+    'text-slate-400 group-hover:text-[var(--accent)] group-hover:-translate-x-0.5 transition shrink-0';
+  arrowSpan.appendChild(createExternalArrowSvg());
+
+  footerRow.appendChild(domainSpan);
+  footerRow.appendChild(arrowSpan);
+
+  anchor.appendChild(bodyCol);
+  anchor.appendChild(footerRow);
+
+  card.appendChild(headerRow);
+  card.appendChild(anchor);
   return card;
 }
 
@@ -351,13 +362,11 @@ function renderCategories() {
   categoryFilterBar.replaceChildren();
 
   if (categories.length <= 1) {
-    categoryFilterBar.classList.add('hidden');
-    categoryFilterBar.classList.remove('flex');
+    categoryFilterShell.classList.add('hidden');
     return;
   }
 
-  categoryFilterBar.classList.remove('hidden');
-  categoryFilterBar.classList.add('flex');
+  categoryFilterShell.classList.remove('hidden');
 
   const allTabs = [
     { name: 'الكل', count: allVisibleLinks.length },
@@ -369,16 +378,16 @@ function renderCategories() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = isActive
-      ? 'inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bg-[var(--accent)] text-[var(--accent-contrast)] border border-[var(--accent)] shadow-md'
-      : 'inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bento-card text-slate-200 hover:border-[var(--accent)]';
+      ? 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bg-[var(--accent)] text-[var(--accent-contrast)] shadow-md'
+      : 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bg-transparent hover:bg-[var(--bg-elevated)] text-slate-300';
 
     const labelSpan = document.createElement('span');
     labelSpan.textContent = tab.name;
 
     const countBadge = document.createElement('span');
     countBadge.className = isActive
-      ? 'px-2 py-0.5 rounded-full text-[11px] font-black bg-black/20'
-      : 'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--bg-elevated)] text-slate-300';
+      ? 'px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-black/20'
+      : 'px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-[var(--bg-primary)] text-slate-400';
     countBadge.textContent = String(tab.count);
 
     btn.appendChild(labelSpan);
@@ -395,6 +404,7 @@ function renderCategories() {
 function renderLinks() {
   linksFeedContainer.setAttribute('aria-busy', 'false');
   linksFeedContainer.replaceChildren();
+  heroLinksCount.textContent = String(allVisibleLinks.length);
 
   const filtered =
     activeCategory === 'الكل'
@@ -403,7 +413,7 @@ function renderLinks() {
 
   if (filtered.length === 0) {
     const emptyCard = document.createElement('div');
-    emptyCard.className = 'bento-card rounded-2xl p-10 text-center space-y-2';
+    emptyCard.className = 'md:col-span-2 bento-card rounded-2xl p-10 text-center space-y-2';
 
     const iconDiv = document.createElement('div');
     iconDiv.className = 'text-3xl';
@@ -424,49 +434,11 @@ function renderLinks() {
     return;
   }
 
-  const categories = Array.from(
-    new Set(filtered.map((l) => (l.category || 'عام').trim()).filter(Boolean))
-  );
-
-  if (activeCategory === 'الكل' && categories.length > 1) {
-    for (const cat of categories) {
-      const groupWrap = document.createElement('div');
-      groupWrap.className = 'space-y-3 pt-2';
-
-      const headerRow = document.createElement('div');
-      headerRow.className = 'flex items-center gap-2 px-1';
-
-      const dot = document.createElement('span');
-      dot.className = 'w-2 h-2 rounded-full bg-[var(--accent)]';
-
-      const heading = document.createElement('h3');
-      heading.className = 'text-sm font-black text-slate-200';
-      heading.textContent = cat;
-
-      headerRow.appendChild(dot);
-      headerRow.appendChild(heading);
-
-      const listCol = document.createElement('div');
-      listCol.className = 'space-y-3';
-
-      const groupLinks = filtered.filter((l) => (l.category || 'عام').trim() === cat);
-      for (const link of groupLinks) {
-        const card = createLinkCardElement(link);
-        if (card) listCol.appendChild(card);
-      }
-
-      groupWrap.appendChild(headerRow);
-      groupWrap.appendChild(listCol);
-      linksFeedContainer.appendChild(groupWrap);
+  for (const link of filtered) {
+    const card = createBentoLinkCard(link);
+    if (card) {
+      linksFeedContainer.appendChild(card);
     }
-  } else {
-    const listCol = document.createElement('div');
-    listCol.className = 'space-y-3';
-    for (const link of filtered) {
-      const card = createLinkCardElement(link);
-      if (card) listCol.appendChild(card);
-    }
-    linksFeedContainer.appendChild(listCol);
   }
 }
 

@@ -9,11 +9,10 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <title>تسجيل الدخول | إدارة الملف الشخصي</title>
+    <title>تسجيل الدخول | wessam-bio</title>
     <script>
       (function () {
         try {
-          localStorage.removeItem('wessam_bio_theme_cache_v1');
           var raw = localStorage.getItem('wessam_bio_theme_cache_v2');
           if (!raw) return;
           var t = JSON.parse(raw);
@@ -36,15 +35,40 @@
     />
   </head>
   <body class="min-h-screen flex items-center justify-center px-4 py-10 bg-[var(--bg-primary)] text-[var(--text-primary)] subtle-grid-bg antialiased">
-    <main class="w-full max-w-md">
-      <div class="bento-glass rounded-3xl p-7 sm:p-9 shadow-2xl space-y-6">
-        <div class="text-center space-y-2.5">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-2xl shadow-inner">
-            🔐
+    <main class="w-full max-w-4xl bento-card rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
+      <!-- Right Side: Brand Identity Showcase -->
+      <section class="md:col-span-5 p-8 sm:p-10 bg-[var(--bg-elevated)] border-b md:border-b-0 md:border-l border-[var(--border-color)] flex flex-col justify-between gap-8 relative overflow-hidden">
+        <div class="space-y-4 relative z-10">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center shadow-inner">
+            <svg viewBox="0 0 40 40" width="28" height="28" fill="none" aria-hidden="true">
+              <polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" stroke="var(--accent)" stroke-width="2.2" />
+              <circle cx="20" cy="20" r="5" stroke="var(--accent-secondary)" stroke-width="2" />
+            </svg>
           </div>
-          <h1 class="text-2xl font-black text-[var(--text-primary)] tracking-tight">بوابة إدارة الملف الشخصي</h1>
+          <h1 class="text-2xl font-black text-[var(--text-primary)] tracking-tight">wessam-bio</h1>
+          <p class="text-sm font-bold text-[var(--text-secondary)] leading-relaxed">
+            مساحة إدارة الهوية الرقمية، الأزرار التفاعلية، والـ 25 ثيماً داكناً بتحكم كامل وسرعة فورية.
+          </p>
+        </div>
+
+        <div class="space-y-3 relative z-10">
+          <div class="rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] p-3.5 flex items-center gap-3">
+            <span class="text-lg">🛡️</span>
+            <span class="text-xs font-extrabold text-slate-300">حماية Supabase RLS + WebAssembly</span>
+          </div>
+          <a href="./" class="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--accent)] hover:underline">
+            <span>←</span>
+            <span>العودة إلى الصفحة العامة</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Left Side: Protected Admin Login Form -->
+      <section class="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center space-y-6">
+        <div class="space-y-1.5">
+          <h2 class="text-xl sm:text-2xl font-black text-[var(--text-primary)]">تسجيل دخول المدير</h2>
           <p class="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
-            سجّل الدخول بحساب المدير المصرّح له لإدارة الهوية والروابط والمظهر.
+            أدخل بيانات الحساب المصرّح له للوصول إلى مساحة العمل.
           </p>
         </div>
 
@@ -86,17 +110,10 @@
           </div>
 
           <button id="btnLoginSubmit" type="submit" class="action-primary w-full py-3 mt-2">
-            <span>دخول إلى لوحة التحكم</span>
+            <span>دخول إلى لوحة الإدارة</span>
           </button>
         </form>
-
-        <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between text-xs font-bold">
-          <a href="./" class="text-[var(--text-secondary)] hover:text-[var(--accent)] transition">
-            ← العودة للملف الشخصي
-          </a>
-          <span class="text-slate-500">wessam alghamdy63</span>
-        </div>
-      </div>
+      </section>
     </main>
 
     <script type="module" src="/src/login.js"></script>

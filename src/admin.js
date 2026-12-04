@@ -24,7 +24,7 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v3';
+const BIO_CACHE_KEY = 'wessam_bio_cache_v4';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
@@ -32,6 +32,7 @@ function invalidateBioCache() {
   try {
     localStorage.removeItem('wessam_bio_cache_v1');
     localStorage.removeItem('wessam_bio_cache_v2');
+    localStorage.removeItem('wessam_bio_cache_v3');
     localStorage.removeItem(BIO_CACHE_KEY);
   } catch {
     // Ignore storage access errors
@@ -41,22 +42,30 @@ function invalidateBioCache() {
 applyCachedThemeSync();
 
 const profileAdminRoot = document.getElementById('profileAdminRoot');
+const adminSidebar = document.getElementById('adminSidebar');
+const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
 const adminToast = document.getElementById('adminToast');
 const adminUserEmail = document.getElementById('adminUserEmail');
 const btnSignOut = document.getElementById('btnSignOut');
 
-// Stats
+// Sidebar Stats
 const statTotalLinks = document.getElementById('statTotalLinks');
-const statVisibleLinks = document.getElementById('statVisibleLinks');
 const statTotalClicks = document.getElementById('statTotalClicks');
 
-// Tabs
-const tabBtnLinks = document.getElementById('tabBtnLinks');
-const tabBtnIdentity = document.getElementById('tabBtnIdentity');
-const tabPanelLinks = document.getElementById('tabPanelLinks');
-const tabPanelIdentity = document.getElementById('tabPanelIdentity');
+// Sidebar Navigation & Screens
+const navBtnLinks = document.getElementById('navBtnLinks');
+const navBtnIdentity = document.getElementById('navBtnIdentity');
+const navBtnThemes = document.getElementById('navBtnThemes');
+const screenLinks = document.getElementById('screenLinks');
+const screenIdentity = document.getElementById('screenIdentity');
+const screenThemes = document.getElementById('screenThemes');
 
-// Identity Form
+// Screen 1: Links Toolbar & List
+const adminLinksSearch = document.getElementById('adminLinksSearch');
+const btnOpenAddLinkDrawer = document.getElementById('btnOpenAddLinkDrawer');
+const adminLinksList = document.getElementById('adminLinksList');
+
+// Screen 2: Identity Form
 const identityForm = document.getElementById('identityForm');
 const inputDisplayName = document.getElementById('inputDisplayName');
 const inputHandle = document.getElementById('inputHandle');
@@ -67,9 +76,11 @@ const btnClearAvatar = document.getElementById('btnClearAvatar');
 const inputBannerFile = document.getElementById('inputBannerFile');
 const inputBannerUrl = document.getElementById('inputBannerUrl');
 const btnClearBanner = document.getElementById('btnClearBanner');
-const btnSaveIdentity = document.getElementById('btnSaveIdentity');
+const btnSaveIdentityOnly = document.getElementById('btnSaveIdentityOnly');
 
-// Theme Picker & Custom Builder
+// Screen 3: Themes Form & Preview
+const themesForm = document.getElementById('themesForm');
+const btnSaveThemesOnly = document.getElementById('btnSaveThemesOnly');
 const themePresetsGrid = document.getElementById('themePresetsGrid');
 const activeThemeBadge = document.getElementById('activeThemeBadge');
 const btnActivateCustomTheme = document.getElementById('btnActivateCustomTheme');
@@ -82,7 +93,6 @@ const customAccentPrimaryHex = document.getElementById('customAccentPrimaryHex')
 const customAccentSecondaryPicker = document.getElementById('customAccentSecondaryPicker');
 const customAccentSecondaryHex = document.getElementById('customAccentSecondaryHex');
 
-// Identity Preview
 const previewBannerWrap = document.getElementById('previewBannerWrap');
 const previewBannerImg = document.getElementById('previewBannerImg');
 const previewAvatarRing = document.getElementById('previewAvatarRing');
@@ -91,7 +101,10 @@ const previewDisplayName = document.getElementById('previewDisplayName');
 const previewHandle = document.getElementById('previewHandle');
 const previewBioText = document.getElementById('previewBioText');
 
-// Link Form & Icon Picker
+// Slide-Over Drawer & Link Form
+const linkDrawerOverlay = document.getElementById('linkDrawerOverlay');
+const linkDrawerPanel = document.getElementById('linkDrawerPanel');
+const btnCloseLinkDrawer = document.getElementById('btnCloseLinkDrawer');
 const linkForm = document.getElementById('linkForm');
 const linkFormHeading = document.getElementById('linkFormHeading');
 const btnCancelEditLink = document.getElementById('btnCancelEditLink');
@@ -122,10 +135,8 @@ const iconPickerGrid = document.getElementById('iconPickerGrid');
 const btnFetchAutoFavicon = document.getElementById('btnFetchAutoFavicon');
 const inputCustomIconFile = document.getElementById('inputCustomIconFile');
 
-// Links List
-const adminLinksList = document.getElementById('adminLinksList');
-
 let linksState = [];
+let linksSearchQuery = '';
 let activeIconCategory = 'الكل';
 let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
@@ -163,26 +174,73 @@ function showToast(message, type = 'success') {
   }, 4000);
 }
 
-function switchMainTab(tab) {
-  if (tab === 'identity') {
-    tabBtnIdentity.classList.add('active');
-    tabBtnLinks.classList.remove('active');
-    tabPanelIdentity.classList.remove('hidden');
-    tabPanelLinks.classList.add('hidden');
-  } else {
-    tabBtnLinks.classList.add('active');
-    tabBtnIdentity.classList.remove('active');
-    tabPanelLinks.classList.remove('hidden');
-    tabPanelIdentity.classList.add('hidden');
+// ---------------- Sidebar Navigation ----------------
+
+function switchScreen(screenKey) {
+  const navMap = [
+    { key: 'links', btn: navBtnLinks, screen: screenLinks },
+    { key: 'identity', btn: navBtnIdentity, screen: screenIdentity },
+    { key: 'themes', btn: navBtnThemes, screen: screenThemes },
+  ];
+
+  for (const item of navMap) {
+    const active = item.key === screenKey;
+    item.btn.classList.toggle('active', active);
+    item.screen.classList.toggle('hidden', !active);
+  }
+
+  if (window.innerWidth < 1024) {
+    adminSidebar.classList.add('hidden');
+    adminSidebar.classList.remove('flex');
   }
 }
 
-tabBtnLinks.addEventListener('click', () => switchMainTab('links'));
-tabBtnIdentity.addEventListener('click', () => switchMainTab('identity'));
+navBtnLinks.addEventListener('click', () => switchScreen('links'));
+navBtnIdentity.addEventListener('click', () => switchScreen('identity'));
+navBtnThemes.addEventListener('click', () => switchScreen('themes'));
+
+mobileSidebarToggle.addEventListener('click', () => {
+  const isHidden = adminSidebar.classList.contains('hidden');
+  adminSidebar.classList.toggle('hidden', !isHidden);
+  adminSidebar.classList.toggle('flex', isHidden);
+});
 
 btnSignOut.addEventListener('click', async () => {
   await supabase.auth.signOut();
   window.location.replace(`${BASE}login.html`);
+});
+
+// ---------------- Drawer Open / Close ----------------
+
+function openLinkDrawer() {
+  linkDrawerOverlay.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLinkDrawer() {
+  linkDrawerOverlay.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+btnOpenAddLinkDrawer.addEventListener('click', () => {
+  resetLinkForm();
+  openLinkDrawer();
+});
+
+btnCloseLinkDrawer.addEventListener('click', closeLinkDrawer);
+btnCancelEditLink.addEventListener('click', () => {
+  resetLinkForm();
+  closeLinkDrawer();
+});
+
+linkDrawerOverlay.addEventListener('click', (e) => {
+  if (e.target === linkDrawerOverlay) {
+    closeLinkDrawer();
+  }
+});
+
+linkDrawerPanel.addEventListener('click', (e) => {
+  e.stopPropagation();
 });
 
 // ---------------- Theme Picker & Customizer ----------------
@@ -340,8 +398,10 @@ function updateIdentityPreview() {
   previewHandle.textContent = handle;
   previewHandle.style.color = activeTheme.accentSecondary || accent;
   previewBioText.textContent = bio;
-  previewAvatarRing.style.border = `3px solid ${accent}`;
-  previewAvatarRing.style.boxShadow = `0 0 24px ${hexToRgba(accent, 0.2)}`;
+  previewAvatarRing.style.background = `linear-gradient(135deg, ${hexToRgba(
+    accent,
+    0.5
+  )}, ${hexToRgba(activeTheme.accentSecondary || accent, 0.22)})`;
 
   previewAvatarInner.replaceChildren();
   if (avatarUrl) {
@@ -442,57 +502,74 @@ btnClearBanner.addEventListener('click', () => {
   el.addEventListener('input', updateIdentityPreview);
 });
 
+async function saveProfileToSupabase() {
+  const rawAvatar = inputAvatarUrl.value.trim();
+  const rawBanner = inputBannerUrl.value.trim();
+  const safeAvatar = rawAvatar ? sanitizeUrl(rawAvatar) : null;
+  const safeBanner = rawBanner ? sanitizeUrl(rawBanner) : null;
+
+  if (rawAvatar && !safeAvatar) {
+    throw new Error('رابط صورة الأفاتار غير آمن أو غير صالح');
+  }
+  if (rawBanner && !safeBanner) {
+    throw new Error('رابط صورة الغلاف غير آمن أو غير صالح');
+  }
+
+  const resolvedTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
+  const customPayload =
+    selectedThemeId === 'custom'
+      ? {
+          bgMain: resolvedTheme.bgMain,
+          bgCard: resolvedTheme.bgCard,
+          bgElevated: resolvedTheme.bgElevated,
+          borderColor: resolvedTheme.borderColor,
+          accentPrimary: resolvedTheme.accentPrimary,
+          accentSecondary: resolvedTheme.accentSecondary,
+        }
+      : null;
+
+  const payload = {
+    id: 1,
+    display_name: inputDisplayName.value.trim() || 'wessam alghamdy63',
+    handle: inputHandle.value.trim() || '@wessam_alghamdy63',
+    bio_text: inputBioText.value.trim(),
+    avatar_url: safeAvatar,
+    banner_url: safeBanner,
+    accent_color: resolvedTheme.accentPrimary,
+    theme_id: selectedThemeId,
+    custom_theme: customPayload,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await supabase.from('bio_profile').upsert(payload, { onConflict: 'id' });
+  if (error) throw error;
+  applyThemeToDocument(resolvedTheme, true);
+  invalidateBioCache();
+}
+
 identityForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  btnSaveIdentity.disabled = true;
+  btnSaveIdentityOnly.disabled = true;
   try {
-    const rawAvatar = inputAvatarUrl.value.trim();
-    const rawBanner = inputBannerUrl.value.trim();
-    const safeAvatar = rawAvatar ? sanitizeUrl(rawAvatar) : null;
-    const safeBanner = rawBanner ? sanitizeUrl(rawBanner) : null;
-
-    if (rawAvatar && !safeAvatar) {
-      throw new Error('رابط صورة الأفاتار غير آمن أو غير صالح');
-    }
-    if (rawBanner && !safeBanner) {
-      throw new Error('رابط صورة الغلاف غير آمن أو غير صالح');
-    }
-
-    const resolvedTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
-    const customPayload =
-      selectedThemeId === 'custom'
-        ? {
-            bgMain: resolvedTheme.bgMain,
-            bgCard: resolvedTheme.bgCard,
-            bgElevated: resolvedTheme.bgElevated,
-            borderColor: resolvedTheme.borderColor,
-            accentPrimary: resolvedTheme.accentPrimary,
-            accentSecondary: resolvedTheme.accentSecondary,
-          }
-        : null;
-
-    const payload = {
-      id: 1,
-      display_name: inputDisplayName.value.trim() || 'wessam alghamdy63',
-      handle: inputHandle.value.trim() || '@wessam_alghamdy63',
-      bio_text: inputBioText.value.trim(),
-      avatar_url: safeAvatar,
-      banner_url: safeBanner,
-      accent_color: resolvedTheme.accentPrimary,
-      theme_id: selectedThemeId,
-      custom_theme: customPayload,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = await supabase.from('bio_profile').upsert(payload, { onConflict: 'id' });
-    if (error) throw error;
-    applyThemeToDocument(resolvedTheme, true);
-    invalidateBioCache();
-    showToast('تم حفظ وتطبيق المظهر والهوية بنجاح ✓');
+    await saveProfileToSupabase();
+    showToast('تم حفظ بيانات الهوية والصور بنجاح ✓');
   } catch (err) {
-    showToast(err.message || 'تعذر حفظ إعدادات الهوية والمظهر', 'error');
+    showToast(err.message || 'تعذر حفظ بيانات الهوية', 'error');
   } finally {
-    btnSaveIdentity.disabled = false;
+    btnSaveIdentityOnly.disabled = false;
+  }
+});
+
+themesForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  btnSaveThemesOnly.disabled = true;
+  try {
+    await saveProfileToSupabase();
+    showToast('تم حفظ وتطبيق المظهر بنجاح ✓');
+  } catch (err) {
+    showToast(err.message || 'تعذر حفظ المظهر', 'error');
+  } finally {
+    btnSaveThemesOnly.disabled = false;
   }
 });
 
@@ -762,7 +839,6 @@ function resetLinkForm() {
   editLinkId.value = '';
   linkFormHeading.textContent = '➕ إضافة زر جديد';
   btnSaveLinkLabel.textContent = 'إضافة الزر الآن';
-  btnCancelEditLink.classList.add('hidden');
   linkTitle.value = '';
   linkDescription.value = '';
   linkUrl.value = '';
@@ -778,13 +854,10 @@ function resetLinkForm() {
   renderIconGrid();
 }
 
-btnCancelEditLink.addEventListener('click', resetLinkForm);
-
 function populateLinkFormForEdit(link) {
   editLinkId.value = link.id;
   linkFormHeading.textContent = '✏️ تعديل الزر';
   btnSaveLinkLabel.textContent = 'حفظ التعديلات';
-  btnCancelEditLink.classList.remove('hidden');
 
   linkTitle.value = link.title || '';
   linkDescription.value = link.description || '';
@@ -803,7 +876,7 @@ function populateLinkFormForEdit(link) {
 
   setIconMode(selectedIconType);
   renderIconGrid();
-  linkForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  openLinkDrawer();
 }
 
 linkForm.addEventListener('submit', async (e) => {
@@ -851,6 +924,7 @@ linkForm.addEventListener('submit', async (e) => {
 
     invalidateBioCache();
     resetLinkForm();
+    closeLinkDrawer();
     await loadLinksList();
   } catch (err) {
     showToast(err.message || 'تعذر حفظ الزر', 'error');
@@ -905,79 +979,119 @@ async function reorderLinksByDrag(fromIndex, toIndex) {
 
 function updateStatsSummary() {
   const total = linksState.length;
-  const visible = linksState.filter((l) => Boolean(l.is_visible)).length;
   const clicks = linksState.reduce((sum, l) => sum + Number(l.click_count || 0), 0);
   statTotalLinks.textContent = String(total);
-  statVisibleLinks.textContent = String(visible);
   statTotalClicks.textContent = String(clicks);
+}
+
+function createToggleSwitch(isChecked, onChange) {
+  const label = document.createElement('label');
+  label.className = 'inline-flex items-center gap-2 cursor-pointer select-none';
+  label.title = isChecked ? 'ظاهر للزوار (اضغط للإخفاء)' : 'مخفي عن الزوار (اضغط للإظهار)';
+
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = Boolean(isChecked);
+  checkbox.className = 'sr-only';
+  checkbox.addEventListener('change', onChange);
+
+  const track = document.createElement('span');
+  track.className = `w-10 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+    isChecked ? 'bg-emerald-500/80 justify-start' : 'bg-slate-700 justify-end'
+  }`;
+
+  const thumb = document.createElement('span');
+  thumb.className = 'w-4 h-4 rounded-full bg-white shadow-sm';
+  track.appendChild(thumb);
+
+  const text = document.createElement('span');
+  text.className = 'text-xs font-extrabold text-slate-300';
+  text.textContent = isChecked ? 'ظاهر' : 'مخفي';
+
+  label.appendChild(checkbox);
+  label.appendChild(track);
+  label.appendChild(text);
+  return label;
 }
 
 function renderLinksList() {
   updateStatsSummary();
   adminLinksList.replaceChildren();
 
-  if (linksState.length === 0) {
+  const q = linksSearchQuery.trim().toLowerCase();
+  const visibleItems = q
+    ? linksState.filter(
+        (l) =>
+          String(l.title || '').toLowerCase().includes(q) ||
+          String(l.category || '').toLowerCase().includes(q) ||
+          String(l.url || '').toLowerCase().includes(q)
+      )
+    : linksState;
+
+  if (visibleItems.length === 0) {
     const emptyCard = document.createElement('div');
-    emptyCard.className = 'bento-card rounded-2xl p-8 text-center text-slate-300 font-bold';
-    emptyCard.textContent = 'لا توجد أزرار بعد — أضف أول زر من النموذج الجانبي.';
+    emptyCard.className = 'bento-card rounded-2xl p-10 text-center text-slate-300 font-bold';
+    emptyCard.textContent = q
+      ? 'لا توجد أزرار مطابقة لبحثك.'
+      : 'لا توجد أزرار بعد — اضغط على "+ إضافة زر جديد" للبدء.';
     adminLinksList.appendChild(emptyCard);
     return;
   }
 
-  linksState.forEach((link, idx) => {
+  visibleItems.forEach((link) => {
+    const realIndex = linksState.findIndex((item) => item.id === link.id);
     const article = document.createElement('article');
-    article.draggable = true;
-    article.className = `bento-card rounded-2xl p-4 space-y-3 cursor-grab active:cursor-grabbing transition ${
-      link.is_visible ? '' : 'opacity-60 border-dashed'
-    }`;
+    article.draggable = !q;
+    article.className = `bento-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition ${
+      !q ? 'cursor-grab active:cursor-grabbing' : ''
+    } ${link.is_visible ? '' : 'opacity-65 border-dashed'}`;
 
-    article.addEventListener('dragstart', (e) => {
-      draggedLinkIndex = idx;
-      article.classList.add('opacity-50');
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', String(idx));
-      }
-    });
-
-    article.addEventListener('dragend', () => {
-      draggedLinkIndex = null;
-      article.classList.remove('opacity-50');
-      adminLinksList.querySelectorAll('.drag-target-active').forEach((el) => {
-        el.classList.remove('drag-target-active');
+    if (!q) {
+      article.addEventListener('dragstart', (e) => {
+        draggedLinkIndex = realIndex;
+        article.classList.add('opacity-50');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(realIndex));
+        }
       });
-    });
 
-    article.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (draggedLinkIndex !== null && draggedLinkIndex !== idx) {
-        article.classList.add('drag-target-active');
-      }
-    });
+      article.addEventListener('dragend', () => {
+        draggedLinkIndex = null;
+        article.classList.remove('opacity-50');
+        adminLinksList.querySelectorAll('.drag-target-active').forEach((el) => {
+          el.classList.remove('drag-target-active');
+        });
+      });
 
-    article.addEventListener('dragleave', () => {
-      article.classList.remove('drag-target-active');
-    });
+      article.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (draggedLinkIndex !== null && draggedLinkIndex !== realIndex) {
+          article.classList.add('drag-target-active');
+        }
+      });
 
-    article.addEventListener('drop', (e) => {
-      e.preventDefault();
-      article.classList.remove('drag-target-active');
-      const fromIdx = draggedLinkIndex;
-      draggedLinkIndex = null;
-      if (fromIdx !== null && fromIdx !== idx) {
-        void reorderLinksByDrag(fromIdx, idx);
-      }
-    });
+      article.addEventListener('dragleave', () => {
+        article.classList.remove('drag-target-active');
+      });
 
-    const topRow = document.createElement('div');
-    topRow.className = 'flex items-start justify-between gap-3';
+      article.addEventListener('drop', (e) => {
+        e.preventDefault();
+        article.classList.remove('drag-target-active');
+        const fromIdx = draggedLinkIndex;
+        draggedLinkIndex = null;
+        if (fromIdx !== null && fromIdx !== realIndex) {
+          void reorderLinksByDrag(fromIdx, realIndex);
+        }
+      });
+    }
 
     const leftGroup = document.createElement('div');
-    leftGroup.className = 'flex items-start gap-3 min-w-0';
+    leftGroup.className = 'flex items-start gap-3.5 min-w-0 flex-1';
 
     const iconBox = document.createElement('div');
     iconBox.className =
-      'w-12 h-12 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center shrink-0';
+      'w-12 h-12 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center shrink-0';
     iconBox.appendChild(
       createBioIconElement(
         link.icon_type || 'simple_icon',
@@ -989,7 +1103,7 @@ function renderLinksList() {
     );
 
     const details = document.createElement('div');
-    details.className = 'min-w-0';
+    details.className = 'min-w-0 flex-1';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'flex flex-wrap items-center gap-2';
@@ -1011,13 +1125,6 @@ function renderLinksList() {
         'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)]';
       badge.textContent = String(link.badge_text);
       titleRow.appendChild(badge);
-    }
-
-    if (!link.is_visible) {
-      const hiddenBadge = document.createElement('span');
-      hiddenBadge.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-700 text-slate-200';
-      hiddenBadge.textContent = 'مخفي';
-      titleRow.appendChild(hiddenBadge);
     }
 
     details.appendChild(titleRow);
@@ -1044,52 +1151,16 @@ function renderLinksList() {
     leftGroup.appendChild(iconBox);
     leftGroup.appendChild(details);
 
+    const rightControls = document.createElement('div');
+    rightControls.className =
+      'flex flex-wrap items-center justify-between lg:justify-end gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border-color)] shrink-0';
+
     const clicksBadge = document.createElement('div');
     clicksBadge.className =
-      'px-2.5 py-1 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap';
+      'px-2.5 py-1 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-black text-emerald-300 whitespace-nowrap';
     clicksBadge.textContent = `📊 ${Number(link.click_count || 0)} نقرة`;
 
-    topRow.appendChild(leftGroup);
-    topRow.appendChild(clicksBadge);
-
-    const bottomRow = document.createElement('div');
-    bottomRow.className =
-      'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-color)]';
-
-    const orderBtns = document.createElement('div');
-    orderBtns.className = 'flex items-center gap-1.5';
-
-    const upBtn = document.createElement('button');
-    upBtn.type = 'button';
-    upBtn.disabled = idx === 0;
-    upBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
-    upBtn.title = 'تحريك للأعلى';
-    upBtn.textContent = '⬆️';
-    upBtn.addEventListener('click', () => {
-      void swapLinkOrder(idx, idx - 1);
-    });
-
-    const downBtn = document.createElement('button');
-    downBtn.type = 'button';
-    downBtn.disabled = idx === linksState.length - 1;
-    downBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
-    downBtn.title = 'تحريك للأسفل';
-    downBtn.textContent = '⬇️';
-    downBtn.addEventListener('click', () => {
-      void swapLinkOrder(idx, idx + 1);
-    });
-
-    orderBtns.appendChild(upBtn);
-    orderBtns.appendChild(downBtn);
-
-    const actionBtns = document.createElement('div');
-    actionBtns.className = 'flex flex-wrap items-center gap-1.5';
-
-    const visBtn = document.createElement('button');
-    visBtn.type = 'button';
-    visBtn.className = 'action-secondary text-xs py-1.5 px-3';
-    visBtn.textContent = link.is_visible ? '👁️ إخفاء' : '👁️ إظهار';
-    visBtn.addEventListener('click', async () => {
+    const toggleEl = createToggleSwitch(link.is_visible, async () => {
       const { error } = await supabase
         .from('bio_links')
         .update({ is_visible: !link.is_visible })
@@ -1100,6 +1171,26 @@ function renderLinksList() {
       }
       invalidateBioCache();
       await loadLinksList();
+    });
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.disabled = Boolean(q) || realIndex === 0;
+    upBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
+    upBtn.title = 'تحريك للأعلى';
+    upBtn.textContent = '⬆️';
+    upBtn.addEventListener('click', () => {
+      void swapLinkOrder(realIndex, realIndex - 1);
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.disabled = Boolean(q) || realIndex === linksState.length - 1;
+    downBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
+    downBtn.title = 'تحريك للأسفل';
+    downBtn.textContent = '⬇️';
+    downBtn.addEventListener('click', () => {
+      void swapLinkOrder(realIndex, realIndex + 1);
     });
 
     const editBtn = document.createElement('button');
@@ -1126,18 +1217,23 @@ function renderLinksList() {
       await loadLinksList();
     });
 
-    actionBtns.appendChild(visBtn);
-    actionBtns.appendChild(editBtn);
-    actionBtns.appendChild(delBtn);
+    rightControls.appendChild(clicksBadge);
+    rightControls.appendChild(toggleEl);
+    rightControls.appendChild(upBtn);
+    rightControls.appendChild(downBtn);
+    rightControls.appendChild(editBtn);
+    rightControls.appendChild(delBtn);
 
-    bottomRow.appendChild(orderBtns);
-    bottomRow.appendChild(actionBtns);
-
-    article.appendChild(topRow);
-    article.appendChild(bottomRow);
+    article.appendChild(leftGroup);
+    article.appendChild(rightControls);
     adminLinksList.appendChild(article);
   });
 }
+
+adminLinksSearch.addEventListener('input', () => {
+  linksSearchQuery = adminLinksSearch.value;
+  renderLinksList();
+});
 
 async function loadIdentity() {
   const { data } = await supabase.from('bio_profile').select('*').eq('id', 1).maybeSingle();
