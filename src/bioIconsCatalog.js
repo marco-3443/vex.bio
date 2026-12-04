@@ -1,3 +1,5 @@
+import { resolveSimpleIconSync, loadSimpleIconsIndex } from './bioIcons.js';
+
 export const ICON_CATEGORIES = [
   'الكل',
   'تواصل اجتماعي',
@@ -12,9 +14,9 @@ export const ICON_CATEGORIES = [
 export const BIO_ICONS_CATALOG = [
   // تواصل اجتماعي
   { slug: 'discord', name: 'Discord', ar: 'ديسكورد محادثة سيرفر', category: 'تواصل اجتماعي', color: '#5865F2' },
-  { slug: 'x', name: 'X (Twitter)', ar: 'إكس تويتر تغريدات', category: 'تواصل اجتماعي', color: '#FFFFFF' },
+  { slug: 'x', name: 'X (Twitter)', ar: 'إكس تويتر تغريدات', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'instagram', name: 'Instagram', ar: 'إنستغرام انستقرام صور', category: 'تواصل اجتماعي', color: '#E4405F' },
-  { slug: 'tiktok', name: 'TikTok', ar: 'تيك توك فيديو قصير', category: 'تواصل اجتماعي', color: '#FFFFFF' },
+  { slug: 'tiktok', name: 'TikTok', ar: 'تيك توك فيديو قصير', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'youtube', name: 'YouTube', ar: 'يوتيوب قناة فيديو', category: 'تواصل اجتماعي', color: '#FF0000' },
   { slug: 'twitch', name: 'Twitch', ar: 'تويتش بث مباشر', category: 'تواصل اجتماعي', color: '#9146FF' },
   { slug: 'kick', name: 'Kick', ar: 'كيك بث مباشر', category: 'تواصل اجتماعي', color: '#53FC18' },
@@ -23,7 +25,7 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'snapchat', name: 'Snapchat', ar: 'سناب شات', category: 'تواصل اجتماعي', color: '#FFFC00' },
   { slug: 'reddit', name: 'Reddit', ar: 'ريديت منتدى', category: 'تواصل اجتماعي', color: '#FF4500' },
   { slug: 'facebook', name: 'Facebook', ar: 'فيسبوك', category: 'تواصل اجتماعي', color: '#0866FF' },
-  { slug: 'threads', name: 'Threads', ar: 'ثريدز', category: 'تواصل اجتماعي', color: '#FFFFFF' },
+  { slug: 'threads', name: 'Threads', ar: 'ثريدز', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'bluesky', name: 'Bluesky', ar: 'بلوسكاي', category: 'تواصل اجتماعي', color: '#0285FF' },
   { slug: 'mastodon', name: 'Mastodon', ar: 'ماستودون', category: 'تواصل اجتماعي', color: '#6364FF' },
   { slug: 'pinterest', name: 'Pinterest', ar: 'بنترست صور', category: 'تواصل اجتماعي', color: '#BD081C' },
@@ -32,17 +34,14 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'wechat', name: 'WeChat', ar: 'وي شات', category: 'تواصل اجتماعي', color: '#07C160' },
   { slug: 'line', name: 'LINE', ar: 'لاين', category: 'تواصل اجتماعي', color: '#00C300' },
   { slug: 'signal', name: 'Signal', ar: 'سيجنال مراسلة', category: 'تواصل اجتماعي', color: '#3A76F0' },
-  { slug: 'matrix', name: 'Matrix', ar: 'ماتريكس', category: 'تواصل اجتماعي', color: '#FFFFFF' },
-  { slug: 'slack', name: 'Slack', ar: 'سلاك', category: 'تواصل اجتماعي', color: '#4A154B' },
-  { slug: 'microsoftteams', name: 'Microsoft Teams', ar: 'تيمز مايكروسوفت', category: 'تواصل اجتماعي', color: '#6264A7' },
+  { slug: 'matrix', name: 'Matrix', ar: 'ماتريكس', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'zoom', name: 'Zoom', ar: 'زوم اجتماعات', category: 'تواصل اجتماعي', color: '#0B5CFF' },
-  { slug: 'skype', name: 'Skype', ar: 'سكايب', category: 'تواصل اجتماعي', color: '#00AFF0' },
   { slug: 'viber', name: 'Viber', ar: 'فايبر', category: 'تواصل اجتماعي', color: '#7360F2' },
   { slug: 'kakaotalk', name: 'KakaoTalk', ar: 'كاكاو توك', category: 'تواصل اجتماعي', color: '#FFCD00' },
   { slug: 'quora', name: 'Quora', ar: 'كورا أسئلة', category: 'تواصل اجتماعي', color: '#B92B27' },
-  { slug: 'medium', name: 'Medium', ar: 'ميديوم مقالات', category: 'تواصل اجتماعي', color: '#FFFFFF' },
+  { slug: 'medium', name: 'Medium', ar: 'ميديوم مقالات', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'substack', name: 'Substack', ar: 'سبستاك نشرة', category: 'تواصل اجتماعي', color: '#FF6719' },
-  { slug: 'devdotto', name: 'DEV Community', ar: 'ديف تو مجتمع', category: 'تواصل اجتماعي', color: '#FFFFFF' },
+  { slug: 'devdotto', name: 'DEV Community', ar: 'ديف تو مجتمع', category: 'تواصل اجتماعي', color: '#E4E4E7' },
   { slug: 'hashnode', name: 'Hashnode', ar: 'هاشنود مدونة', category: 'تواصل اجتماعي', color: '#2962FF' },
   { slug: 'gmail', name: 'Gmail', ar: 'جيميل بريد إلكتروني', category: 'تواصل اجتماعي', color: '#EA4335' },
   { slug: 'protonmail', name: 'Proton Mail', ar: 'بروتون ميل بريد', category: 'تواصل اجتماعي', color: '#6D4AFF' },
@@ -52,17 +51,16 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'teamspeak', name: 'TeamSpeak', ar: 'تيم سبيك صوت', category: 'تواصل اجتماعي', color: '#2580C3' },
 
   // ألعاب ومنصات
-  { slug: 'steam', name: 'Steam', ar: 'ستيم ألعاب متجر', category: 'ألعاب ومنصات', color: '#FFFFFF' },
-  { slug: 'steamdb', name: 'SteamDB', ar: 'ستيم دي بي', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'steam', name: 'Steam', ar: 'ستيم ألعاب متجر', category: 'ألعاب ومنصات', color: '#E4E4E7' },
+  { slug: 'steamdb', name: 'SteamDB', ar: 'ستيم دي بي', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'playstation', name: 'PlayStation', ar: 'بلايستيشن سوني', category: 'ألعاب ومنصات', color: '#0070D1' },
   { slug: 'xbox', name: 'Xbox', ar: 'إكس بوكس مايكروسوفت', category: 'ألعاب ومنصات', color: '#107C10' },
   { slug: 'nintendoswitch', name: 'Nintendo Switch', ar: 'نينتندو سويتش', category: 'ألعاب ومنصات', color: '#E60012' },
-  { slug: 'epicgames', name: 'Epic Games', ar: 'إيبك قيمز متجر', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'epicgames', name: 'Epic Games', ar: 'إيبك قيمز متجر', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'gogdotcom', name: 'GOG.com', ar: 'جوج ألعاب', category: 'ألعاب ومنصات', color: '#86328A' },
-  { slug: 'ea', name: 'EA', ar: 'إي إيه ألعاب', category: 'ألعاب ومنصات', color: '#FFFFFF' },
-  { slug: 'ubisoft', name: 'Ubisoft', ar: 'يوبيسوفت', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'ea', name: 'EA', ar: 'إي إيه ألعاب', category: 'ألعاب ومنصات', color: '#E4E4E7' },
+  { slug: 'ubisoft', name: 'Ubisoft', ar: 'يوبيسوفت', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'rockstargames', name: 'Rockstar Games', ar: 'روكستار قيمز', category: 'ألعاب ومنصات', color: '#FCAF17' },
-  { slug: 'battledotnet', name: 'Battle.net', ar: 'باتل نت بليزارد', category: 'ألعاب ومنصات', color: '#00AEFF' },
   { slug: 'riotgames', name: 'Riot Games', ar: 'رايوت قيمز', category: 'ألعاب ومنصات', color: '#D32936' },
   { slug: 'leagueoflegends', name: 'League of Legends', ar: 'ليغ أوف ليجندز', category: 'ألعاب ومنصات', color: '#C89B3C' },
   { slug: 'valorant', name: 'Valorant', ar: 'فالورانت', category: 'ألعاب ومنصات', color: '#FA4454' },
@@ -73,21 +71,15 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'curseforge', name: 'CurseForge', ar: 'كيرس فورج مودات', category: 'ألعاب ومنصات', color: '#F16436' },
   { slug: 'nexusmods', name: 'Nexus Mods', ar: 'نيكسس مودز تعديلات', category: 'ألعاب ومنصات', color: '#DA8E35' },
   { slug: 'gamebanana', name: 'GameBanana', ar: 'قيم بنانا مودات', category: 'ألعاب ومنصات', color: '#FFDF4E' },
-  { slug: 'roblox', name: 'Roblox', ar: 'روبلوكس', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'roblox', name: 'Roblox', ar: 'روبلوكس', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'minecraft', name: 'Minecraft', ar: 'ماينكرافت', category: 'ألعاب ومنصات', color: '#62B47A' },
-  { slug: 'fortnite', name: 'Fortnite', ar: 'فورتنايت', category: 'ألعاب ومنصات', color: '#FFFFFF' },
-  { slug: 'genshinimpact', name: 'Genshin Impact', ar: 'قينشن إمباكت', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'fortnite', name: 'Fortnite', ar: 'فورتنايت', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'pubg', name: 'PUBG', ar: 'ببجي', category: 'ألعاب ومنصات', color: '#F2A900' },
-  { slug: 'apexlegends', name: 'Apex Legends', ar: 'أبيكس ليجندز', category: 'ألعاب ومنصات', color: '#DA292A' },
-  { slug: 'overwatch', name: 'Overwatch', ar: 'أوفرواتش', category: 'ألعاب ومنصات', color: '#FA9C1E' },
   { slug: 'osu', name: 'osu!', ar: 'أوسو', category: 'ألعاب ومنصات', color: '#FF66AA' },
   { slug: 'chessdotcom', name: 'Chess.com', ar: 'شطرنج', category: 'ألعاب ومنصات', color: '#81B64C' },
-  { slug: 'lichess', name: 'Lichess', ar: 'ليتشيس شطرنج', category: 'ألعاب ومنصات', color: '#FFFFFF' },
-  { slug: 'retroarch', name: 'RetroArch', ar: 'ريتروآرك محاكي', category: 'ألعاب ومنصات', color: '#FFFFFF' },
-  { slug: 'dolphin', name: 'Dolphin Emulator', ar: 'دولفين محاكي', category: 'ألعاب ومنصات', color: '#39B5FF' },
-  { slug: 'pcsx2', name: 'PCSX2', ar: 'محاكي بلايستيشن 2', category: 'ألعاب ومنصات', color: '#3B82F6' },
-  { slug: 'rpcs3', name: 'RPCS3', ar: 'محاكي بلايستيشن 3', category: 'ألعاب ومنصات', color: '#7835FF' },
-  { slug: 'protondb', name: 'ProtonDB', ar: 'بروتون دي بي لينكس', category: 'ألعاب ومنصات', color: '#FFFFFF' },
+  { slug: 'lichess', name: 'Lichess', ar: 'ليتشيس شطرنج', category: 'ألعاب ومنصات', color: '#E4E4E7' },
+  { slug: 'retroarch', name: 'RetroArch', ar: 'ريتروآرك محاكي', category: 'ألعاب ومنصات', color: '#E4E4E7' },
+  { slug: 'protondb', name: 'ProtonDB', ar: 'بروتون دي بي لينكس', category: 'ألعاب ومنصات', color: '#E4E4E7' },
   { slug: 'lutris', name: 'Lutris', ar: 'لوتريس ألعاب لينكس', category: 'ألعاب ومنصات', color: '#FF9900' },
   { slug: 'heroicgameslauncher', name: 'Heroic Launcher', ar: 'هيرويك لانشر', category: 'ألعاب ومنصات', color: '#00D1FF' },
   { slug: 'speedruncom', name: 'Speedrun.com', ar: 'سبيد رن', category: 'ألعاب ومنصات', color: '#FFD700' },
@@ -100,35 +92,31 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'logitechg', name: 'Logitech G', ar: 'لوجيتيك', category: 'ألعاب ومنصات', color: '#00B8FC' },
 
   // ذكاء اصطناعي
-  { slug: 'openai', name: 'OpenAI / ChatGPT', ar: 'أوبن إيه آي شات جي بي تي ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
+  { slug: 'openai', name: 'OpenAI / ChatGPT', ar: 'أوبن إيه آي شات جي بي تي ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'googlegemini', name: 'Google Gemini', ar: 'جوجل جيميني ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#8E75B2' },
-  { slug: 'anthropic', name: 'Anthropic', ar: 'أنثروبيك كلود ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
+  { slug: 'anthropic', name: 'Anthropic', ar: 'أنثروبيك كلود ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'claude', name: 'Claude', ar: 'كلود ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#D97757' },
   { slug: 'huggingface', name: 'Hugging Face', ar: 'هاقينق فيس نماذج ذكاء', category: 'ذكاء اصطناعي', color: '#FFD21E' },
   { slug: 'perplexity', name: 'Perplexity', ar: 'بيربلكسيتي بحث ذكي', category: 'ذكاء اصطناعي', color: '#1FB8CD' },
-  { slug: 'ollama', name: 'Ollama', ar: 'أولاما نماذج محلية', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
+  { slug: 'ollama', name: 'Ollama', ar: 'أولاما نماذج محلية', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'mistral', name: 'Mistral AI', ar: 'ميسترال ذكاء اصطناعي', category: 'ذكاء اصطناعي', color: '#F7D046' },
-  { slug: 'replicate', name: 'Replicate', ar: 'ريبليكيت', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
+  { slug: 'replicate', name: 'Replicate', ar: 'ريبليكيت', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'kaggle', name: 'Kaggle', ar: 'كاجل بيانات ذكاء', category: 'ذكاء اصطناعي', color: '#20BEFF' },
   { slug: 'weightsandbiases', name: 'Weights & Biases', ar: 'تدريب نماذج', category: 'ذكاء اصطناعي', color: '#FFBE00' },
   { slug: 'pytorch', name: 'PyTorch', ar: 'باي تورش', category: 'ذكاء اصطناعي', color: '#EE4C2C' },
   { slug: 'tensorflow', name: 'TensorFlow', ar: 'تنسرفلو', category: 'ذكاء اصطناعي', color: '#FF6F00' },
   { slug: 'langchain', name: 'LangChain', ar: 'لانغ تشين', category: 'ذكاء اصطناعي', color: '#1C3C3C' },
-  { slug: 'elevenlabs', name: 'ElevenLabs', ar: 'إليفن لابز صوت ذكي', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
+  { slug: 'elevenlabs', name: 'ElevenLabs', ar: 'إليفن لابز صوت ذكي', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'civitai', name: 'Civitai', ar: 'سيفيت إيه آي صور', category: 'ذكاء اصطناعي', color: '#38BDF8' },
-  { slug: 'poe', name: 'Poe', ar: 'بو شات بوت', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
-  { slug: 'characterai', name: 'Character.ai', ar: 'كاراكتر إيه آي شخصيات', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
-  { slug: 'janitorai', name: 'JanitorAI', ar: 'جانيتور إيه آي', category: 'ذكاء اصطناعي', color: '#A855F7' },
-  { slug: 'chai', name: 'Chai', ar: 'تشاي بوت', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
-  { slug: 'cursor', name: 'Cursor', ar: 'كيرسر محرر ذكي', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
-  { slug: 'githubcopilot', name: 'GitHub Copilot', ar: 'كوبايلوت برمجة', category: 'ذكاء اصطناعي', color: '#FFFFFF' },
-  { slug: 'nvidia', name: 'CUDA / TensorRT', ar: 'كودا تسريع', category: 'ذكاء اصطناعي', color: '#76B900' },
+  { slug: 'poe', name: 'Poe', ar: 'بو شات بوت', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
+  { slug: 'cursor', name: 'Cursor', ar: 'كيرسر محرر ذكي', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
+  { slug: 'githubcopilot', name: 'GitHub Copilot', ar: 'كوبايلوت برمجة', category: 'ذكاء اصطناعي', color: '#E4E4E7' },
   { slug: 'jupyter', name: 'Jupyter', ar: 'جوبيتر نوتبوك', category: 'ذكاء اصطناعي', color: '#F37626' },
   { slug: 'gradio', name: 'Gradio', ar: 'غراديو واجهات ذكاء', category: 'ذكاء اصطناعي', color: '#F97316' },
   { slug: 'streamlit', name: 'Streamlit', ar: 'ستريم ليت', category: 'ذكاء اصطناعي', color: '#FF4B4B' },
 
   // برمجة وتطوير
-  { slug: 'github', name: 'GitHub', ar: 'جيت هب غيتهاب كود مشاريع', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'github', name: 'GitHub', ar: 'جيت هب غيتهاب كود مشاريع', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'gitlab', name: 'GitLab', ar: 'جيت لاب', category: 'برمجة وتطوير', color: '#FC6D26' },
   { slug: 'bitbucket', name: 'Bitbucket', ar: 'بيت باكت', category: 'برمجة وتطوير', color: '#0052CC' },
   { slug: 'codeberg', name: 'Codeberg', ar: 'كودبيرغ', category: 'برمجة وتطوير', color: '#2185D0' },
@@ -138,7 +126,7 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'sqlite', name: 'SQLite', ar: 'إس كيو لايت', category: 'برمجة وتطوير', color: '#003B57' },
   { slug: 'mongodb', name: 'MongoDB', ar: 'مونجو دي بي', category: 'برمجة وتطوير', color: '#47A248' },
   { slug: 'redis', name: 'Redis', ar: 'ريديس', category: 'برمجة وتطوير', color: '#FF4438' },
-  { slug: 'rust', name: 'Rust', ar: 'رست لغة برمجة', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'rust', name: 'Rust', ar: 'رست لغة برمجة', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'python', name: 'Python', ar: 'بايثون لغة برمجة', category: 'برمجة وتطوير', color: '#3776AB' },
   { slug: 'nodedotjs', name: 'Node.js', ar: 'نود جي إس', category: 'برمجة وتطوير', color: '#5FA04E' },
   { slug: 'typescript', name: 'TypeScript', ar: 'تايب سكريبت', category: 'برمجة وتطوير', color: '#3178C6' },
@@ -155,27 +143,26 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'kubernetes', name: 'Kubernetes', ar: 'كوبرنيتيس', category: 'برمجة وتطوير', color: '#326CE5' },
   { slug: 'react', name: 'React', ar: 'رياكت', category: 'برمجة وتطوير', color: '#61DAFB' },
   { slug: 'vuedotjs', name: 'Vue.js', ar: 'فيو', category: 'برمجة وتطوير', color: '#4FC08D' },
-  { slug: 'nextdotjs', name: 'Next.js', ar: 'نكست', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'nextdotjs', name: 'Next.js', ar: 'نكست', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'svelte', name: 'Svelte', ar: 'سفيلت', category: 'برمجة وتطوير', color: '#FF3E00' },
   { slug: 'astro', name: 'Astro', ar: 'أسترو', category: 'برمجة وتطوير', color: '#BC52EE' },
   { slug: 'vite', name: 'Vite', ar: 'فيت', category: 'برمجة وتطوير', color: '#646CFF' },
   { slug: 'tailwindcss', name: 'Tailwind CSS', ar: 'تيلويند', category: 'برمجة وتطوير', color: '#06B6D4' },
   { slug: 'godotengine', name: 'Godot Engine', ar: 'جودوت محرك ألعاب', category: 'برمجة وتطوير', color: '#478CBF' },
-  { slug: 'unity', name: 'Unity', ar: 'يونيتي محرك ألعاب', category: 'برمجة وتطوير', color: '#FFFFFF' },
-  { slug: 'unrealengine', name: 'Unreal Engine', ar: 'أنريل إنجن محرك ألعاب', category: 'برمجة وتطوير', color: '#FFFFFF' },
-  { slug: 'vercel', name: 'Vercel', ar: 'فيرسل استضافة', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'unity', name: 'Unity', ar: 'يونيتي محرك ألعاب', category: 'برمجة وتطوير', color: '#E4E4E7' },
+  { slug: 'unrealengine', name: 'Unreal Engine', ar: 'أنريل إنجن محرك ألعاب', category: 'برمجة وتطوير', color: '#E4E4E7' },
+  { slug: 'vercel', name: 'Vercel', ar: 'فيرسل استضافة', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'netlify', name: 'Netlify', ar: 'نتليفاي استضافة', category: 'برمجة وتطوير', color: '#00C7B7' },
   { slug: 'cloudflare', name: 'Cloudflare', ar: 'كلاود فلير', category: 'برمجة وتطوير', color: '#F38020' },
   { slug: 'npm', name: 'npm', ar: 'إن بي إم حزم', category: 'برمجة وتطوير', color: '#CB3837' },
   { slug: 'pypi', name: 'PyPI', ar: 'باي باي حزم', category: 'برمجة وتطوير', color: '#3775A9' },
-  { slug: 'crates', name: 'Crates.io', ar: 'كريتس حزم رست', category: 'برمجة وتطوير', color: '#FFC832' },
   { slug: 'stackoverflow', name: 'Stack Overflow', ar: 'ستاك أوفرفلو', category: 'برمجة وتطوير', color: '#F58025' },
-  { slug: 'codepen', name: 'CodePen', ar: 'كود بن', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'codepen', name: 'CodePen', ar: 'كود بن', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'replit', name: 'Replit', ar: 'ريبليت', category: 'برمجة وتطوير', color: '#F26207' },
   { slug: 'postman', name: 'Postman', ar: 'بوستمان واجهات', category: 'برمجة وتطوير', color: '#FF6C37' },
   { slug: 'neovim', name: 'Neovim', ar: 'نيوفيم', category: 'برمجة وتطوير', color: '#57A143' },
   { slug: 'vscodium', name: 'VS Code / VSCodium', ar: 'في إس كود', category: 'برمجة وتطوير', color: '#2F80ED' },
-  { slug: 'jetbrains', name: 'JetBrains', ar: 'جيت برينز', category: 'برمجة وتطوير', color: '#FFFFFF' },
+  { slug: 'jetbrains', name: 'JetBrains', ar: 'جيت برينز', category: 'برمجة وتطوير', color: '#E4E4E7' },
   { slug: 'git', name: 'Git', ar: 'جيت', category: 'برمجة وتطوير', color: '#F05032' },
   { slug: 'gnu', name: 'GNU / Ghidra', ar: 'جنو هندسة عكسية', category: 'برمجة وتطوير', color: '#A42E2B' },
   { slug: 'wireshark', name: 'Wireshark', ar: 'وايرشارك شبكات', category: 'برمجة وتطوير', color: '#1679A7' },
@@ -193,7 +180,6 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'shopify', name: 'Shopify', ar: 'شوبيفاي متجر', category: 'دعم مادي ومتاجر', color: '#7AB55C' },
   { slug: 'woocommerce', name: 'WooCommerce', ar: 'ووكومرس متجر', category: 'دعم مادي ومتاجر', color: '#96588A' },
   { slug: 'etsy', name: 'Etsy', ar: 'إتسي متجر', category: 'دعم مادي ومتاجر', color: '#F16521' },
-  { slug: 'amazon', name: 'Amazon', ar: 'أمازون', category: 'دعم مادي ومتاجر', color: '#FF9900' },
   { slug: 'aliexpress', name: 'AliExpress', ar: 'علي إكسبريس', category: 'دعم مادي ومتاجر', color: '#FF4747' },
   { slug: 'fiverr', name: 'Fiverr', ar: 'فايفر خدمات', category: 'دعم مادي ومتاجر', color: '#1DBF73' },
   { slug: 'upwork', name: 'Upwork', ar: 'أب وورك عمل حر', category: 'دعم مادي ومتاجر', color: '#14A800' },
@@ -201,11 +187,11 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'lemonsqueezy', name: 'Lemon Squeezy', ar: 'ليمون سكويزي', category: 'دعم مادي ومتاجر', color: '#FFC233' },
   { slug: 'paddle', name: 'Paddle', ar: 'بادل مدفوعات', category: 'دعم مادي ومتاجر', color: '#FFCD00' },
   { slug: 'bitcoin', name: 'Bitcoin', ar: 'بيتكوين عملات رقمية', category: 'دعم مادي ومتاجر', color: '#F7931A' },
-  { slug: 'ethereum', name: 'Ethereum', ar: 'إيثيريوم', category: 'دعم مادي ومتاجر', color: '#3C3C3D' },
+  { slug: 'ethereum', name: 'Ethereum', ar: 'إيثيريوم', category: 'دعم مادي ومتاجر', color: '#94A3B8' },
   { slug: 'tether', name: 'USDT / Tether', ar: 'تيثر دولار رقمي', category: 'دعم مادي ومتاجر', color: '#26A17B' },
   { slug: 'binance', name: 'Binance', ar: 'باينانس', category: 'دعم مادي ومتاجر', color: '#F0B90B' },
-  { slug: 'applepay', name: 'Apple Pay', ar: 'أبل باي', category: 'دعم مادي ومتاجر', color: '#FFFFFF' },
-  { slug: 'googlepay', name: 'Google Pay', ar: 'جوجل باي', category: 'دعم مادي ومتاجر', color: '#FFFFFF' },
+  { slug: 'applepay', name: 'Apple Pay', ar: 'أبل باي', category: 'دعم مادي ومتاجر', color: '#E4E4E7' },
+  { slug: 'googlepay', name: 'Google Pay', ar: 'جوجل باي', category: 'دعم مادي ومتاجر', color: '#E4E4E7' },
   { slug: 'cashapp', name: 'Cash App', ar: 'كاش أب', category: 'دعم مادي ومتاجر', color: '#00D632' },
   { slug: 'liberapay', name: 'Liberapay', ar: 'ليبراباي تبرع', category: 'دعم مادي ومتاجر', color: '#F6C915' },
   { slug: 'throne', name: 'Throne', ar: 'ثرون هدايا', category: 'دعم مادي ومتاجر', color: '#A855F7' },
@@ -224,13 +210,13 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'deviantart', name: 'DeviantArt', ar: 'ديفيانت آرت رسوم', category: 'تصميم ومحتوى', color: '#05CC47' },
   { slug: 'artstation', name: 'ArtStation', ar: 'آرت ستيشن رسومات ألعاب', category: 'تصميم ومحتوى', color: '#13AFF0' },
   { slug: 'pixiv', name: 'Pixiv', ar: 'بيكسيف أنمي رسم', category: 'تصميم ومحتوى', color: '#0096FA' },
-  { slug: 'obsstudio', name: 'OBS Studio', ar: 'أو بي إس تسجيل وبث', category: 'تصميم ومحتوى', color: '#FFFFFF' },
-  { slug: 'davinciresolve', name: 'DaVinci Resolve', ar: 'دافنشي ريزولف مونتاج', category: 'تصميم ومحتوى', color: '#FFFFFF' },
-  { slug: 'audacity', name: 'Audacity', ar: 'أوداسيتي هندسة صوت', category: 'تصميم ومحتوى', color: '#0000CC' },
-  { slug: 'gimp', name: 'GIMP', ar: 'جيمب تعديل صور', category: 'تصميم ومحتوى', color: '#5C5543' },
-  { slug: 'inkscape', name: 'Inkscape', ar: 'إنكسكيب فيكتور', category: 'تصميم ومحتوى', color: '#FFFFFF' },
+  { slug: 'obsstudio', name: 'OBS Studio', ar: 'أو بي إس تسجيل وبث', category: 'تصميم ومحتوى', color: '#E4E4E7' },
+  { slug: 'davinciresolve', name: 'DaVinci Resolve', ar: 'دافنشي ريزولف مونتاج', category: 'تصميم ومحتوى', color: '#E4E4E7' },
+  { slug: 'audacity', name: 'Audacity', ar: 'أوداسيتي هندسة صوت', category: 'تصميم ومحتوى', color: '#3B82F6' },
+  { slug: 'gimp', name: 'GIMP', ar: 'جيمب تعديل صور', category: 'تصميم ومحتوى', color: '#9CA3AF' },
+  { slug: 'inkscape', name: 'Inkscape', ar: 'إنكسكيب فيكتور', category: 'تصميم ومحتوى', color: '#E4E4E7' },
   { slug: 'krita', name: 'Krita', ar: 'كريتا رسم رقمي', category: 'تصميم ومحتوى', color: '#3BABFF' },
-  { slug: 'aseprite', name: 'Aseprite', ar: 'إيسبرايت بكسل آرت', category: 'تصميم ومحتوى', color: '#FFFFFF' },
+  { slug: 'aseprite', name: 'Aseprite', ar: 'إيسبرايت بكسل آرت', category: 'تصميم ومحتوى', color: '#E4E4E7' },
   { slug: 'vimeo', name: 'Vimeo', ar: 'فيميو فيديو', category: 'تصميم ومحتوى', color: '#1AB7EA' },
   { slug: 'dailymotion', name: 'Dailymotion', ar: 'ديلي موشن', category: 'تصميم ومحتوى', color: '#0066DC' },
   { slug: 'imdb', name: 'IMDb', ar: 'آي إم دي بي أفلام', category: 'تصميم ومحتوى', color: '#F5C518' },
@@ -239,7 +225,7 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'anilist', name: 'AniList', ar: 'أني ليست أنمي مانجا', category: 'تصميم ومحتوى', color: '#02A9FF' },
   { slug: 'crunchyroll', name: 'Crunchyroll', ar: 'كرانشي رول أنمي', category: 'تصميم ومحتوى', color: '#F47521' },
   { slug: 'netflix', name: 'Netflix', ar: 'نتفليكس', category: 'تصميم ومحتوى', color: '#E50914' },
-  { slug: 'unsplash', name: 'Unsplash', ar: 'أنسبلاش صور', category: 'تصميم ومحتوى', color: '#FFFFFF' },
+  { slug: 'unsplash', name: 'Unsplash', ar: 'أنسبلاش صور', category: 'تصميم ومحتوى', color: '#E4E4E7' },
   { slug: 'pexels', name: 'Pexels', ar: 'بيكسلز صور', category: 'تصميم ومحتوى', color: '#05A081' },
   { slug: 'fontawesome', name: 'Font Awesome', ar: 'فونت أوسم أيقونات', category: 'تصميم ومحتوى', color: '#538DD7' },
   { slug: 'framer', name: 'Framer', ar: 'فريمر تصميم مواقع', category: 'تصميم ومحتوى', color: '#0055FF' },
@@ -247,7 +233,7 @@ export const BIO_ICONS_CATALOG = [
 
   // إنتاجية وأدوات
   { slug: 'linktree', name: 'Linktree', ar: 'لينك تري روابط', category: 'إنتاجية وأدوات', color: '#43E55E' },
-  { slug: 'notion', name: 'Notion', ar: 'نوشن ملاحظات تنظيم', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'notion', name: 'Notion', ar: 'نوشن ملاحظات تنظيم', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
   { slug: 'obsidian', name: 'Obsidian', ar: 'أوبسيديان ملاحظات معرفة', category: 'إنتاجية وأدوات', color: '#7C3AED' },
   { slug: 'googledrive', name: 'Google Drive', ar: 'جوجل درايف تخزين سحابي', category: 'إنتاجية وأدوات', color: '#4285F4' },
   { slug: 'dropbox', name: 'Dropbox', ar: 'دروب بوكس ملفات', category: 'إنتاجية وأدوات', color: '#0061FF' },
@@ -263,8 +249,8 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'googlecalendar', name: 'Google Calendar', ar: 'تقويم جوجل مواعيد', category: 'إنتاجية وأدوات', color: '#4285F4' },
   { slug: 'calendly', name: 'Calendly', ar: 'كالندلي حجز موعد', category: 'إنتاجية وأدوات', color: '#006BFF' },
   { slug: 'wordpress', name: 'WordPress', ar: 'ووردبريس مدونة موقع', category: 'إنتاجية وأدوات', color: '#21759B' },
-  { slug: 'ghost', name: 'Ghost', ar: 'غوست مدونة', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
-  { slug: 'wikipedia', name: 'Wikipedia', ar: 'ويكيبيديا موسوعة', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'ghost', name: 'Ghost', ar: 'غوست مدونة', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
+  { slug: 'wikipedia', name: 'Wikipedia', ar: 'ويكيبيديا موسوعة', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
   { slug: 'fandom', name: 'Fandom Wiki', ar: 'فاندوم ويكي ألعاب', category: 'إنتاجية وأدوات', color: '#FA005A' },
   { slug: 'archiveofourown', name: 'Archive of Our Own', ar: 'أرشيف قصص', category: 'إنتاجية وأدوات', color: '#990000' },
   { slug: 'goodreads', name: 'Goodreads', ar: 'جود ريدز كتب', category: 'إنتاجية وأدوات', color: '#F4F1EA' },
@@ -272,45 +258,113 @@ export const BIO_ICONS_CATALOG = [
   { slug: 'coursera', name: 'Coursera', ar: 'كورسيرا دورات', category: 'إنتاجية وأدوات', color: '#0056D2' },
   { slug: 'udemy', name: 'Udemy', ar: 'يوديمي دورات', category: 'إنتاجية وأدوات', color: '#A435F0' },
   { slug: 'khanacademy', name: 'Khan Academy', ar: 'أكاديمية خان', category: 'إنتاجية وأدوات', color: '#14BF96' },
-  { slug: 'crowdin', name: 'Crowdin', ar: 'كراودين ترجمة', category: 'إنتاجية وأدوات', color: '#2E3340' },
+  { slug: 'crowdin', name: 'Crowdin', ar: 'كراودين ترجمة', category: 'إنتاجية وأدوات', color: '#94A3B8' },
   { slug: 'weblate', name: 'Weblate', ar: 'ويبليت ترجمة', category: 'إنتاجية وأدوات', color: '#144D3F' },
   { slug: 'transifex', name: 'Transifex', ar: 'ترانسيفكس ترجمة', category: 'إنتاجية وأدوات', color: '#0065FF' },
-  { slug: 'deepl', name: 'DeepL', ar: 'ديب إل ترجمة', category: 'إنتاجية وأدوات', color: '#0F2B46' },
+  { slug: 'deepl', name: 'DeepL', ar: 'ديب إل ترجمة', category: 'إنتاجية وأدوات', color: '#38BDF8' },
   { slug: 'googletranslate', name: 'Google Translate', ar: 'ترجمة جوجل', category: 'إنتاجية وأدوات', color: '#4285F4' },
   { slug: 'bitwarden', name: 'Bitwarden', ar: 'بت واردن كلمات مرور', category: 'إنتاجية وأدوات', color: '#175DDC' },
   { slug: '1password', name: '1Password', ar: 'ون باسورد', category: 'إنتاجية وأدوات', color: '#0094F5' },
-  { slug: 'tailscale', name: 'Tailscale', ar: 'تيل سكيل شبكة', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'tailscale', name: 'Tailscale', ar: 'تيل سكيل شبكة', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
   { slug: 'wireguard', name: 'WireGuard', ar: 'واير جارد', category: 'إنتاجية وأدوات', color: '#88171A' },
   { slug: 'protonvpn', name: 'Proton VPN', ar: 'بروتون في بي إن', category: 'إنتاجية وأدوات', color: '#6D4AFF' },
   { slug: 'torbrowser', name: 'Tor', ar: 'تور خصوصية', category: 'إنتاجية وأدوات', color: '#7D4698' },
   { slug: 'rss', name: 'RSS Feed', ar: 'آر إس إس خلاصة', category: 'إنتاجية وأدوات', color: '#FFA500' },
-  { slug: 'internetarchive', name: 'Internet Archive', ar: 'أرشيف الإنترنت', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
-  { slug: 'waybackmachine', name: 'Wayback Machine', ar: 'واي باك ماشين', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'internetarchive', name: 'Internet Archive', ar: 'أرشيف الإنترنت', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
+  { slug: 'waybackmachine', name: 'Wayback Machine', ar: 'واي باك ماشين', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
   { slug: 'virustotal', name: 'VirusTotal', ar: 'فايروس توتال فحص', category: 'إنتاجية وأدوات', color: '#394EFF' },
-  { slug: 'speedtest', name: 'Speedtest', ar: 'سبيد تست سرعة نت', category: 'إنتاجية وأدوات', color: '#141526' },
+  { slug: 'speedtest', name: 'Speedtest', ar: 'سبيد تست سرعة نت', category: 'إنتاجية وأدوات', color: '#38BDF8' },
   { slug: 'raycast', name: 'Raycast', ar: 'رايكاست', category: 'إنتاجية وأدوات', color: '#FF6363' },
-  { slug: 'obsidian', name: 'Obsidian Vault', ar: 'خزنة أوبسيديان', category: 'إنتاجية وأدوات', color: '#A855F7' },
-  { slug: 'apple', name: 'Apple', ar: 'أبل آيفون ماك', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'apple', name: 'Apple', ar: 'أبل آيفون ماك', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
   { slug: 'android', name: 'Android', ar: 'أندرويد جوال', category: 'إنتاجية وأدوات', color: '#3DDC84' },
-  { slug: 'windows', name: 'Windows', ar: 'ويندوز حاسوب', category: 'إنتاجية وأدوات', color: '#0078D4' },
   { slug: 'googlechrome', name: 'Chrome', ar: 'كروم متصفح', category: 'إنتاجية وأدوات', color: '#4285F4' },
   { slug: 'firefox', name: 'Firefox', ar: 'فايرفوكس متصفح', category: 'إنتاجية وأدوات', color: '#FF7139' },
   { slug: 'brave', name: 'Brave', ar: 'بريف متصفح', category: 'إنتاجية وأدوات', color: '#FB542B' },
-  { slug: 'zenbrowser', name: 'Zen Browser', ar: 'زين متصفح', category: 'إنتاجية وأدوات', color: '#FFFFFF' },
+  { slug: 'zenbrowser', name: 'Zen Browser', ar: 'زين متصفح', category: 'إنتاجية وأدوات', color: '#E4E4E7' },
 ];
+
+export async function searchBioIconsAsync(query = '', category = 'الكل') {
+  const index = await loadSimpleIconsIndex();
+  const q = String(query || '').trim().toLowerCase();
+
+  const curated = [];
+  const seenSlugs = new Set();
+
+  for (const item of BIO_ICONS_CATALOG) {
+    if (category && category !== 'الكل' && item.category !== category) {
+      continue;
+    }
+    const resolved = resolveSimpleIconSync(item.slug, item.name);
+    if (!resolved) {
+      continue;
+    }
+    const matchesQuery =
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.slug.toLowerCase().includes(q) ||
+      item.ar.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q);
+
+    if (matchesQuery) {
+      seenSlugs.add(resolved.slug);
+      curated.push({
+        slug: resolved.slug,
+        name: item.name,
+        path: resolved.path,
+        color: item.color || resolved.hex,
+      });
+    }
+  }
+
+  if (q && (category === 'الكل' || !category)) {
+    for (const icon of index.all) {
+      if (curated.length >= 60) break;
+      if (seenSlugs.has(icon.slug)) continue;
+      if (
+        icon.title.toLowerCase().includes(q) ||
+        icon.slug.toLowerCase().includes(q)
+      ) {
+        seenSlugs.add(icon.slug);
+        curated.push({
+          slug: icon.slug,
+          name: icon.title,
+          path: icon.path,
+          color: icon.hex,
+        });
+      }
+    }
+  }
+
+  return curated;
+}
 
 export function searchBioIcons(query = '', category = 'الكل') {
   const q = String(query || '').trim().toLowerCase();
-  return BIO_ICONS_CATALOG.filter((item) => {
+  const results = [];
+
+  for (const item of BIO_ICONS_CATALOG) {
     if (category && category !== 'الكل' && item.category !== category) {
-      return false;
+      continue;
     }
-    if (!q) return true;
-    return (
+    const resolved = resolveSimpleIconSync(item.slug, item.name);
+    if (!resolved) {
+      continue;
+    }
+    if (
+      !q ||
       item.name.toLowerCase().includes(q) ||
       item.slug.toLowerCase().includes(q) ||
       item.ar.toLowerCase().includes(q) ||
       item.category.toLowerCase().includes(q)
-    );
-  });
+    ) {
+      results.push({
+        slug: resolved.slug,
+        name: item.name,
+        path: resolved.path,
+        color: item.color || resolved.hex,
+      });
+    }
+  }
+
+  return results;
 }

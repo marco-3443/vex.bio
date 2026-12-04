@@ -16,6 +16,9 @@ export default defineConfig({
       },
       output: {
         manualChunks(id) {
+          if (id.includes('node_modules/simple-icons/')) {
+            return 'simple-icons';
+          }
           if (id.includes('node_modules/@supabase/')) {
             return 'supabase';
           }

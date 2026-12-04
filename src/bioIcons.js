@@ -1,12 +1,15 @@
 import { sanitizeUrl } from './securityShield.js';
 
-export function normalizeHexColor(color, fallback = 'ffffff') {
+let simpleIconsPromise = null;
+let simpleIconsIndex = null;
+
+export function normalizeHexColor(color, fallback = '#e4e4e7') {
   const cleaned = String(color || '')
     .trim()
     .replace(/^#/, '')
     .replace(/[^0-9a-fA-F]/g, '');
   if (cleaned.length === 3 || cleaned.length === 6) {
-    return cleaned.toLowerCase();
+    return `#${cleaned.toLowerCase()}`;
   }
   return fallback;
 }
@@ -19,12 +22,6 @@ export function normalizeSimpleIconSlug(input) {
     .replace(/#/g, 'sharp')
     .replace(/\./g, 'dot')
     .replace(/[^a-z0-9]/g, '');
-}
-
-export function getSimpleIconUrl(slug, colorHex = '#ffffff') {
-  const safeSlug = encodeURIComponent(String(slug || 'link').trim().toLowerCase());
-  const safeColor = normalizeHexColor(colorHex, 'ffffff');
-  return `https://cdn.simpleicons.org/${safeSlug}/${safeColor}`;
 }
 
 export function extractDomainFromUrl(rawUrl) {
@@ -45,10 +42,7 @@ export function getAutoFaviconUrl(rawUrl) {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
-export function resolveBioIconUrl(iconType, iconValue, iconColor = '#ffffff') {
-  if (iconType === 'simple_icon') {
-    return getSimpleIconUrl(iconValue, iconColor);
-  }
+export function resolveBioIconUrl(iconType, iconValue) {
   if (iconType === 'auto_favicon') {
     if (/^https?:\/\//i.test(String(iconValue || ''))) {
       return sanitizeUrl(iconValue);
@@ -58,48 +52,162 @@ export function resolveBioIconUrl(iconType, iconValue, iconColor = '#ffffff') {
   if (iconType === 'custom_upload') {
     return sanitizeUrl(String(iconValue || '').trim());
   }
-  return getSimpleIconUrl(iconValue || 'link', iconColor);
+  return '';
+}
+
+export async function loadSimpleIconsIndex() {
+  if (simpleIconsIndex) return simpleIconsIndex;
+  if (!simpleIconsPromise) {
+    simpleIconsPromise = import('simple-icons').then((mod) => {
+      const bySlug = new Map();
+      const byCleanTitle = new Map();
+      const all = [];
+
+      for (const [key, icon] of Object.entries(mod)) {
+        if (!key.startsWith('si') || !icon || typeof icon !== 'object' || !icon.path) {
+          continue;
+        }
+        const entry = {
+          slug: String(icon.slug || '').toLowerCase(),
+          title: String(icon.title || icon.slug || ''),
+          path: String(icon.path),
+          hex: `#${String(icon.hex || 'e4e4e7').toLowerCase()}`,
+        };
+        all.push(entry);
+        if (entry.slug) {
+          bySlug.set(entry.slug, entry);
+        }
+        const cleanTitle = entry.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (cleanTitle && !byCleanTitle.has(cleanTitle)) {
+          byCleanTitle.set(cleanTitle, entry);
+        }
+      }
+
+      simpleIconsIndex = { bySlug, byCleanTitle, all };
+      return simpleIconsIndex;
+    });
+  }
+  return simpleIconsPromise;
+}
+
+export function resolveSimpleIconSync(slug, fallbackTitle = '') {
+  if (!simpleIconsIndex) return null;
+  const rawSlug = String(slug || '').trim().toLowerCase();
+  const normalizedSlug = normalizeSimpleIconSlug(rawSlug);
+  const cleanTitle = String(fallbackTitle || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  return (
+    simpleIconsIndex.bySlug.get(rawSlug) ||
+    simpleIconsIndex.bySlug.get(normalizedSlug) ||
+    simpleIconsIndex.byCleanTitle.get(normalizedSlug) ||
+    (cleanTitle ? simpleIconsIndex.byCleanTitle.get(cleanTitle) : null) ||
+    null
+  );
+}
+
+export async function resolveSimpleIcon(slug, fallbackTitle = '') {
+  await loadSimpleIconsIndex();
+  return resolveSimpleIconSync(slug, fallbackTitle);
+}
+
+export function createFallbackLinkSvgElement(color = '#e4e4e7', sizeClass = 'w-7 h-7') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.1');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `${sizeClass} select-none`);
+  svg.style.color = normalizeHexColor(color, '#e4e4e7');
+
+  const path1 = document.createElementNS(ns, 'path');
+  path1.setAttribute('d', 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71');
+  const path2 = document.createElementNS(ns, 'path');
+  path2.setAttribute('d', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71');
+  svg.appendChild(path1);
+  svg.appendChild(path2);
+  return svg;
+}
+
+export function createSimpleIconSvgElement(
+  pathData,
+  color = '#e4e4e7',
+  title = '',
+  sizeClass = 'w-7 h-7'
+) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', String(title || 'أيقونة'));
+  svg.setAttribute('class', `${sizeClass} select-none`);
+  svg.style.color = normalizeHexColor(color, '#e4e4e7');
+
+  const pathEl = document.createElementNS(ns, 'path');
+  pathEl.setAttribute('d', String(pathData || ''));
+  svg.appendChild(pathEl);
+  return svg;
 }
 
 export function createBioIconElement(
   iconType,
   iconValue,
-  iconColor = '#ffffff',
+  iconColor = '#e4e4e7',
   title = '',
   sizeClass = 'w-7 h-7'
 ) {
-  const frag = document.createDocumentFragment();
-  const url = resolveBioIconUrl(iconType, iconValue, iconColor);
-  const initialText = (String(title || '?').trim()[0] || '🔗').toUpperCase();
+  const safeColor = normalizeHexColor(iconColor, '#e4e4e7');
 
-  const fallbackSpan = document.createElement('span');
-  fallbackSpan.className = 'items-center justify-center text-base font-black text-white';
-  fallbackSpan.textContent = initialText;
+  if (iconType === 'auto_favicon' || iconType === 'custom_upload') {
+    const holder = document.createElement('span');
+    holder.className = 'inline-flex items-center justify-center';
+    const url = resolveBioIconUrl(iconType, iconValue);
+    if (!url) {
+      holder.appendChild(createFallbackLinkSvgElement(safeColor, sizeClass));
+      return holder;
+    }
 
-  if (!url) {
-    fallbackSpan.style.display = 'inline-flex';
-    frag.appendChild(fallbackSpan);
-    return frag;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = String(title || 'أيقونة');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.className = `${sizeClass} object-contain select-none rounded-md`;
+    img.addEventListener('error', () => {
+      holder.replaceChildren(createFallbackLinkSvgElement(safeColor, sizeClass));
+    });
+    holder.appendChild(img);
+    return holder;
   }
 
-  const img = document.createElement('img');
-  img.src = url;
-  img.alt = String(title || 'أيقونة');
-  img.loading = 'lazy';
-  img.decoding = 'async';
-  img.className = `${sizeClass} object-contain select-none`;
+  const holder = document.createElement('span');
+  holder.className = 'inline-flex items-center justify-center';
 
-  fallbackSpan.style.display = 'none';
-  img.addEventListener('error', () => {
-    img.style.display = 'none';
-    fallbackSpan.style.display = 'inline-flex';
+  const immediate = resolveSimpleIconSync(iconValue, title);
+  if (immediate) {
+    holder.appendChild(
+      createSimpleIconSvgElement(immediate.path, safeColor, title || immediate.title, sizeClass)
+    );
+    return holder;
+  }
+
+  holder.appendChild(createFallbackLinkSvgElement(safeColor, sizeClass));
+  void resolveSimpleIcon(iconValue, title).then((resolved) => {
+    if (resolved && holder.isConnected) {
+      holder.replaceChildren(
+        createSimpleIconSvgElement(resolved.path, safeColor, title || resolved.title, sizeClass)
+      );
+    }
   });
 
-  frag.appendChild(img);
-  frag.appendChild(fallbackSpan);
-  return frag;
+  return holder;
 }
 
 export async function loadIconCatalog() {
+  await loadSimpleIconsIndex();
   return import('./bioIconsCatalog.js');
 }

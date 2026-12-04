@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark;
   --bg-primary: #070709;
   --bg-card: #0f0f13;
   --bg-elevated: #16161c;
@@ -17,6 +18,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     font-family: 'Cairo', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
     background-color: var(--bg-primary);
@@ -24,11 +26,53 @@
   }
 
   body {
+    color-scheme: dark;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
     overflow-x: hidden;
   }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #27272a #0a0a0d;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+  border: 2px solid #0a0a0d;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+input[type='color'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: #0a0a0d;
+  border: 1px solid var(--border-color);
+  padding: 2px;
+}
+
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type='color']::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
 }
 
 .bento-card {

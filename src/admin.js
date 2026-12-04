@@ -2,10 +2,11 @@ import './style.css';
 import { supabase, isAdminUser } from './supabaseClient.js';
 import {
   createBioIconElement,
+  createSimpleIconSvgElement,
   getAutoFaviconUrl,
-  getSimpleIconUrl,
   loadIconCatalog,
   normalizeSimpleIconSlug,
+  resolveSimpleIcon,
 } from './bioIcons.js';
 import {
   BIO_THEMES,
@@ -140,11 +141,16 @@ let linksSearchQuery = '';
 let activeIconCategory = 'الكل';
 let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
-let selectedIconColor = '#ffffff';
+let selectedIconColor = '#e4e4e7';
 let selectedThemeId = DEFAULT_THEME_ID;
 let customThemeDraft = buildCustomThemeObject();
 let iconCatalogModule = null;
 let draggedLinkIndex = null;
+
+function getThemeDefaultIconColor() {
+  const resolved = resolveThemeConfig(selectedThemeId, customThemeDraft);
+  return resolved.accentSecondary || resolved.accentPrimary || '#e4e4e7';
+}
 
 async function ensureIconCatalog() {
   if (!iconCatalogModule) {
@@ -623,76 +629,81 @@ function renderIconCategories() {
     btn.addEventListener('click', () => {
       activeIconCategory = cat;
       renderIconCategories();
-      renderIconGrid();
+      void renderIconGrid();
     });
     iconCategoryPills.appendChild(btn);
   }
 }
 
-function renderIconGrid() {
+async function renderIconGrid() {
   const q = iconSearchInput.value.trim();
-  const matches = iconCatalogModule ? iconCatalogModule.searchBioIcons(q, activeIconCategory) : [];
+  const matches = iconCatalogModule
+    ? await iconCatalogModule.searchBioIconsAsync(q, activeIconCategory)
+    : [];
 
   const slugCandidate = normalizeSimpleIconSlug(q);
   iconDynamicMatchWrap.replaceChildren();
   if (slugCandidate.length >= 2) {
-    const url = getSimpleIconUrl(slugCandidate, selectedIconColor);
-    iconDynamicMatchWrap.classList.remove('hidden');
+    const resolvedDynamic = await resolveSimpleIcon(slugCandidate, q);
+    if (resolvedDynamic) {
+      iconDynamicMatchWrap.classList.remove('hidden');
 
-    const dynamicBtn = document.createElement('button');
-    dynamicBtn.type = 'button';
-    dynamicBtn.className =
-      'w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer';
+      const dynamicBtn = document.createElement('button');
+      dynamicBtn.type = 'button';
+      dynamicBtn.className =
+        'w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer';
 
-    const leftRow = document.createElement('div');
-    leftRow.className = 'flex items-center gap-2.5';
+      const leftRow = document.createElement('div');
+      leftRow.className = 'flex items-center gap-2.5';
 
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-primary)] grid place-items-center shrink-0';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-primary)] grid place-items-center shrink-0';
+      iconWrap.appendChild(
+        createSimpleIconSvgElement(
+          resolvedDynamic.path,
+          selectedIconColor,
+          resolvedDynamic.title,
+          'w-5 h-5'
+        )
+      );
 
-    const img = document.createElement('img');
-    img.src = url;
-    img.alt = slugCandidate;
-    img.className = 'w-5 h-5 object-contain';
-    img.addEventListener('error', () => {
-      img.style.opacity = '0.25';
-    });
-    iconWrap.appendChild(img);
+      const textWrap = document.createElement('div');
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'text-xs font-black text-white';
+      titleDiv.textContent = 'تطابق مباشر من مكتبة Simple Icons: ';
 
-    const textWrap = document.createElement('div');
-    const titleDiv = document.createElement('div');
-    titleDiv.className = 'text-xs font-black text-white';
-    titleDiv.textContent = 'جلب مباشر من مكتبة Simple Icons: ';
+      const slugSpan = document.createElement('span');
+      slugSpan.className = 'text-[var(--accent-secondary)]';
+      slugSpan.dir = 'ltr';
+      slugSpan.textContent = resolvedDynamic.slug;
+      titleDiv.appendChild(slugSpan);
 
-    const slugSpan = document.createElement('span');
-    slugSpan.className = 'text-[var(--accent-secondary)]';
-    slugSpan.dir = 'ltr';
-    slugSpan.textContent = slugCandidate;
-    titleDiv.appendChild(slugSpan);
+      const subDiv = document.createElement('div');
+      subDiv.className = 'text-[11px] text-slate-400';
+      subDiv.textContent = 'أيقونة SVG محلية 100% جاهزة للاختيار المباشر';
 
-    const subDiv = document.createElement('div');
-    subDiv.className = 'text-[11px] text-slate-400';
-    subDiv.textContent = 'اضغط لاختيار أي أيقونة من أصل 3,100+ أيقونة حتى لو لم تكن في القائمة';
+      textWrap.appendChild(titleDiv);
+      textWrap.appendChild(subDiv);
+      leftRow.appendChild(iconWrap);
+      leftRow.appendChild(textWrap);
 
-    textWrap.appendChild(titleDiv);
-    textWrap.appendChild(subDiv);
-    leftRow.appendChild(iconWrap);
-    leftRow.appendChild(textWrap);
+      const chooseSpan = document.createElement('span');
+      chooseSpan.className = 'text-xs font-extrabold text-[var(--accent-secondary)]';
+      chooseSpan.textContent = 'اختيار';
 
-    const chooseSpan = document.createElement('span');
-    chooseSpan.className = 'text-xs font-extrabold text-[var(--accent-secondary)]';
-    chooseSpan.textContent = 'اختيار';
+      dynamicBtn.appendChild(leftRow);
+      dynamicBtn.appendChild(chooseSpan);
+      dynamicBtn.addEventListener('click', () => {
+        selectedIconType = 'simple_icon';
+        selectedIconValue = resolvedDynamic.slug;
+        updateSelectedIconPreview();
+        void renderIconGrid();
+      });
 
-    dynamicBtn.appendChild(leftRow);
-    dynamicBtn.appendChild(chooseSpan);
-    dynamicBtn.addEventListener('click', () => {
-      selectedIconType = 'simple_icon';
-      selectedIconValue = slugCandidate || 'link';
-      updateSelectedIconPreview();
-      renderIconGrid();
-    });
-
-    iconDynamicMatchWrap.appendChild(dynamicBtn);
+      iconDynamicMatchWrap.appendChild(dynamicBtn);
+    } else {
+      iconDynamicMatchWrap.classList.add('hidden');
+    }
   } else {
     iconDynamicMatchWrap.classList.add('hidden');
   }
@@ -702,14 +713,13 @@ function renderIconGrid() {
     const emptyDiv = document.createElement('div');
     emptyDiv.className = 'col-span-full py-6 text-center text-xs font-bold text-slate-400';
     emptyDiv.textContent =
-      'لا توجد نتائج مطابقة في القائمة السريعة — يمكنك استخدام زر الجلب المباشر أعلاه.';
+      'لا توجد أيقونة مطابقة في مكتبة Simple Icons — سيتم عرض أيقونة رابط احترافية تلقائياً أو يمكنك رفع صورة مخصصة.';
     iconPickerGrid.appendChild(emptyDiv);
     return;
   }
 
   for (const item of matches) {
     const isSelected = selectedIconType === 'simple_icon' && selectedIconValue === item.slug;
-    const previewUrl = getSimpleIconUrl(item.slug, item.color || '#ffffff');
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -718,37 +728,40 @@ function renderIconGrid() {
       ? 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-elevated)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
       : 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]';
 
-    const img = document.createElement('img');
-    img.src = previewUrl;
-    img.alt = item.name;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.className = 'w-6 h-6 object-contain';
+    btn.appendChild(
+      createSimpleIconSvgElement(
+        item.path,
+        item.color || getThemeDefaultIconColor(),
+        item.name,
+        'w-6 h-6'
+      )
+    );
 
     const label = document.createElement('span');
     label.className = 'text-[10px] font-bold text-slate-200 truncate w-full text-center';
     label.textContent = item.name;
 
-    btn.appendChild(img);
     btn.appendChild(label);
     btn.addEventListener('click', () => {
       selectedIconType = 'simple_icon';
       selectedIconValue = item.slug || 'github';
-      const brandColor = item.color || '#ffffff';
+      const brandColor = item.color || getThemeDefaultIconColor();
       selectedIconColor = brandColor;
       iconColorHex.value = brandColor;
       if (/^#[0-9a-fA-F]{6}$/.test(brandColor)) {
         iconColorPicker.value = brandColor;
       }
       updateSelectedIconPreview();
-      renderIconGrid();
+      void renderIconGrid();
     });
 
     iconPickerGrid.appendChild(btn);
   }
 }
 
-iconSearchInput.addEventListener('input', renderIconGrid);
+iconSearchInput.addEventListener('input', () => {
+  void renderIconGrid();
+});
 
 iconColorPicker.addEventListener('input', () => {
   selectedIconColor = iconColorPicker.value;
@@ -836,6 +849,7 @@ linkCategory.addEventListener('change', () => {
 });
 
 function resetLinkForm() {
+  const defaultColor = getThemeDefaultIconColor();
   editLinkId.value = '';
   linkFormHeading.textContent = '➕ إضافة زر جديد';
   btnSaveLinkLabel.textContent = 'إضافة الزر الآن';
@@ -847,11 +861,13 @@ function resetLinkForm() {
   linkIsVisible.checked = true;
   selectedIconType = 'simple_icon';
   selectedIconValue = 'github';
-  selectedIconColor = '#ffffff';
-  iconColorPicker.value = '#ffffff';
-  iconColorHex.value = '#ffffff';
+  selectedIconColor = defaultColor;
+  if (/^#[0-9a-fA-F]{6}$/.test(defaultColor)) {
+    iconColorPicker.value = defaultColor;
+  }
+  iconColorHex.value = defaultColor;
   setIconMode('simple_icon');
-  renderIconGrid();
+  void renderIconGrid();
 }
 
 function populateLinkFormForEdit(link) {
@@ -868,14 +884,14 @@ function populateLinkFormForEdit(link) {
 
   selectedIconType = link.icon_type || 'simple_icon';
   selectedIconValue = link.icon_value || 'github';
-  selectedIconColor = link.icon_color || '#ffffff';
+  selectedIconColor = link.icon_color || getThemeDefaultIconColor();
   iconColorHex.value = selectedIconColor;
   if (/^#[0-9a-fA-F]{6}$/.test(selectedIconColor)) {
     iconColorPicker.value = selectedIconColor;
   }
 
   setIconMode(selectedIconType);
-  renderIconGrid();
+  void renderIconGrid();
   openLinkDrawer();
 }
 
@@ -1291,7 +1307,7 @@ async function initProfileAdmin() {
   profileAdminRoot.classList.remove('hidden');
   await ensureIconCatalog();
   renderIconCategories();
-  renderIconGrid();
+  await renderIconGrid();
   updateSelectedIconPreview();
 
   await Promise.all([loadIdentity(), loadLinksList()]);
