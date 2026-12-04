@@ -1,16 +1,17 @@
-export const THEME_CACHE_KEY = 'wessam_bio_theme_cache_v1';
+export const THEME_CACHE_KEY = 'wessam_bio_theme_cache_v2';
+export const LEGACY_THEME_CACHE_KEYS = ['wessam_bio_theme_cache_v1'];
 
 export const BIO_THEMES = [
   {
     id: 'vercel-obsidian',
     nameAr: 'السبج النقي',
     nameEn: 'Pure Obsidian',
-    bgMain: '#09090b',
-    bgCard: '#111114',
-    bgElevated: '#18181c',
+    bgMain: '#070709',
+    bgCard: '#0f0f13',
+    bgElevated: '#16161c',
     borderColor: '#27272a',
     accentPrimary: '#fafafa',
-    accentContrast: '#09090b',
+    accentContrast: '#070709',
     accentSecondary: '#a1a1aa',
   },
   {
@@ -305,7 +306,7 @@ export const BIO_THEMES = [
 
 export const DEFAULT_THEME_ID = 'vercel-obsidian';
 
-export function normalizeHex(hex, fallback = '#09090b') {
+export function normalizeHex(hex, fallback = '#070709') {
   const cleaned = String(hex || '').trim();
   if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
     return cleaned.toLowerCase();
@@ -328,7 +329,7 @@ export function hexToRgba(hex, alpha = 0.25) {
 }
 
 export function shiftHexLuminance(hex, delta = 12) {
-  const normalized = normalizeHex(hex, '#111114');
+  const normalized = normalizeHex(hex, '#0f0f13');
   const clamp = (val) => Math.max(0, Math.min(255, val));
   const r = clamp(parseInt(normalized.slice(1, 3), 16) + delta);
   const g = clamp(parseInt(normalized.slice(3, 5), 16) + delta);
@@ -342,7 +343,7 @@ export function computeAccentContrast(hex) {
   const g = parseInt(normalized.slice(3, 5), 16);
   const b = parseInt(normalized.slice(5, 7), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#09090b' : '#ffffff';
+  return luminance > 0.62 ? '#070709' : '#ffffff';
 }
 
 export function getThemeById(themeId) {
@@ -350,8 +351,8 @@ export function getThemeById(themeId) {
 }
 
 export function buildCustomThemeObject(input = {}) {
-  const bgMain = normalizeHex(input.bgMain, '#09090b');
-  const bgCard = normalizeHex(input.bgCard, '#111114');
+  const bgMain = normalizeHex(input.bgMain, '#070709');
+  const bgCard = normalizeHex(input.bgCard, '#0f0f13');
   const bgElevated = normalizeHex(input.bgElevated, shiftHexLuminance(bgCard, 10));
   const borderColor = normalizeHex(input.borderColor, shiftHexLuminance(bgCard, 24));
   const accentPrimary = normalizeHex(input.accentPrimary, '#eab308');
@@ -386,20 +387,22 @@ export function applyThemeToDocument(themeConfig, persistCache = true) {
       : getThemeById(themeConfig?.id || DEFAULT_THEME_ID);
 
   const root = document.documentElement;
-  root.style.setProperty('--bg-main', resolved.bgMain);
+  root.style.setProperty('--bg-primary', resolved.bgMain);
   root.style.setProperty('--bg-card', resolved.bgCard);
   root.style.setProperty('--bg-elevated', resolved.bgElevated);
   root.style.setProperty('--border-color', resolved.borderColor);
-  root.style.setProperty('--accent-primary', resolved.accentPrimary);
+  root.style.setProperty('--accent', resolved.accentPrimary);
   root.style.setProperty('--accent-contrast', resolved.accentContrast);
   root.style.setProperty('--accent-secondary', resolved.accentSecondary);
-  root.style.setProperty('--accent-glow', hexToRgba(resolved.accentPrimary, 0.14));
+  root.style.setProperty('--accent-tint', hexToRgba(resolved.accentPrimary, 0.1));
+  root.style.setProperty('--text-primary', '#f8fafc');
+  root.style.setProperty('--text-secondary', '#94a3b8');
 
   if (document.body) {
-    document.body.style.background = `radial-gradient(circle at top center, ${hexToRgba(
+    document.body.style.background = `radial-gradient(ellipse 80% 45% at 50% 0%, ${hexToRgba(
       resolved.accentPrimary,
-      0.09
-    )}, transparent 48%), ${resolved.bgMain}`;
+      0.07
+    )}, transparent 70%), ${resolved.bgMain}`;
   }
 
   if (persistCache) {
@@ -410,6 +413,9 @@ export function applyThemeToDocument(themeConfig, persistCache = true) {
 
 export function cacheThemeConfig(themeConfig) {
   try {
+    for (const oldKey of LEGACY_THEME_CACHE_KEYS) {
+      localStorage.removeItem(oldKey);
+    }
     localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(themeConfig));
   } catch {
     // Ignore storage quota or private mode failures
@@ -418,6 +424,9 @@ export function cacheThemeConfig(themeConfig) {
 
 export function applyCachedThemeSync() {
   try {
+    for (const oldKey of LEGACY_THEME_CACHE_KEYS) {
+      localStorage.removeItem(oldKey);
+    }
     const raw = localStorage.getItem(THEME_CACHE_KEY);
     if (!raw) {
       return applyThemeToDocument(getThemeById(DEFAULT_THEME_ID), false);

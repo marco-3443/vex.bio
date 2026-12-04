@@ -13,15 +13,16 @@
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('wessam_bio_theme_cache_v1');
+          localStorage.removeItem('wessam_bio_theme_cache_v1');
+          var raw = localStorage.getItem('wessam_bio_theme_cache_v2');
           if (!raw) return;
           var t = JSON.parse(raw);
           var r = document.documentElement;
-          if (t.bgMain) r.style.setProperty('--bg-main', t.bgMain);
+          if (t.bgMain) r.style.setProperty('--bg-primary', t.bgMain);
           if (t.bgCard) r.style.setProperty('--bg-card', t.bgCard);
           if (t.bgElevated) r.style.setProperty('--bg-elevated', t.bgElevated);
           if (t.borderColor) r.style.setProperty('--border-color', t.borderColor);
-          if (t.accentPrimary) r.style.setProperty('--accent-primary', t.accentPrimary);
+          if (t.accentPrimary) r.style.setProperty('--accent', t.accentPrimary);
           if (t.accentContrast) r.style.setProperty('--accent-contrast', t.accentContrast);
           if (t.accentSecondary) r.style.setProperty('--accent-secondary', t.accentSecondary);
         } catch (e) {}
@@ -34,29 +35,28 @@
       rel="stylesheet"
     />
   </head>
-  <body
-    class="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[var(--bg-main)] text-slate-100 antialiased"
-  >
+  <body class="min-h-screen flex items-center justify-center px-4 py-10 bg-[var(--bg-primary)] text-[var(--text-primary)] subtle-grid-bg antialiased">
     <main class="w-full max-w-md">
-      <div class="surface-card rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-        <div class="text-center space-y-2">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center text-2xl">
+      <div class="bento-glass rounded-3xl p-7 sm:p-9 shadow-2xl space-y-6">
+        <div class="text-center space-y-2.5">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center text-2xl shadow-inner">
             🔐
           </div>
-          <h1 class="text-2xl font-black text-white">تسجيل دخول الإدارة</h1>
-          <p class="text-sm font-semibold text-slate-400">
-            سجّل الدخول بحسابك المصرّح له لإدارة الهوية والروابط والأيقونات.
+          <h1 class="text-2xl font-black text-[var(--text-primary)] tracking-tight">بوابة إدارة الملف الشخصي</h1>
+          <p class="text-xs sm:text-sm font-bold text-[var(--text-secondary)]">
+            سجّل الدخول بحساب المدير المصرّح له لإدارة الهوية والروابط والمظهر.
           </p>
         </div>
 
         <div
           id="loginAlert"
-          class="hidden rounded-xl border px-4 py-3 text-sm font-bold"
+          role="alert"
+          class="hidden rounded-2xl border px-4 py-3 text-xs sm:text-sm font-extrabold"
         ></div>
 
         <form id="loginForm" class="space-y-4">
           <div class="space-y-1.5">
-            <label for="loginEmail" class="block text-sm font-extrabold text-slate-200">
+            <label for="loginEmail" class="block text-xs font-extrabold text-slate-200">
               البريد الإلكتروني
             </label>
             <input
@@ -66,12 +66,12 @@
               required
               autocomplete="email"
               placeholder="name@example.com"
-              class="input-field"
+              class="field-control"
             />
           </div>
 
           <div class="space-y-1.5">
-            <label for="loginPassword" class="block text-sm font-extrabold text-slate-200">
+            <label for="loginPassword" class="block text-xs font-extrabold text-slate-200">
               كلمة المرور
             </label>
             <input
@@ -81,17 +81,17 @@
               required
               autocomplete="current-password"
               placeholder="••••••••"
-              class="input-field"
+              class="field-control"
             />
           </div>
 
-          <button id="btnLoginSubmit" type="submit" class="btn-primary w-full py-3">
+          <button id="btnLoginSubmit" type="submit" class="action-primary w-full py-3 mt-2">
             <span>دخول إلى لوحة التحكم</span>
           </button>
         </form>
 
         <div class="pt-4 border-t border-[var(--border-color)] flex items-center justify-between text-xs font-bold">
-          <a href="./" class="text-slate-400 hover:text-[var(--accent-primary)] transition">
+          <a href="./" class="text-[var(--text-secondary)] hover:text-[var(--accent)] transition">
             ← العودة للملف الشخصي
           </a>
           <span class="text-slate-500">wessam alghamdy63</span>

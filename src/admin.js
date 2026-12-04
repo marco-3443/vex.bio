@@ -45,6 +45,11 @@ const adminToast = document.getElementById('adminToast');
 const adminUserEmail = document.getElementById('adminUserEmail');
 const btnSignOut = document.getElementById('btnSignOut');
 
+// Stats
+const statTotalLinks = document.getElementById('statTotalLinks');
+const statVisibleLinks = document.getElementById('statVisibleLinks');
+const statTotalClicks = document.getElementById('statTotalClicks');
+
 // Tabs
 const tabBtnLinks = document.getElementById('tabBtnLinks');
 const tabBtnIdentity = document.getElementById('tabBtnIdentity');
@@ -118,7 +123,6 @@ const btnFetchAutoFavicon = document.getElementById('btnFetchAutoFavicon');
 const inputCustomIconFile = document.getElementById('inputCustomIconFile');
 
 // Links List
-const linksTotalCount = document.getElementById('linksTotalCount');
 const adminLinksList = document.getElementById('adminLinksList');
 
 let linksState = [];
@@ -129,6 +133,7 @@ let selectedIconColor = '#ffffff';
 let selectedThemeId = DEFAULT_THEME_ID;
 let customThemeDraft = buildCustomThemeObject();
 let iconCatalogModule = null;
+let draggedLinkIndex = null;
 
 async function ensureIconCatalog() {
   if (!iconCatalogModule) {
@@ -213,8 +218,8 @@ function renderThemePresetsGrid() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = isActive
-      ? 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
-      : 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-main)] border-[var(--border-color)] hover:border-slate-500';
+      ? 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-elevated)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
+      : 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-primary)] border-[var(--border-color)] hover:border-slate-500';
 
     const topRow = document.createElement('div');
     topRow.className = 'flex items-center justify-between gap-2';
@@ -238,8 +243,8 @@ function renderThemePresetsGrid() {
     if (isActive) {
       const badge = document.createElement('span');
       badge.className =
-        'px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)] shrink-0';
-      badge.textContent = '✅ الثيم النشط';
+        'px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0';
+      badge.textContent = '✅ نشط';
       topRow.appendChild(badge);
     }
 
@@ -336,7 +341,7 @@ function updateIdentityPreview() {
   previewHandle.style.color = activeTheme.accentSecondary || accent;
   previewBioText.textContent = bio;
   previewAvatarRing.style.border = `3px solid ${accent}`;
-  previewAvatarRing.style.boxShadow = `0 0 24px ${hexToRgba(accent, 0.25)}`;
+  previewAvatarRing.style.boxShadow = `0 0 24px ${hexToRgba(accent, 0.2)}`;
 
   previewAvatarInner.replaceChildren();
   if (avatarUrl) {
@@ -361,7 +366,7 @@ function updateIdentityPreview() {
     previewBannerImg.classList.add('hidden');
     previewBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
       accent,
-      0.18
+      0.16
     )} 0%, ${activeTheme.bgElevated} 60%, ${activeTheme.bgMain} 100%)`;
   }
 }
@@ -536,7 +541,7 @@ function renderIconCategories() {
     btn.type = 'button';
     btn.textContent = cat;
     btn.className = active
-      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--accent)] text-[var(--accent-contrast)]'
       : 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-300 border border-[var(--border-color)] hover:border-slate-500';
     btn.addEventListener('click', () => {
       activeIconCategory = cat;
@@ -566,7 +571,7 @@ function renderIconGrid() {
     leftRow.className = 'flex items-center gap-2.5';
 
     const iconWrap = document.createElement('span');
-    iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-main)] grid place-items-center shrink-0';
+    iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-primary)] grid place-items-center shrink-0';
 
     const img = document.createElement('img');
     img.src = url;
@@ -633,7 +638,7 @@ function renderIconGrid() {
     btn.type = 'button';
     btn.title = item.name;
     btn.className = isSelected
-      ? 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-elevated)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
+      ? 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-elevated)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
       : 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]';
 
     const img = document.createElement('img');
@@ -859,13 +864,10 @@ async function swapLinkOrder(indexA, indexB) {
   const itemB = linksState[indexB];
   if (!itemA || !itemB) return;
 
-  const orderA = indexA;
-  const orderB = indexB;
-
   try {
     const [{ error: err1 }, { error: err2 }] = await Promise.all([
-      supabase.from('bio_links').update({ sort_order: orderB }).eq('id', itemA.id),
-      supabase.from('bio_links').update({ sort_order: orderA }).eq('id', itemB.id),
+      supabase.from('bio_links').update({ sort_order: indexB }).eq('id', itemA.id),
+      supabase.from('bio_links').update({ sort_order: indexA }).eq('id', itemB.id),
     ]);
     if (err1) throw err1;
     if (err2) throw err2;
@@ -875,8 +877,6 @@ async function swapLinkOrder(indexA, indexB) {
     showToast(err.message || 'تعذر تغيير الترتيب', 'error');
   }
 }
-
-let draggedLinkIndex = null;
 
 async function reorderLinksByDrag(fromIndex, toIndex) {
   if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
@@ -903,13 +903,22 @@ async function reorderLinksByDrag(fromIndex, toIndex) {
   }
 }
 
+function updateStatsSummary() {
+  const total = linksState.length;
+  const visible = linksState.filter((l) => Boolean(l.is_visible)).length;
+  const clicks = linksState.reduce((sum, l) => sum + Number(l.click_count || 0), 0);
+  statTotalLinks.textContent = String(total);
+  statVisibleLinks.textContent = String(visible);
+  statTotalClicks.textContent = String(clicks);
+}
+
 function renderLinksList() {
-  linksTotalCount.textContent = String(linksState.length);
+  updateStatsSummary();
   adminLinksList.replaceChildren();
 
   if (linksState.length === 0) {
     const emptyCard = document.createElement('div');
-    emptyCard.className = 'surface-card rounded-2xl p-8 text-center text-slate-300 font-bold';
+    emptyCard.className = 'bento-card rounded-2xl p-8 text-center text-slate-300 font-bold';
     emptyCard.textContent = 'لا توجد أزرار بعد — أضف أول زر من النموذج الجانبي.';
     adminLinksList.appendChild(emptyCard);
     return;
@@ -918,7 +927,7 @@ function renderLinksList() {
   linksState.forEach((link, idx) => {
     const article = document.createElement('article');
     article.draggable = true;
-    article.className = `surface-card rounded-2xl p-4 space-y-3 cursor-grab active:cursor-grabbing transition ${
+    article.className = `bento-card rounded-2xl p-4 space-y-3 cursor-grab active:cursor-grabbing transition ${
       link.is_visible ? '' : 'opacity-60 border-dashed'
     }`;
 
@@ -934,25 +943,25 @@ function renderLinksList() {
     article.addEventListener('dragend', () => {
       draggedLinkIndex = null;
       article.classList.remove('opacity-50');
-      adminLinksList.querySelectorAll('.drag-over-card').forEach((el) => {
-        el.classList.remove('drag-over-card');
+      adminLinksList.querySelectorAll('.drag-target-active').forEach((el) => {
+        el.classList.remove('drag-target-active');
       });
     });
 
     article.addEventListener('dragover', (e) => {
       e.preventDefault();
       if (draggedLinkIndex !== null && draggedLinkIndex !== idx) {
-        article.classList.add('drag-over-card');
+        article.classList.add('drag-target-active');
       }
     });
 
     article.addEventListener('dragleave', () => {
-      article.classList.remove('drag-over-card');
+      article.classList.remove('drag-target-active');
     });
 
     article.addEventListener('drop', (e) => {
       e.preventDefault();
-      article.classList.remove('drag-over-card');
+      article.classList.remove('drag-target-active');
       const fromIdx = draggedLinkIndex;
       draggedLinkIndex = null;
       if (fromIdx !== null && fromIdx !== idx) {
@@ -968,7 +977,7 @@ function renderLinksList() {
 
     const iconBox = document.createElement('div');
     iconBox.className =
-      'w-12 h-12 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] grid place-items-center shrink-0';
+      'w-12 h-12 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center shrink-0';
     iconBox.appendChild(
       createBioIconElement(
         link.icon_type || 'simple_icon',
@@ -992,14 +1001,14 @@ function renderLinksList() {
 
     const catBadge = document.createElement('span');
     catBadge.className =
-      'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-main)] text-slate-300 border border-[var(--border-color)]';
+      'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-primary)] text-slate-300 border border-[var(--border-color)]';
     catBadge.textContent = String(link.category || 'عام');
     titleRow.appendChild(catBadge);
 
     if (link.badge_text) {
       const badge = document.createElement('span');
       badge.className =
-        'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent-primary)] text-[var(--accent-contrast)]';
+        'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)]';
       badge.textContent = String(link.badge_text);
       titleRow.appendChild(badge);
     }
@@ -1015,7 +1024,7 @@ function renderLinksList() {
 
     if (link.description) {
       const desc = document.createElement('p');
-      desc.className = 'text-xs sm:text-sm text-slate-300 mt-0.5 break-words';
+      desc.className = 'text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 break-words';
       desc.textContent = String(link.description);
       details.appendChild(desc);
     }
@@ -1037,7 +1046,7 @@ function renderLinksList() {
 
     const clicksBadge = document.createElement('div');
     clicksBadge.className =
-      'px-2.5 py-1 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap';
+      'px-2.5 py-1 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-black text-emerald-300 shrink-0 whitespace-nowrap';
     clicksBadge.textContent = `📊 ${Number(link.click_count || 0)} نقرة`;
 
     topRow.appendChild(leftGroup);
@@ -1053,7 +1062,7 @@ function renderLinksList() {
     const upBtn = document.createElement('button');
     upBtn.type = 'button';
     upBtn.disabled = idx === 0;
-    upBtn.className = 'btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30';
+    upBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
     upBtn.title = 'تحريك للأعلى';
     upBtn.textContent = '⬆️';
     upBtn.addEventListener('click', () => {
@@ -1063,7 +1072,7 @@ function renderLinksList() {
     const downBtn = document.createElement('button');
     downBtn.type = 'button';
     downBtn.disabled = idx === linksState.length - 1;
-    downBtn.className = 'btn-ghost text-xs py-1.5 px-2.5 disabled:opacity-30';
+    downBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
     downBtn.title = 'تحريك للأسفل';
     downBtn.textContent = '⬇️';
     downBtn.addEventListener('click', () => {
@@ -1078,7 +1087,7 @@ function renderLinksList() {
 
     const visBtn = document.createElement('button');
     visBtn.type = 'button';
-    visBtn.className = 'btn-ghost text-xs py-1.5 px-3';
+    visBtn.className = 'action-secondary text-xs py-1.5 px-3';
     visBtn.textContent = link.is_visible ? '👁️ إخفاء' : '👁️ إظهار';
     visBtn.addEventListener('click', async () => {
       const { error } = await supabase
@@ -1095,7 +1104,7 @@ function renderLinksList() {
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
-    editBtn.className = 'btn-ghost text-xs py-1.5 px-3 text-[var(--accent-primary)]';
+    editBtn.className = 'action-secondary text-xs py-1.5 px-3 text-[var(--accent)]';
     editBtn.textContent = '✏️ تعديل';
     editBtn.addEventListener('click', () => {
       populateLinkFormForEdit(link);
@@ -1103,7 +1112,7 @@ function renderLinksList() {
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'btn-ghost text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400';
+    delBtn.className = 'action-secondary text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400';
     delBtn.textContent = '🗑️ حذف';
     delBtn.addEventListener('click', async () => {
       if (!confirm('هل أنت متأكد من حذف هذا الزر نهائياً؟')) return;
@@ -1159,7 +1168,7 @@ async function loadLinksList() {
   if (error) {
     adminLinksList.replaceChildren();
     const errDiv = document.createElement('div');
-    errDiv.className = 'surface-card rounded-2xl p-6 text-center text-red-300 font-bold';
+    errDiv.className = 'bento-card rounded-2xl p-6 text-center text-red-300 font-bold';
     errDiv.textContent = 'تعذر تحميل الأزرار.';
     adminLinksList.appendChild(errDiv);
     return;

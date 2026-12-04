@@ -9,22 +9,23 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <title>wessam alghamdy63 | الروابط الشخصية</title>
-    <meta name="description" content="الصفحة الشخصية وجميع الروابط والحسابات الرسمية لـ wessam alghamdy63" />
+    <title>wessam alghamdy63 | الملف الشخصي</title>
+    <meta name="description" content="الموقع الشخصي وجميع الروابط الرسمية لـ wessam alghamdy63" />
     <link rel="preconnect" href="https://zggsutzcdmaixthxgpih.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://zggsutzcdmaixthxgpih.supabase.co" />
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('wessam_bio_theme_cache_v1');
+          localStorage.removeItem('wessam_bio_theme_cache_v1');
+          var raw = localStorage.getItem('wessam_bio_theme_cache_v2');
           if (!raw) return;
           var t = JSON.parse(raw);
           var r = document.documentElement;
-          if (t.bgMain) r.style.setProperty('--bg-main', t.bgMain);
+          if (t.bgMain) r.style.setProperty('--bg-primary', t.bgMain);
           if (t.bgCard) r.style.setProperty('--bg-card', t.bgCard);
           if (t.bgElevated) r.style.setProperty('--bg-elevated', t.bgElevated);
           if (t.borderColor) r.style.setProperty('--border-color', t.borderColor);
-          if (t.accentPrimary) r.style.setProperty('--accent-primary', t.accentPrimary);
+          if (t.accentPrimary) r.style.setProperty('--accent', t.accentPrimary);
           if (t.accentContrast) r.style.setProperty('--accent-contrast', t.accentContrast);
           if (t.accentSecondary) r.style.setProperty('--accent-secondary', t.accentSecondary);
         } catch (e) {}
@@ -37,40 +38,46 @@
       rel="stylesheet"
     />
   </head>
-  <body id="profileBody" class="min-h-screen flex flex-col bg-[var(--bg-main)] text-slate-100 antialiased">
-    <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-6 pb-20 sm:pt-10">
-      <div class="relative rounded-3xl overflow-hidden surface-card shadow-2xl">
+  <body id="profileBody" class="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased">
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-6 pb-20 sm:pt-10">
+      <!-- Bento Hero Section -->
+      <section class="relative rounded-3xl overflow-hidden bento-card shadow-2xl">
         <div
-          id="profileBannerWrap"
-          class="relative h-36 sm:h-44 w-full bg-[var(--bg-elevated)] overflow-hidden"
+          id="heroBannerWrap"
+          class="relative h-44 sm:h-52 w-full bg-[var(--bg-elevated)] overflow-hidden"
         >
           <img
-            id="profileBannerImg"
+            id="heroBannerImg"
             src=""
             alt="صورة الغلاف"
             loading="lazy"
             decoding="async"
             class="hidden w-full h-full object-cover"
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-[var(--bg-main)]/85 via-transparent to-transparent"></div>
+          <div
+            class="absolute inset-0 pointer-events-none"
+            style="background: linear-gradient(to top, var(--bg-card) 2%, rgba(7, 7, 9, 0.35) 55%, transparent 100%);"
+          ></div>
+
+          <!-- Hidden Admin Button inside Banner Top-Left -->
           <a
             id="profileAdminBtn"
             href="./admin.html"
             style="position: absolute; top: 14px; left: 14px; z-index: 20; background-color: rgba(10, 10, 12, 0.72); backdrop-filter: blur(8px);"
-            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 hover:border-[var(--accent-primary)] text-xs font-extrabold text-slate-100 hover:text-[var(--accent-primary)] shadow-lg transition"
+            class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-white/15 hover:border-[var(--accent)] text-xs font-extrabold text-slate-100 hover:text-[var(--accent)] shadow-lg transition"
           >
             <span>⚙️</span>
             <span>لوحة التحكم</span>
           </a>
         </div>
 
-        <div class="px-5 sm:px-8 pb-7 -mt-14 sm:-mt-16 relative text-center">
+        <div class="px-6 sm:px-10 pb-8 -mt-16 sm:-mt-20 relative flex flex-col items-center text-center">
           <div
-            id="profileAvatarRing"
-            class="w-28 h-28 sm:w-32 sm:h-32 mx-auto rounded-full p-1 bg-[var(--bg-main)] shadow-2xl"
+            id="heroAvatarRing"
+            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-[var(--bg-primary)] shadow-2xl"
           >
             <div
-              id="profileAvatarInner"
+              id="heroAvatarInner"
               class="w-full h-full rounded-full overflow-hidden bg-[var(--bg-elevated)] grid place-items-center"
             >
               <span class="text-4xl font-black text-white">W</span>
@@ -78,61 +85,68 @@
           </div>
 
           <h1
-            id="profileDisplayName"
-            class="mt-4 text-2xl sm:text-3xl font-black text-white tracking-tight"
+            id="heroDisplayName"
+            class="mt-4 text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight"
           >
             wessam alghamdy63
           </h1>
-          <p
-            id="profileHandle"
+
+          <button
+            id="heroHandleBtn"
+            type="button"
             dir="ltr"
-            class="mt-1 text-sm sm:text-base font-extrabold text-[var(--accent-primary)]"
+            title="اضغط لنسخ المعرّف"
+            class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--bg-primary)] border border-[var(--border-color)] hover:border-[var(--accent)] text-xs sm:text-sm font-extrabold text-[var(--accent-secondary)] transition cursor-pointer"
           >
-            @wessam_alghamdy63
-          </p>
+            <span id="heroHandleText">@wessam_alghamdy63</span>
+          </button>
+
           <p
-            id="profileBioText"
-            class="mt-3 text-sm sm:text-base font-bold text-slate-300 leading-relaxed max-w-lg mx-auto"
+            id="heroBioText"
+            class="mt-4 text-sm sm:text-base font-bold text-[var(--text-secondary)] leading-relaxed max-w-xl"
           ></p>
         </div>
-      </div>
+      </section>
 
-      <div
-        id="profileCategoriesBar"
-        class="hidden mt-6 flex-wrap items-center justify-center gap-2"
-      ></div>
+      <!-- Interactive Category Filter Bar -->
+      <nav
+        id="categoryFilterBar"
+        aria-label="تصنيفات الروابط"
+        class="hidden mt-7 flex-wrap items-center justify-center gap-2"
+      ></nav>
 
-      <section id="profileLinksContainer" class="mt-6 space-y-3" aria-busy="true">
-        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
-          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
-          <div class="flex-1 space-y-2.5">
-            <div class="h-4 w-40 rounded-lg bg-[var(--bg-elevated)]"></div>
-            <div class="h-3 w-56 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
-          </div>
-        </div>
-        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
-          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
-          <div class="flex-1 space-y-2.5">
-            <div class="h-4 w-36 rounded-lg bg-[var(--bg-elevated)]"></div>
-            <div class="h-3 w-48 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
-          </div>
-        </div>
-        <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+      <!-- Bento Links Grid / List -->
+      <section id="linksFeedContainer" class="mt-6 space-y-3" aria-busy="true">
+        <div class="bento-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
           <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
           <div class="flex-1 space-y-2.5">
             <div class="h-4 w-44 rounded-lg bg-[var(--bg-elevated)]"></div>
+            <div class="h-3 w-64 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
+          </div>
+        </div>
+        <div class="bento-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
+          <div class="flex-1 space-y-2.5">
+            <div class="h-4 w-36 rounded-lg bg-[var(--bg-elevated)]"></div>
             <div class="h-3 w-52 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
+          </div>
+        </div>
+        <div class="bento-card rounded-2xl p-4 sm:p-5 flex items-center gap-4 animate-pulse">
+          <div class="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] shrink-0"></div>
+          <div class="flex-1 space-y-2.5">
+            <div class="h-4 w-48 rounded-lg bg-[var(--bg-elevated)]"></div>
+            <div class="h-3 w-56 rounded-lg bg-[var(--bg-elevated)] opacity-70"></div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Copy Toast Notification -->
+    <!-- Floating Copy Toast -->
     <div
       id="copyToast"
       role="status"
       aria-live="polite"
-      class="hidden fixed bottom-5 left-5 z-50 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] px-4 py-2.5 text-xs sm:text-sm font-black text-emerald-300 shadow-2xl backdrop-blur-md"
+      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-2xl bento-glass px-5 py-2.5 text-xs sm:text-sm font-black text-emerald-300 shadow-2xl whitespace-nowrap"
     ></div>
 
     <footer class="py-6 text-center text-xs font-bold text-slate-500">

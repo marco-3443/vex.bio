@@ -18,16 +18,16 @@ function showAlert(message, type = 'error') {
   loginAlert.classList.remove(
     'hidden',
     'bg-red-500/15',
-    'border-red-400/50',
+    'border-red-400/40',
     'text-red-200',
     'bg-emerald-500/15',
-    'border-emerald-400/50',
+    'border-emerald-400/40',
     'text-emerald-200'
   );
   if (type === 'success') {
-    loginAlert.classList.add('bg-emerald-500/15', 'border-emerald-400/50', 'text-emerald-200');
+    loginAlert.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
   } else {
-    loginAlert.classList.add('bg-red-500/15', 'border-red-400/50', 'text-red-200');
+    loginAlert.classList.add('bg-red-500/15', 'border-red-400/40', 'text-red-200');
   }
 }
 
@@ -63,7 +63,7 @@ loginForm.addEventListener('submit', async (e) => {
       throw new Error('هذا الحساب غير مصرّح له بإدارة الملف الشخصي.');
     }
 
-    showAlert('تم تسجيل الدخول بنجاح! جاري التحويل إلى لوحة التحكم...', 'success');
+    showAlert('تم تسجيل الدخول بنجاح! جاري التوجيه إلى لوحة التحكم...', 'success');
     window.location.replace(`${BASE}admin.html`);
   } catch (err) {
     showAlert(err.message || 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', 'error');
