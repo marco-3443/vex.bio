@@ -6,7 +6,6 @@ import { initSecurityShield } from './securityShield.js';
 const BASE = import.meta.env.BASE_URL;
 
 applyCachedThemeSync();
-void initSecurityShield();
 
 const loginForm = document.getElementById('loginForm');
 const loginEmail = document.getElementById('loginEmail');
@@ -33,6 +32,7 @@ function showAlert(message, type = 'error') {
 }
 
 async function checkExistingSession() {
+  await initSecurityShield();
   const { data } = await supabase.auth.getUser();
   const user = data?.user ?? null;
   if (isAdminUser(user)) {
@@ -45,6 +45,7 @@ loginForm.addEventListener('submit', async (e) => {
   btnLoginSubmit.disabled = true;
 
   try {
+    await initSecurityShield();
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
 

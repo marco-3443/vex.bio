@@ -4,6 +4,7 @@ import {
   createBioIconElement,
   getAutoFaviconUrl,
   getSimpleIconUrl,
+  loadIconCatalog,
   normalizeSimpleIconSlug,
 } from './bioIcons.js';
 import {
@@ -23,7 +24,7 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v1';
+const BIO_CACHE_KEY = 'wessam_bio_cache_v2';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
@@ -129,7 +130,7 @@ let iconCatalogModule = null;
 
 async function ensureIconCatalog() {
   if (!iconCatalogModule) {
-    iconCatalogModule = await import('./bioIconsCatalog.js');
+    iconCatalogModule = await loadIconCatalog();
   }
   return iconCatalogModule;
 }
@@ -873,6 +874,33 @@ async function swapLinkOrder(indexA, indexB) {
   }
 }
 
+let draggedLinkIndex = null;
+
+async function reorderLinksByDrag(fromIndex, toIndex) {
+  if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
+  if (fromIndex < 0 || toIndex < 0 || fromIndex >= linksState.length || toIndex >= linksState.length) {
+    return;
+  }
+
+  const reordered = [...linksState];
+  const [moved] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, moved);
+
+  try {
+    const updates = reordered.map((item, idx) =>
+      supabase.from('bio_links').update({ sort_order: idx }).eq('id', item.id)
+    );
+    const results = await Promise.all(updates);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) throw failed.error;
+    invalidateBioCache();
+    showToast('تم تحديث ترتيب الأزرار ✓');
+    await loadLinksList();
+  } catch (err) {
+    showToast(err.message || 'تعذر إعادة ترتيب الأزرار', 'error');
+  }
+}
+
 function renderLinksList() {
   linksTotalCount.textContent = String(linksState.length);
   adminLinksList.replaceChildren();
@@ -887,9 +915,48 @@ function renderLinksList() {
 
   linksState.forEach((link, idx) => {
     const article = document.createElement('article');
-    article.className = `surface-card rounded-2xl p-4 space-y-3 ${
+    article.draggable = true;
+    article.className = `surface-card rounded-2xl p-4 space-y-3 cursor-grab active:cursor-grabbing transition ${
       link.is_visible ? '' : 'opacity-60 border-dashed'
     }`;
+
+    article.addEventListener('dragstart', (e) => {
+      draggedLinkIndex = idx;
+      article.classList.add('opacity-50');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+      }
+    });
+
+    article.addEventListener('dragend', () => {
+      draggedLinkIndex = null;
+      article.classList.remove('opacity-50');
+      adminLinksList.querySelectorAll('.drag-over-card').forEach((el) => {
+        el.classList.remove('drag-over-card');
+      });
+    });
+
+    article.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (draggedLinkIndex !== null && draggedLinkIndex !== idx) {
+        article.classList.add('drag-over-card');
+      }
+    });
+
+    article.addEventListener('dragleave', () => {
+      article.classList.remove('drag-over-card');
+    });
+
+    article.addEventListener('drop', (e) => {
+      e.preventDefault();
+      article.classList.remove('drag-over-card');
+      const fromIdx = draggedLinkIndex;
+      draggedLinkIndex = null;
+      if (fromIdx !== null && fromIdx !== idx) {
+        void reorderLinksByDrag(fromIdx, idx);
+      }
+    });
 
     const topRow = document.createElement('div');
     topRow.className = 'flex items-start justify-between gap-3';

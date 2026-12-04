@@ -1,5 +1,4 @@
 import { sanitizeUrl } from './securityShield.js';
-import { escapeHtml } from './utils.js';
 
 export function normalizeHexColor(color, fallback = 'ffffff') {
   const cleaned = String(color || '')
@@ -101,37 +100,6 @@ export function createBioIconElement(
   return frag;
 }
 
-export function renderBioIcon(iconName, color = '#ffffff', title = '', sizeClass = 'w-7 h-7') {
-  const slug = normalizeSimpleIconSlug(iconName || 'link') || 'link';
-  const url = getSimpleIconUrl(slug, color);
-  const initial = escapeHtml((String(title || iconName || '?').trim()[0] || '🔗').toUpperCase());
-  return `<img
-    src="${escapeHtml(url)}"
-    alt="${escapeHtml(title || slug)}"
-    loading="lazy"
-    decoding="async"
-    class="${sizeClass} object-contain select-none"
-    onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"
-  /><span style="display:none;" class="items-center justify-center text-base font-black text-white">${initial}</span>`;
-}
-
-export function renderBioIconHtml(iconType, iconValue, iconColor, title = '', sizeClass = 'w-7 h-7') {
-  const url = resolveBioIconUrl(iconType, iconValue, iconColor);
-  const initial = escapeHtml((String(title || '?').trim()[0] || '🔗').toUpperCase());
-  if (!url) {
-    return `<span class="text-base font-black text-white">${initial}</span>`;
-  }
-  return `<img
-    src="${escapeHtml(url)}"
-    alt="${escapeHtml(title || 'أيقونة')}"
-    loading="lazy"
-    decoding="async"
-    class="${sizeClass} object-contain select-none"
-    onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"
-  /><span style="display:none;" class="items-center justify-center text-base font-black text-white">${initial}</span>`;
-}
-
-export async function searchAllIcons(query = '', category = 'الكل') {
-  const { searchBioIcons } = await import('./bioIconsCatalog.js');
-  return searchBioIcons(query, category);
+export async function loadIconCatalog() {
+  return import('./bioIconsCatalog.js');
 }

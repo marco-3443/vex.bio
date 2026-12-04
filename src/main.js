@@ -15,7 +15,7 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v1';
+const BIO_CACHE_KEY = 'wessam_bio_cache_v2';
 const FETCH_TIMEOUT_MS = 5000;
 
 applyCachedThemeSync();
@@ -30,6 +30,7 @@ const profileHandle = document.getElementById('profileHandle');
 const profileBioText = document.getElementById('profileBioText');
 const profileCategoriesBar = document.getElementById('profileCategoriesBar');
 const profileLinksContainer = document.getElementById('profileLinksContainer');
+const copyToast = document.getElementById('copyToast');
 
 const DEFAULT_PROFILE = {
   display_name: 'wessam alghamdy63',
@@ -45,6 +46,19 @@ let currentProfile = { ...DEFAULT_PROFILE };
 let activeTheme = applyCachedThemeSync();
 let allVisibleLinks = [];
 let activeCategory = 'الكل';
+let copyToastTimer = null;
+
+function showCopyToast(message) {
+  if (!copyToast) return;
+  copyToast.textContent = message;
+  copyToast.classList.remove('hidden');
+  if (copyToastTimer) {
+    clearTimeout(copyToastTimer);
+  }
+  copyToastTimer = setTimeout(() => {
+    copyToast.classList.add('hidden');
+  }, 2200);
+}
 
 function readBioCache() {
   try {
@@ -91,7 +105,7 @@ function applyProfileTheme(profile) {
   const accent = activeTheme.accentPrimary;
 
   profileAvatarRing.style.border = `3px solid ${accent}`;
-  profileAvatarRing.style.boxShadow = `0 0 32px ${hexToRgba(accent, 0.28)}`;
+  profileAvatarRing.style.boxShadow = `0 0 28px ${hexToRgba(accent, 0.22)}`;
   profileHandle.style.color = activeTheme.accentSecondary || accent;
 
   const safeBannerUrl = sanitizeUrl(profile.banner_url || '');
@@ -103,7 +117,7 @@ function applyProfileTheme(profile) {
     profileBannerImg.classList.add('hidden');
     profileBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
       accent,
-      0.18
+      0.16
     )} 0%, ${activeTheme.bgElevated} 55%, ${activeTheme.bgMain} 100%)`;
   }
 
@@ -159,7 +173,7 @@ function createLinkCardElement(link) {
 
   const wrapper = document.createElement('div');
   wrapper.className =
-    'group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)]';
+    'group relative surface-card rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)] shadow-sm';
   wrapper.dataset.linkWrapper = String(link.id || '');
 
   const anchor = document.createElement('a');
@@ -210,7 +224,7 @@ function createLinkCardElement(link) {
 
   if (link.description) {
     const desc = document.createElement('p');
-    desc.className = 'mt-1 text-sm font-semibold text-slate-300 leading-snug break-words';
+    desc.className = 'mt-1 text-sm font-bold text-slate-300 leading-snug break-words';
     desc.textContent = String(link.description);
     textCol.appendChild(desc);
   }
@@ -233,14 +247,15 @@ function createLinkCardElement(link) {
     try {
       await navigator.clipboard.writeText(safeHref);
       const orig = copyBtn.textContent;
-      copyBtn.textContent = 'تم النسخ ✓';
+      copyBtn.textContent = 'تم ✓';
       copyBtn.classList.add('text-emerald-300', 'border-emerald-400/50');
+      showCopyToast(`تم نسخ رابط "${String(link.title || 'الزر')}" ✓`);
       setTimeout(() => {
         copyBtn.textContent = orig;
         copyBtn.classList.remove('text-emerald-300', 'border-emerald-400/50');
       }, 1600);
     } catch {
-      // Clipboard permission unavailable
+      showCopyToast('تعذر نسخ الرابط تلقائياً');
     }
   });
 
@@ -258,11 +273,16 @@ function createLinkCardElement(link) {
 }
 
 function renderCategories() {
-  const categories = Array.from(
-    new Set(allVisibleLinks.map((l) => (l.category || 'عام').trim()).filter(Boolean))
-  );
+  const counts = new Map();
+  for (const l of allVisibleLinks) {
+    const cat = (l.category || 'عام').trim();
+    if (!cat) continue;
+    counts.set(cat, (counts.get(cat) || 0) + 1);
+  }
 
+  const categories = Array.from(counts.keys());
   profileCategoriesBar.replaceChildren();
+
   if (categories.length <= 1) {
     profileCategoriesBar.classList.add('hidden');
     profileCategoriesBar.classList.remove('flex');
@@ -272,17 +292,32 @@ function renderCategories() {
   profileCategoriesBar.classList.remove('hidden');
   profileCategoriesBar.classList.add('flex');
 
-  const allTabs = ['الكل', ...categories];
-  for (const cat of allTabs) {
-    const isActive = cat === activeCategory;
+  const allTabs = [
+    { name: 'الكل', count: allVisibleLinks.length },
+    ...categories.map((cat) => ({ name: cat, count: counts.get(cat) || 0 })),
+  ];
+
+  for (const tab of allTabs) {
+    const isActive = tab.name === activeCategory;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = cat;
     btn.className = isActive
-      ? 'px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-contrast)] border border-[var(--accent-primary)] shadow-lg'
-      : 'px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-200 border border-[var(--border-color)] hover:border-[var(--accent-primary)]';
+      ? 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-contrast)] border border-[var(--accent-primary)] shadow-md'
+      : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-200 border border-[var(--border-color)] hover:border-[var(--accent-primary)]';
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = tab.name;
+
+    const countBadge = document.createElement('span');
+    countBadge.className = isActive
+      ? 'px-1.5 py-0.5 rounded-md text-[11px] font-black bg-black/20'
+      : 'px-1.5 py-0.5 rounded-md text-[11px] font-black bg-[var(--bg-elevated)] text-slate-300';
+    countBadge.textContent = String(tab.count);
+
+    btn.appendChild(labelSpan);
+    btn.appendChild(countBadge);
     btn.addEventListener('click', () => {
-      activeCategory = cat;
+      activeCategory = tab.name;
       renderCategories();
       renderLinks();
     });
@@ -312,7 +347,7 @@ function renderLinks() {
     titleP.textContent = 'لا توجد روابط مضافة حالياً.';
 
     const subP = document.createElement('p');
-    subP.className = 'text-sm text-slate-400';
+    subP.className = 'text-sm font-bold text-slate-400';
     subP.textContent = 'سيتم عرض الروابط والحسابات هنا فور إضافتها.';
 
     emptyCard.appendChild(iconDiv);
