@@ -1,20 +1,15 @@
 import './style.css';
-import { supabase, isAdminUser } from './supabaseClient.js';
+import { ensureUserProfile, supabase } from './supabaseClient.js';
 import {
   createBioIconElement,
   createSimpleIconSvgElement,
   getAutoFaviconUrl,
   loadIconCatalog,
-  normalizeSimpleIconSlug,
-  resolveSimpleIcon,
 } from './bioIcons.js';
 import {
   BIO_THEMES,
   DEFAULT_THEME_ID,
-  applyCachedThemeSync,
   applyThemeToDocument,
-  buildCustomThemeObject,
-  hexToRgba,
   normalizeHex,
   resolveThemeConfig,
 } from './bioThemes.js';
@@ -25,142 +20,174 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v4';
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const MAX_ASSET_BYTES = 15 * 1024 * 1024;
 
-function invalidateBioCache() {
-  try {
-    localStorage.removeItem('wessam_bio_cache_v1');
-    localStorage.removeItem('wessam_bio_cache_v2');
-    localStorage.removeItem('wessam_bio_cache_v3');
-    localStorage.removeItem(BIO_CACHE_KEY);
-  } catch {
-    // Ignore storage access errors
-  }
-}
+const BADGE_CATALOG = [
+  { id: 'early', icon: '⚡', label: 'عضو مبكر' },
+  { id: 'verified', icon: '✓', label: 'حساب موثّق' },
+  { id: 'creator', icon: '🎨', label: 'صانع محتوى' },
+  { id: 'developer', icon: '💻', label: 'مطوّر' },
+  { id: 'supporter', icon: '💎', label: 'داعم' },
+  { id: 'translator', icon: '🌐', label: 'مُعرّب' },
+];
 
-applyCachedThemeSync();
+const QUICK_PLATFORMS = [
+  { slug: 'discord', name: 'Discord', color: '#5865F2' },
+  { slug: 'youtube', name: 'YouTube', color: '#FF0000' },
+  { slug: 'x', name: 'X', color: '#E4E4E7' },
+  { slug: 'instagram', name: 'Instagram', color: '#E4405F' },
+  { slug: 'tiktok', name: 'TikTok', color: '#E4E4E7' },
+  { slug: 'twitch', name: 'Twitch', color: '#9146FF' },
+  { slug: 'github', name: 'GitHub', color: '#E4E4E7' },
+  { slug: 'steam', name: 'Steam', color: '#E4E4E7' },
+  { slug: 'telegram', name: 'Telegram', color: '#26A5E4' },
+  { slug: 'spotify', name: 'Spotify', color: '#1DB954' },
+  { slug: 'patreon', name: 'Patreon', color: '#FF424D' },
+  { slug: 'paypal', name: 'PayPal', color: '#0070BA' },
+  { slug: 'kick', name: 'Kick', color: '#53FC18' },
+  { slug: 'reddit', name: 'Reddit', color: '#FF4500' },
+  { slug: 'roblox', name: 'Roblox', color: '#E4E4E7' },
+  { slug: 'snapchat', name: 'Snapchat', color: '#FFFC00' },
+  { slug: 'gmail', name: 'Email', color: '#EA4335' },
+  { slug: 'soundcloud', name: 'SoundCloud', color: '#FF5500' },
+  { slug: 'playstation', name: 'PlayStation', color: '#0070D1' },
+  { slug: 'xbox', name: 'Xbox', color: '#107C10' },
+];
 
 const profileAdminRoot = document.getElementById('profileAdminRoot');
 const adminSidebar = document.getElementById('adminSidebar');
 const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
-const adminToast = document.getElementById('adminToast');
-const adminUserEmail = document.getElementById('adminUserEmail');
+const sidebarFeatureSearch = document.getElementById('sidebarFeatureSearch');
+const accountGroupToggle = document.getElementById('accountGroupToggle');
+const accountSubNav = document.getElementById('accountSubNav');
+const accountGroupArrow = document.getElementById('accountGroupArrow');
+const sidebarMyPageBtn = document.getElementById('sidebarMyPageBtn');
+const sidebarShareBtn = document.getElementById('sidebarShareBtn');
+const sidebarDisplayName = document.getElementById('sidebarDisplayName');
+const sidebarUidLabel = document.getElementById('sidebarUidLabel');
 const btnSignOut = document.getElementById('btnSignOut');
+const adminToast = document.getElementById('adminToast');
 
-// Sidebar Stats
-const statTotalLinks = document.getElementById('statTotalLinks');
-const statTotalClicks = document.getElementById('statTotalClicks');
-
-// Sidebar Navigation & Screens
-const navBtnLinks = document.getElementById('navBtnLinks');
-const navBtnIdentity = document.getElementById('navBtnIdentity');
-const navBtnThemes = document.getElementById('navBtnThemes');
-const screenLinks = document.getElementById('screenLinks');
-const screenIdentity = document.getElementById('screenIdentity');
-const screenThemes = document.getElementById('screenThemes');
-
-// Screen 1: Links Toolbar & List
-const adminLinksSearch = document.getElementById('adminLinksSearch');
-const btnOpenAddLinkDrawer = document.getElementById('btnOpenAddLinkDrawer');
-const adminLinksList = document.getElementById('adminLinksList');
-
-// Screen 2: Identity Form
-const identityForm = document.getElementById('identityForm');
-const inputDisplayName = document.getElementById('inputDisplayName');
-const inputHandle = document.getElementById('inputHandle');
-const inputBioText = document.getElementById('inputBioText');
-const inputAvatarFile = document.getElementById('inputAvatarFile');
+// Customize Screen Controls
+const customizeForm = document.getElementById('customizeForm');
+const btnSaveCustomizeTop = document.getElementById('btnSaveCustomizeTop');
+const btnSaveCustomizeBottom = document.getElementById('btnSaveCustomizeBottom');
+const inputBackgroundUrl = document.getElementById('inputBackgroundUrl');
+const inputAudioUrl = document.getElementById('inputAudioUrl');
 const inputAvatarUrl = document.getElementById('inputAvatarUrl');
-const btnClearAvatar = document.getElementById('btnClearAvatar');
-const inputBannerFile = document.getElementById('inputBannerFile');
+const inputCursorUrl = document.getElementById('inputCursorUrl');
+const fileBackground = document.getElementById('fileBackground');
+const fileAudio = document.getElementById('fileAudio');
+const fileAvatar = document.getElementById('fileAvatar');
+const fileCursor = document.getElementById('fileCursor');
+
+const inputDisplayName = document.getElementById('inputDisplayName');
+const inputUsername = document.getElementById('inputUsername');
+const inputBio = document.getElementById('inputBio');
+const inputLocation = document.getElementById('inputLocation');
 const inputBannerUrl = document.getElementById('inputBannerUrl');
-const btnClearBanner = document.getElementById('btnClearBanner');
-const btnSaveIdentityOnly = document.getElementById('btnSaveIdentityOnly');
+const inputBgEffect = document.getElementById('inputBgEffect');
+const inputUsernameEffect = document.getElementById('inputUsernameEffect');
+const inputProfileOpacity = document.getElementById('inputProfileOpacity');
+const opacityValueLabel = document.getElementById('opacityValueLabel');
+const inputProfileBlur = document.getElementById('inputProfileBlur');
+const blurValueLabel = document.getElementById('blurValueLabel');
 
-// Screen 3: Themes Form & Preview
-const themesForm = document.getElementById('themesForm');
-const btnSaveThemesOnly = document.getElementById('btnSaveThemesOnly');
+const chkGlowUsername = document.getElementById('chkGlowUsername');
+const chkGlowSocials = document.getElementById('chkGlowSocials');
+const chkGlowBadges = document.getElementById('chkGlowBadges');
+const chkEnableGradient = document.getElementById('chkEnableGradient');
+
+const colAccentPicker = document.getElementById('colAccentPicker');
+const colAccentHex = document.getElementById('colAccentHex');
+const colTextPicker = document.getElementById('colTextPicker');
+const colTextHex = document.getElementById('colTextHex');
+const colBgPicker = document.getElementById('colBgPicker');
+const colBgHex = document.getElementById('colBgHex');
+const colIconPicker = document.getElementById('colIconPicker');
+const colIconHex = document.getElementById('colIconHex');
+const colEffectPicker = document.getElementById('colEffectPicker');
+const colEffectHex = document.getElementById('colEffectHex');
 const themePresetsGrid = document.getElementById('themePresetsGrid');
-const activeThemeBadge = document.getElementById('activeThemeBadge');
-const btnActivateCustomTheme = document.getElementById('btnActivateCustomTheme');
-const customBgMainPicker = document.getElementById('customBgMainPicker');
-const customBgMainHex = document.getElementById('customBgMainHex');
-const customBgCardPicker = document.getElementById('customBgCardPicker');
-const customBgCardHex = document.getElementById('customBgCardHex');
-const customAccentPrimaryPicker = document.getElementById('customAccentPrimaryPicker');
-const customAccentPrimaryHex = document.getElementById('customAccentPrimaryHex');
-const customAccentSecondaryPicker = document.getElementById('customAccentSecondaryPicker');
-const customAccentSecondaryHex = document.getElementById('customAccentSecondaryHex');
 
-const previewBannerWrap = document.getElementById('previewBannerWrap');
-const previewBannerImg = document.getElementById('previewBannerImg');
-const previewAvatarRing = document.getElementById('previewAvatarRing');
-const previewAvatarInner = document.getElementById('previewAvatarInner');
-const previewDisplayName = document.getElementById('previewDisplayName');
-const previewHandle = document.getElementById('previewHandle');
-const previewBioText = document.getElementById('previewBioText');
+const chkMonochromeIcons = document.getElementById('chkMonochromeIcons');
+const chkAnimatedTitle = document.getElementById('chkAnimatedTitle');
+const chkSwapBoxColors = document.getElementById('chkSwapBoxColors');
+const chkVolumeControl = document.getElementById('chkVolumeControl');
+const chkUseDiscordAvatar = document.getElementById('chkUseDiscordAvatar');
+const chkUseDiscordDecoration = document.getElementById('chkUseDiscordDecoration');
 
-// Slide-Over Drawer & Link Form
-const linkDrawerOverlay = document.getElementById('linkDrawerOverlay');
-const linkDrawerPanel = document.getElementById('linkDrawerPanel');
-const btnCloseLinkDrawer = document.getElementById('btnCloseLinkDrawer');
+// Links Screen Controls
+const quickPlatformsGrid = document.getElementById('quickPlatformsGrid');
+const adminLinksGrid = document.getElementById('adminLinksGrid');
+const btnOpenFullIconCatalog = document.getElementById('btnOpenFullIconCatalog');
+const btnOpenCustomLinkModal = document.getElementById('btnOpenCustomLinkModal');
+
+// Link Modal Controls
+const linkModalOverlay = document.getElementById('linkModalOverlay');
+const linkModalPanel = document.getElementById('linkModalPanel');
+const linkModalTitle = document.getElementById('linkModalTitle');
+const btnCloseLinkModal = document.getElementById('btnCloseLinkModal');
 const linkForm = document.getElementById('linkForm');
-const linkFormHeading = document.getElementById('linkFormHeading');
-const btnCancelEditLink = document.getElementById('btnCancelEditLink');
 const editLinkId = document.getElementById('editLinkId');
 const linkTitle = document.getElementById('linkTitle');
-const linkCategory = document.getElementById('linkCategory');
-const linkCategoryCustomWrap = document.getElementById('linkCategoryCustomWrap');
-const linkCategoryCustom = document.getElementById('linkCategoryCustom');
-const linkDescription = document.getElementById('linkDescription');
-const linkUrl = document.getElementById('linkUrl');
 const linkBadgeText = document.getElementById('linkBadgeText');
-const linkIsVisible = document.getElementById('linkIsVisible');
-const btnSaveLink = document.getElementById('btnSaveLink');
-const btnSaveLinkLabel = document.getElementById('btnSaveLinkLabel');
-
+const linkUrl = document.getElementById('linkUrl');
+const linkDescription = document.getElementById('linkDescription');
 const selectedIconPreviewBox = document.getElementById('selectedIconPreviewBox');
 const selectedIconLabel = document.getElementById('selectedIconLabel');
+const linkIconColorPicker = document.getElementById('linkIconColorPicker');
+const linkIconColorHex = document.getElementById('linkIconColorHex');
 const iconModeSimplePanel = document.getElementById('iconModeSimplePanel');
 const iconModeFaviconPanel = document.getElementById('iconModeFaviconPanel');
 const iconModeUploadPanel = document.getElementById('iconModeUploadPanel');
-
 const iconSearchInput = document.getElementById('iconSearchInput');
-const iconColorPicker = document.getElementById('iconColorPicker');
-const iconColorHex = document.getElementById('iconColorHex');
 const iconCategoryPills = document.getElementById('iconCategoryPills');
-const iconDynamicMatchWrap = document.getElementById('iconDynamicMatchWrap');
 const iconPickerGrid = document.getElementById('iconPickerGrid');
 const btnFetchAutoFavicon = document.getElementById('btnFetchAutoFavicon');
-const inputCustomIconFile = document.getElementById('inputCustomIconFile');
+const fileCustomIcon = document.getElementById('fileCustomIcon');
+const linkIsVisible = document.getElementById('linkIsVisible');
+const btnSaveLink = document.getElementById('btnSaveLink');
 
+// Overview / Analytics / Badges / Image Host / Templates / Settings
+const ovUid = document.getElementById('ovUid');
+const ovViews = document.getElementById('ovViews');
+const ovLinks = document.getElementById('ovLinks');
+const ovClicks = document.getElementById('ovClicks');
+const analyticsRowsList = document.getElementById('analyticsRowsList');
+const badgesToggleGrid = document.getElementById('badgesToggleGrid');
+const btnSaveBadges = document.getElementById('btnSaveBadges');
+const fileImageHostUpload = document.getElementById('fileImageHostUpload');
+const hostedImagesGrid = document.getElementById('hostedImagesGrid');
+const saveTemplateForm = document.getElementById('saveTemplateForm');
+const inputTemplateName = document.getElementById('inputTemplateName');
+const inputTemplateDesc = document.getElementById('inputTemplateDesc');
+const templatesGrid = document.getElementById('templatesGrid');
+
+const inputDiscordId = document.getElementById('inputDiscordId');
+const btnSaveDiscordId = document.getElementById('btnSaveDiscordId');
+const inputLanguage = document.getElementById('inputLanguage');
+const settingsEmailLabel = document.getElementById('settingsEmailLabel');
+const linkedIdentitiesList = document.getElementById('linkedIdentitiesList');
+const changePasswordForm = document.getElementById('changePasswordForm');
+const inputNewPassword = document.getElementById('inputNewPassword');
+
+let currentUser = null;
+let currentProfile = null;
 let linksState = [];
-let linksSearchQuery = '';
+let hostedImagesState = [];
+let templatesState = [];
+let iconCatalogModule = null;
 let activeIconCategory = 'الكل';
 let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
 let selectedIconColor = '#e4e4e7';
 let selectedThemeId = DEFAULT_THEME_ID;
-let customThemeDraft = buildCustomThemeObject();
-let iconCatalogModule = null;
-let draggedLinkIndex = null;
+let selectedBadges = ['early', 'verified', 'creator'];
+let draggedIndex = null;
 
-function getThemeDefaultIconColor() {
-  const resolved = resolveThemeConfig(selectedThemeId, customThemeDraft);
-  return resolved.accentSecondary || resolved.accentPrimary || '#e4e4e7';
-}
-
-async function ensureIconCatalog() {
-  if (!iconCatalogModule) {
-    iconCatalogModule = await loadIconCatalog();
-  }
-  return iconCatalogModule;
-}
-
-function showToast(message, type = 'success') {
-  adminToast.textContent = message;
+function showToast(msg, type = 'success') {
+  adminToast.textContent = msg;
   adminToast.classList.remove(
     'hidden',
     'bg-emerald-500/15',
@@ -177,33 +204,36 @@ function showToast(message, type = 'success') {
   }
   setTimeout(() => {
     adminToast.classList.add('hidden');
-  }, 4000);
+  }, 3800);
 }
 
-// ---------------- Sidebar Navigation ----------------
-
-function switchScreen(screenKey) {
-  const navMap = [
-    { key: 'links', btn: navBtnLinks, screen: screenLinks },
-    { key: 'identity', btn: navBtnIdentity, screen: screenIdentity },
-    { key: 'themes', btn: navBtnThemes, screen: screenThemes },
-  ];
-
-  for (const item of navMap) {
-    const active = item.key === screenKey;
-    item.btn.classList.toggle('active', active);
-    item.screen.classList.toggle('hidden', !active);
+function invalidateProfileCache(username) {
+  try {
+    localStorage.removeItem(`wessam_bio_platform_cache_v1:${String(username || '').toLowerCase()}`);
+  } catch {
+    // Ignore storage errors
   }
+}
 
+function switchScreen(screenName) {
+  document.querySelectorAll('[id^="screen-"]').forEach((el) => {
+    el.classList.toggle('hidden', el.id !== `screen-${screenName}`);
+  });
+  document.querySelectorAll('[data-screen]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-screen') === screenName);
+  });
   if (window.innerWidth < 1024) {
     adminSidebar.classList.add('hidden');
     adminSidebar.classList.remove('flex');
   }
 }
 
-navBtnLinks.addEventListener('click', () => switchScreen('links'));
-navBtnIdentity.addEventListener('click', () => switchScreen('identity'));
-navBtnThemes.addEventListener('click', () => switchScreen('themes'));
+document.querySelectorAll('[data-screen]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.getAttribute('data-screen') || 'customize';
+    switchScreen(target);
+  });
+});
 
 mobileSidebarToggle.addEventListener('click', () => {
   const isHidden = adminSidebar.classList.contains('hidden');
@@ -211,397 +241,281 @@ mobileSidebarToggle.addEventListener('click', () => {
   adminSidebar.classList.toggle('flex', isHidden);
 });
 
+accountGroupToggle.addEventListener('click', () => {
+  const hidden = accountSubNav.classList.toggle('hidden');
+  accountGroupArrow.textContent = hidden ? '◂' : '▾';
+});
+
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    sidebarFeatureSearch.focus();
+  }
+});
+
+sidebarFeatureSearch.addEventListener('input', () => {
+  const q = sidebarFeatureSearch.value.trim().toLowerCase();
+  document.querySelectorAll('[data-screen]').forEach((btn) => {
+    const txt = btn.textContent.toLowerCase();
+    btn.classList.toggle('hidden', Boolean(q) && !txt.includes(q));
+  });
+});
+
+sidebarShareBtn.addEventListener('click', async () => {
+  const uname = currentProfile?.username || 'wessam_alghamdy63';
+  const url = `${window.location.origin}${BASE}?u=${encodeURIComponent(uname)}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('تم نسخ رابط صفحتك العامة ✓');
+  } catch {
+    showToast('تعذر النسخ');
+  }
+});
+
 btnSignOut.addEventListener('click', async () => {
   await supabase.auth.signOut();
   window.location.replace(`${BASE}login.html`);
 });
 
-// ---------------- Drawer Open / Close ----------------
-
-function openLinkDrawer() {
-  linkDrawerOverlay.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeLinkDrawer() {
-  linkDrawerOverlay.classList.add('hidden');
-  document.body.style.overflow = '';
-}
-
-btnOpenAddLinkDrawer.addEventListener('click', () => {
-  resetLinkForm();
-  openLinkDrawer();
-});
-
-btnCloseLinkDrawer.addEventListener('click', closeLinkDrawer);
-btnCancelEditLink.addEventListener('click', () => {
-  resetLinkForm();
-  closeLinkDrawer();
-});
-
-linkDrawerOverlay.addEventListener('click', (e) => {
-  if (e.target === linkDrawerOverlay) {
-    closeLinkDrawer();
-  }
-});
-
-linkDrawerPanel.addEventListener('click', (e) => {
-  e.stopPropagation();
-});
-
-// ---------------- Theme Picker & Customizer ----------------
-
-function syncCustomColorInputs(themeObj) {
-  const custom = buildCustomThemeObject(themeObj);
-  customThemeDraft = custom;
-
-  customBgMainPicker.value = custom.bgMain;
-  customBgMainHex.value = custom.bgMain;
-  customBgCardPicker.value = custom.bgCard;
-  customBgCardHex.value = custom.bgCard;
-  customAccentPrimaryPicker.value = custom.accentPrimary;
-  customAccentPrimaryHex.value = custom.accentPrimary;
-  customAccentSecondaryPicker.value = custom.accentSecondary;
-  customAccentSecondaryHex.value = custom.accentSecondary;
-}
-
-function applyCurrentThemeSelection() {
-  const resolved = resolveThemeConfig(selectedThemeId, customThemeDraft);
-  applyThemeToDocument(resolved, true);
-  activeThemeBadge.textContent =
-    selectedThemeId === 'custom' ? '🎛️ ثيم مخصص (Custom)' : `✅ ${resolved.nameAr}`;
-  renderThemePresetsGrid();
-  updateIdentityPreview();
-}
-
-function renderThemePresetsGrid() {
-  themePresetsGrid.replaceChildren();
-
-  for (const theme of BIO_THEMES) {
-    const isActive = selectedThemeId === theme.id;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = isActive
-      ? 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-elevated)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
-      : 'text-right rounded-2xl p-3 border transition cursor-pointer flex flex-col gap-2.5 bg-[var(--bg-primary)] border-[var(--border-color)] hover:border-slate-500';
-
-    const topRow = document.createElement('div');
-    topRow.className = 'flex items-center justify-between gap-2';
-
-    const titlesDiv = document.createElement('div');
-    titlesDiv.className = 'min-w-0';
-
-    const arDiv = document.createElement('div');
-    arDiv.className = 'text-xs font-black text-white truncate';
-    arDiv.textContent = theme.nameAr;
-
-    const enDiv = document.createElement('div');
-    enDiv.dir = 'ltr';
-    enDiv.className = 'text-[10px] font-bold text-slate-400 truncate text-right';
-    enDiv.textContent = theme.nameEn;
-
-    titlesDiv.appendChild(arDiv);
-    titlesDiv.appendChild(enDiv);
-    topRow.appendChild(titlesDiv);
-
-    if (isActive) {
-      const badge = document.createElement('span');
-      badge.className =
-        'px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--accent)] text-[var(--accent-contrast)] shrink-0';
-      badge.textContent = '✅ نشط';
-      topRow.appendChild(badge);
-    }
-
-    const swatchesRow = document.createElement('div');
-    swatchesRow.className = 'flex items-center gap-1.5';
-    const swatchColors = [
-      { color: theme.bgMain, title: 'الخلفية' },
-      { color: theme.bgCard, title: 'البطاقة' },
-      { color: theme.accentPrimary, title: 'التمييز الأساسي' },
-      { color: theme.accentSecondary, title: 'التمييز الثانوي' },
-    ];
-    for (const s of swatchColors) {
-      const dot = document.createElement('span');
-      dot.className = 'w-5 h-5 rounded-full border border-white/15';
-      dot.style.backgroundColor = s.color;
-      dot.title = s.title;
-      swatchesRow.appendChild(dot);
-    }
-
-    btn.appendChild(topRow);
-    btn.appendChild(swatchesRow);
-    btn.addEventListener('click', () => {
-      selectedThemeId = theme.id;
-      const preset = resolveThemeConfig(theme.id);
-      syncCustomColorInputs(preset);
-      applyCurrentThemeSelection();
-    });
-
-    themePresetsGrid.appendChild(btn);
-  }
-}
-
-function bindColorPair(pickerEl, hexEl, fieldKey) {
-  pickerEl.addEventListener('input', () => {
-    const hex = normalizeHex(pickerEl.value);
-    hexEl.value = hex;
-    customThemeDraft = buildCustomThemeObject({
-      ...customThemeDraft,
-      [fieldKey]: hex,
-      bgElevated: undefined,
-      borderColor: undefined,
-    });
-    selectedThemeId = 'custom';
-    applyCurrentThemeSelection();
-  });
-
-  hexEl.addEventListener('input', () => {
-    const raw = hexEl.value.trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
-      const hex = normalizeHex(raw);
-      pickerEl.value = hex;
-      customThemeDraft = buildCustomThemeObject({
-        ...customThemeDraft,
-        [fieldKey]: hex,
-        bgElevated: undefined,
-        borderColor: undefined,
-      });
-      selectedThemeId = 'custom';
-      applyCurrentThemeSelection();
-    }
-  });
-}
-
-bindColorPair(customBgMainPicker, customBgMainHex, 'bgMain');
-bindColorPair(customBgCardPicker, customBgCardHex, 'bgCard');
-bindColorPair(customAccentPrimaryPicker, customAccentPrimaryHex, 'accentPrimary');
-bindColorPair(customAccentSecondaryPicker, customAccentSecondaryHex, 'accentSecondary');
-
-btnActivateCustomTheme.addEventListener('click', () => {
-  selectedThemeId = 'custom';
-  customThemeDraft = buildCustomThemeObject({
-    bgMain: customBgMainHex.value,
-    bgCard: customBgCardHex.value,
-    accentPrimary: customAccentPrimaryHex.value,
-    accentSecondary: customAccentSecondaryHex.value,
-  });
-  applyCurrentThemeSelection();
-  showToast('تم تفعيل وضع الألوان المخصصة — اضغط حفظ وتطبيق المظهر لاعتماده');
-});
-
-// ---------------- Identity & Storage Upload ----------------
-
-function updateIdentityPreview() {
-  const name = inputDisplayName.value.trim() || 'wessam alghamdy63';
-  const handle = inputHandle.value.trim() || '@wessam_alghamdy63';
-  const bio = inputBioText.value.trim();
-  const activeTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
-  const accent = activeTheme.accentPrimary;
-  const avatarUrl = sanitizeUrl(inputAvatarUrl.value.trim());
-  const bannerUrl = sanitizeUrl(inputBannerUrl.value.trim());
-
-  previewDisplayName.textContent = name;
-  previewHandle.textContent = handle;
-  previewHandle.style.color = activeTheme.accentSecondary || accent;
-  previewBioText.textContent = bio;
-  previewAvatarRing.style.background = `linear-gradient(135deg, ${hexToRgba(
-    accent,
-    0.5
-  )}, ${hexToRgba(activeTheme.accentSecondary || accent, 0.22)})`;
-
-  previewAvatarInner.replaceChildren();
-  if (avatarUrl) {
-    const img = document.createElement('img');
-    img.src = avatarUrl;
-    img.alt = name;
-    img.className = 'w-full h-full object-cover';
-    previewAvatarInner.appendChild(img);
-  } else {
-    const initial = (name[0] || 'W').toUpperCase();
-    const span = document.createElement('span');
-    span.className = 'text-2xl font-black text-white';
-    span.textContent = initial;
-    previewAvatarInner.appendChild(span);
-  }
-
-  if (bannerUrl) {
-    previewBannerImg.src = bannerUrl;
-    previewBannerImg.classList.remove('hidden');
-  } else {
-    previewBannerImg.removeAttribute('src');
-    previewBannerImg.classList.add('hidden');
-    previewBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
-      accent,
-      0.16
-    )} 0%, ${activeTheme.bgElevated} 60%, ${activeTheme.bgMain} 100%)`;
-  }
-}
+// ---------------- Upload Helper ----------------
 
 async function uploadToBioAssets(file, folder) {
-  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type)) {
-    throw new Error('الصيغة غير مدعومة. المسموح فقط: PNG, JPG, WEBP');
+  if (!file || file.size <= 0 || file.size > MAX_ASSET_BYTES) {
+    throw new Error('حجم الملف يتجاوز 15 ميجابايت أو غير صالح.');
   }
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('حجم الصورة يتجاوز الحد الأقصى المسموح (5 ميجابايت).');
-  }
-
-  const extMap = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/webp': 'webp',
-  };
-  const ext = extMap[file.type] || 'png';
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${currentUser.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const { error } = await supabase.storage.from('bio-assets').upload(path, file, {
     cacheControl: '3600',
     upsert: true,
-    contentType: file.type,
+    contentType: file.type || 'application/octet-stream',
   });
   if (error) throw error;
 
   const { data } = supabase.storage.from('bio-assets').getPublicUrl(path);
-  return data.publicUrl;
+  return { publicUrl: data.publicUrl, storagePath: path };
 }
 
-inputAvatarFile.addEventListener('change', async () => {
-  const file = inputAvatarFile.files?.[0];
-  if (!file) return;
-  try {
-    showToast('جاري رفع صورة البروفايل...');
-    const publicUrl = await uploadToBioAssets(file, 'avatars');
-    inputAvatarUrl.value = publicUrl;
-    updateIdentityPreview();
-    showToast('تم رفع صورة البروفايل بنجاح ✓');
-  } catch (err) {
-    showToast(err.message || 'فشل رفع صورة البروفايل', 'error');
+function bindAssetUpload(fileInput, urlInput, folder, label) {
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      showToast(`جاري رفع ${label}...`);
+      const { publicUrl } = await uploadToBioAssets(file, folder);
+      urlInput.value = publicUrl;
+      showToast(`تم رفع ${label} بنجاح ✓`);
+    } catch (err) {
+      showToast(err.message || `فشل رفع ${label}`, 'error');
+    }
+  });
+}
+
+bindAssetUpload(fileBackground, inputBackgroundUrl, 'backgrounds', 'الخلفية');
+bindAssetUpload(fileAudio, inputAudioUrl, 'audio', 'الملف الصوتي');
+bindAssetUpload(fileAvatar, inputAvatarUrl, 'avatars', 'الأفاتار');
+bindAssetUpload(fileCursor, inputCursorUrl, 'cursors', 'المؤشر المخصص');
+
+document.querySelectorAll('[data-clear-asset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const kind = btn.getAttribute('data-clear-asset');
+    if (kind === 'background') inputBackgroundUrl.value = '';
+    if (kind === 'audio') inputAudioUrl.value = '';
+    if (kind === 'avatar') inputAvatarUrl.value = '';
+    if (kind === 'cursor') inputCursorUrl.value = '';
+  });
+});
+
+// ---------------- Color Pickers & Themes ----------------
+
+function syncColorPair(picker, hexInput) {
+  picker.addEventListener('input', () => {
+    hexInput.value = normalizeHex(picker.value);
+  });
+  hexInput.addEventListener('input', () => {
+    if (/^#[0-9a-fA-F]{6}$/.test(hexInput.value.trim())) {
+      picker.value = normalizeHex(hexInput.value);
+    }
+  });
+}
+
+syncColorPair(colAccentPicker, colAccentHex);
+syncColorPair(colTextPicker, colTextHex);
+syncColorPair(colBgPicker, colBgHex);
+syncColorPair(colIconPicker, colIconHex);
+syncColorPair(colEffectPicker, colEffectHex);
+syncColorPair(linkIconColorPicker, linkIconColorHex);
+
+inputProfileOpacity.addEventListener('input', () => {
+  opacityValueLabel.textContent = `${inputProfileOpacity.value}%`;
+});
+inputProfileBlur.addEventListener('input', () => {
+  blurValueLabel.textContent = `${inputProfileBlur.value}px`;
+});
+
+function renderThemePresets() {
+  themePresetsGrid.replaceChildren();
+  for (const theme of BIO_THEMES) {
+    const active = theme.id === selectedThemeId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = active
+      ? 'rounded-xl p-2.5 border border-[var(--accent)] bg-[#18181c] text-right space-y-1.5 cursor-pointer'
+      : 'rounded-xl p-2.5 border border-white/10 bg-[#09090b] hover:border-white/25 text-right space-y-1.5 cursor-pointer';
+
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'text-[11px] font-black truncate';
+    titleDiv.textContent = theme.nameAr;
+
+    const dots = document.createElement('div');
+    dots.className = 'flex items-center gap-1';
+    for (const c of [theme.bgMain, theme.bgCard, theme.accentPrimary, theme.accentSecondary]) {
+      const d = document.createElement('span');
+      d.className = 'w-3.5 h-3.5 rounded-full border border-white/15';
+      d.style.backgroundColor = c;
+      dots.appendChild(d);
+    }
+
+    btn.appendChild(titleDiv);
+    btn.appendChild(dots);
+    btn.addEventListener('click', () => {
+      selectedThemeId = theme.id;
+      colAccentPicker.value = colAccentHex.value = theme.accentPrimary;
+      colBgPicker.value = colBgHex.value = theme.bgMain;
+      colIconPicker.value = colIconHex.value = theme.accentSecondary;
+      colEffectPicker.value = colEffectHex.value = theme.accentPrimary;
+      applyThemeToDocument(theme, true);
+      renderThemePresets();
+    });
+    themePresetsGrid.appendChild(btn);
   }
-});
+}
 
-inputBannerFile.addEventListener('change', async () => {
-  const file = inputBannerFile.files?.[0];
-  if (!file) return;
-  try {
-    showToast('جاري رفع صورة الغلاف...');
-    const publicUrl = await uploadToBioAssets(file, 'banners');
-    inputBannerUrl.value = publicUrl;
-    updateIdentityPreview();
-    showToast('تم رفع صورة الغلاف بنجاح ✓');
-  } catch (err) {
-    showToast(err.message || 'فشل رفع صورة الغلاف', 'error');
-  }
-});
+async function saveCustomizeProfile() {
+  const prevUsername = currentProfile?.username || '';
+  const cleanUsername = inputUsername.value
+    .trim()
+    .toLowerCase()
+    .replace(/^@/, '')
+    .replace(/[^a-z0-9_]/g, '_');
 
-btnClearAvatar.addEventListener('click', () => {
-  inputAvatarUrl.value = '';
-  inputAvatarFile.value = '';
-  updateIdentityPreview();
-});
-
-btnClearBanner.addEventListener('click', () => {
-  inputBannerUrl.value = '';
-  inputBannerFile.value = '';
-  updateIdentityPreview();
-});
-
-[inputDisplayName, inputHandle, inputBioText, inputAvatarUrl, inputBannerUrl].forEach((el) => {
-  el.addEventListener('input', updateIdentityPreview);
-});
-
-async function saveProfileToSupabase() {
-  const rawAvatar = inputAvatarUrl.value.trim();
-  const rawBanner = inputBannerUrl.value.trim();
-  const safeAvatar = rawAvatar ? sanitizeUrl(rawAvatar) : null;
-  const safeBanner = rawBanner ? sanitizeUrl(rawBanner) : null;
-
-  if (rawAvatar && !safeAvatar) {
-    throw new Error('رابط صورة الأفاتار غير آمن أو غير صالح');
-  }
-  if (rawBanner && !safeBanner) {
-    throw new Error('رابط صورة الغلاف غير آمن أو غير صالح');
+  if (cleanUsername.length < 3) {
+    throw new Error('اسم المستخدم يجب أن يكون 3 أحرف إنجليزية/أرقام على الأقل');
   }
 
-  const resolvedTheme = resolveThemeConfig(selectedThemeId, customThemeDraft);
-  const customPayload =
-    selectedThemeId === 'custom'
-      ? {
-          bgMain: resolvedTheme.bgMain,
-          bgCard: resolvedTheme.bgCard,
-          bgElevated: resolvedTheme.bgElevated,
-          borderColor: resolvedTheme.borderColor,
-          accentPrimary: resolvedTheme.accentPrimary,
-          accentSecondary: resolvedTheme.accentSecondary,
-        }
-      : null;
+  const validateOptUrl = (raw, label) => {
+    const t = raw.trim();
+    if (!t) return null;
+    const safe = sanitizeUrl(t);
+    if (!safe) throw new Error(`رابط ${label} غير آمن أو غير صالح`);
+    return safe;
+  };
 
   const payload = {
-    id: 1,
-    display_name: inputDisplayName.value.trim() || 'wessam alghamdy63',
-    handle: inputHandle.value.trim() || '@wessam_alghamdy63',
-    bio_text: inputBioText.value.trim(),
-    avatar_url: safeAvatar,
-    banner_url: safeBanner,
-    accent_color: resolvedTheme.accentPrimary,
+    id: currentUser.id,
+    username: cleanUsername,
+    display_name: inputDisplayName.value.trim() || cleanUsername,
+    bio: inputBio.value.trim(),
+    location: inputLocation.value.trim(),
+    avatar_url: validateOptUrl(inputAvatarUrl.value, 'الأفاتار'),
+    banner_url: validateOptUrl(inputBannerUrl.value, 'الغلاف'),
+    background_url: validateOptUrl(inputBackgroundUrl.value, 'الخلفية'),
+    audio_url: validateOptUrl(inputAudioUrl.value, 'الصوت'),
+    cursor_url: validateOptUrl(inputCursorUrl.value, 'المؤشر'),
+    bg_effect: inputBgEffect.value,
+    username_effect: inputUsernameEffect.value,
+    profile_opacity: Number(inputProfileOpacity.value),
+    profile_blur: Number(inputProfileBlur.value),
+    glow_username: chkGlowUsername.checked,
+    glow_socials: chkGlowSocials.checked,
+    glow_badges: chkGlowBadges.checked,
+    enable_gradient: chkEnableGradient.checked,
+    accent_color: normalizeHex(colAccentHex.value, '#dc2626'),
+    text_color: normalizeHex(colTextHex.value, '#fafafa'),
+    bg_color: normalizeHex(colBgHex.value, '#09090b'),
+    icon_color: normalizeHex(colIconHex.value, '#e4e4e7'),
+    bg_effect_color: normalizeHex(colEffectHex.value, '#dc2626'),
+    monochrome_icons: chkMonochromeIcons.checked,
+    animated_title: chkAnimatedTitle.checked,
+    swap_box_colors: chkSwapBoxColors.checked,
+    volume_control: chkVolumeControl.checked,
+    use_discord_avatar: chkUseDiscordAvatar.checked,
+    use_discord_decoration: chkUseDiscordDecoration.checked,
     theme_id: selectedThemeId,
-    custom_theme: customPayload,
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from('bio_profile').upsert(payload, { onConflict: 'id' });
+  const { data, error } = await supabase
+    .from('profiles')
+    .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .single();
   if (error) throw error;
-  applyThemeToDocument(resolvedTheme, true);
-  invalidateBioCache();
+
+  currentProfile = data;
+  invalidateProfileCache(prevUsername);
+  invalidateProfileCache(data.username);
+  syncSidebarIdentity();
 }
 
-identityForm.addEventListener('submit', async (e) => {
+customizeForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  btnSaveIdentityOnly.disabled = true;
+  btnSaveCustomizeTop.disabled = true;
+  btnSaveCustomizeBottom.disabled = true;
   try {
-    await saveProfileToSupabase();
-    showToast('تم حفظ بيانات الهوية والصور بنجاح ✓');
+    await saveCustomizeProfile();
+    showToast('تم حفظ وتطبيق كافة التخصيصات بنجاح ✓');
   } catch (err) {
-    showToast(err.message || 'تعذر حفظ بيانات الهوية', 'error');
+    showToast(err.message || 'تعذر حفظ التخصيصات', 'error');
   } finally {
-    btnSaveIdentityOnly.disabled = false;
+    btnSaveCustomizeTop.disabled = false;
+    btnSaveCustomizeBottom.disabled = false;
   }
 });
 
-themesForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  btnSaveThemesOnly.disabled = true;
-  try {
-    await saveProfileToSupabase();
-    showToast('تم حفظ وتطبيق المظهر بنجاح ✓');
-  } catch (err) {
-    showToast(err.message || 'تعذر حفظ المظهر', 'error');
-  } finally {
-    btnSaveThemesOnly.disabled = false;
-  }
+btnSaveCustomizeTop.addEventListener('click', () => {
+  customizeForm.requestSubmit();
 });
 
-// ---------------- Icon Picker ----------------
+// ---------------- Quick Platforms & Full Local SVG Icon Picker ----------------
+
+async function renderQuickPlatforms() {
+  await loadIconCatalog();
+  quickPlatformsGrid.replaceChildren();
+  for (const p of QUICK_PLATFORMS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = `إضافة ${p.name}`;
+    btn.className =
+      'flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-[#09090b] border border-white/10 hover:border-white/30 transition cursor-pointer';
+    btn.appendChild(createBioIconElement('simple_icon', p.slug, p.color, p.name, 'w-6 h-6'));
+    const span = document.createElement('span');
+    span.className = 'text-[10px] font-extrabold text-zinc-300 truncate w-full text-center';
+    span.textContent = p.name;
+    btn.appendChild(span);
+
+    btn.addEventListener('click', () => {
+      openLinkModalForNew(p.slug, p.name, p.color);
+    });
+    quickPlatformsGrid.appendChild(btn);
+  }
+}
 
 function updateSelectedIconPreview() {
   selectedIconPreviewBox.replaceChildren();
   selectedIconPreviewBox.appendChild(
-    createBioIconElement(selectedIconType, selectedIconValue, selectedIconColor, 'معاينة', 'w-6 h-6')
+    createBioIconElement(selectedIconType, selectedIconValue, selectedIconColor, 'أيقونة', 'w-6 h-6')
   );
-  if (selectedIconType === 'simple_icon') {
-    selectedIconLabel.textContent = `Simple Icons: ${selectedIconValue}`;
-  } else if (selectedIconType === 'auto_favicon') {
-    selectedIconLabel.textContent = 'أيقونة الموقع التلقائية';
-  } else {
-    selectedIconLabel.textContent = 'صورة مخصصة';
-  }
+  selectedIconLabel.textContent =
+    selectedIconType === 'simple_icon' ? selectedIconValue : selectedIconType;
 }
 
 function setIconMode(mode) {
   selectedIconType = mode;
-  document.querySelectorAll('[data-icon-mode]').forEach((btn) => {
-    const active = btn.getAttribute('data-icon-mode') === mode;
-    btn.classList.toggle('active', active);
+  document.querySelectorAll('[data-icon-mode]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-icon-mode') === mode);
   });
-
   iconModeSimplePanel.classList.toggle('hidden', mode !== 'simple_icon');
   iconModeFaviconPanel.classList.toggle('hidden', mode !== 'auto_favicon');
   iconModeUploadPanel.classList.toggle('hidden', mode !== 'custom_upload');
@@ -609,23 +523,20 @@ function setIconMode(mode) {
 }
 
 document.querySelectorAll('[data-icon-mode]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    setIconMode(btn.getAttribute('data-icon-mode') || 'simple_icon');
-  });
+  btn.addEventListener('click', () => setIconMode(btn.getAttribute('data-icon-mode') || 'simple_icon'));
 });
 
 function renderIconCategories() {
-  const categories = iconCatalogModule?.ICON_CATEGORIES || ['الكل'];
+  const cats = iconCatalogModule?.ICON_CATEGORIES || ['الكل'];
   iconCategoryPills.replaceChildren();
-
-  for (const cat of categories) {
+  for (const cat of cats) {
     const active = cat === activeIconCategory;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = cat;
     btn.className = active
-      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--accent)] text-[var(--accent-contrast)]'
-      : 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer bg-[var(--bg-card)] text-slate-300 border border-[var(--border-color)] hover:border-slate-500';
+      ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[var(--accent)] text-[var(--accent-contrast)] cursor-pointer'
+      : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#121215] text-zinc-300 border border-white/10 cursor-pointer';
     btn.addEventListener('click', () => {
       activeIconCategory = cat;
       renderIconCategories();
@@ -636,264 +547,127 @@ function renderIconCategories() {
 }
 
 async function renderIconGrid() {
-  const q = iconSearchInput.value.trim();
-  const matches = iconCatalogModule
-    ? await iconCatalogModule.searchBioIconsAsync(q, activeIconCategory)
-    : [];
-
-  const slugCandidate = normalizeSimpleIconSlug(q);
-  iconDynamicMatchWrap.replaceChildren();
-  if (slugCandidate.length >= 2) {
-    const resolvedDynamic = await resolveSimpleIcon(slugCandidate, q);
-    if (resolvedDynamic) {
-      iconDynamicMatchWrap.classList.remove('hidden');
-
-      const dynamicBtn = document.createElement('button');
-      dynamicBtn.type = 'button';
-      dynamicBtn.className =
-        'w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-secondary)]/50 hover:border-[var(--accent-secondary)] text-right transition cursor-pointer';
-
-      const leftRow = document.createElement('div');
-      leftRow.className = 'flex items-center gap-2.5';
-
-      const iconWrap = document.createElement('span');
-      iconWrap.className = 'w-8 h-8 rounded-lg bg-[var(--bg-primary)] grid place-items-center shrink-0';
-      iconWrap.appendChild(
-        createSimpleIconSvgElement(
-          resolvedDynamic.path,
-          selectedIconColor,
-          resolvedDynamic.title,
-          'w-5 h-5'
-        )
-      );
-
-      const textWrap = document.createElement('div');
-      const titleDiv = document.createElement('div');
-      titleDiv.className = 'text-xs font-black text-white';
-      titleDiv.textContent = 'تطابق مباشر من مكتبة Simple Icons: ';
-
-      const slugSpan = document.createElement('span');
-      slugSpan.className = 'text-[var(--accent-secondary)]';
-      slugSpan.dir = 'ltr';
-      slugSpan.textContent = resolvedDynamic.slug;
-      titleDiv.appendChild(slugSpan);
-
-      const subDiv = document.createElement('div');
-      subDiv.className = 'text-[11px] text-slate-400';
-      subDiv.textContent = 'أيقونة SVG محلية 100% جاهزة للاختيار المباشر';
-
-      textWrap.appendChild(titleDiv);
-      textWrap.appendChild(subDiv);
-      leftRow.appendChild(iconWrap);
-      leftRow.appendChild(textWrap);
-
-      const chooseSpan = document.createElement('span');
-      chooseSpan.className = 'text-xs font-extrabold text-[var(--accent-secondary)]';
-      chooseSpan.textContent = 'اختيار';
-
-      dynamicBtn.appendChild(leftRow);
-      dynamicBtn.appendChild(chooseSpan);
-      dynamicBtn.addEventListener('click', () => {
-        selectedIconType = 'simple_icon';
-        selectedIconValue = resolvedDynamic.slug;
-        updateSelectedIconPreview();
-        void renderIconGrid();
-      });
-
-      iconDynamicMatchWrap.appendChild(dynamicBtn);
-    } else {
-      iconDynamicMatchWrap.classList.add('hidden');
-    }
-  } else {
-    iconDynamicMatchWrap.classList.add('hidden');
+  if (!iconCatalogModule) {
+    iconCatalogModule = await loadIconCatalog();
   }
-
+  const q = iconSearchInput.value.trim();
+  const matches = await iconCatalogModule.searchBioIconsAsync(q, activeIconCategory);
   iconPickerGrid.replaceChildren();
+
   if (matches.length === 0) {
-    const emptyDiv = document.createElement('div');
-    emptyDiv.className = 'col-span-full py-6 text-center text-xs font-bold text-slate-400';
-    emptyDiv.textContent =
-      'لا توجد أيقونة مطابقة في مكتبة Simple Icons — سيتم عرض أيقونة رابط احترافية تلقائياً أو يمكنك رفع صورة مخصصة.';
-    iconPickerGrid.appendChild(emptyDiv);
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full py-5 text-center text-xs font-bold text-zinc-400';
+    empty.textContent = 'لا توجد أيقونة مطابقة — سيتم استخدام أيقونة رابط نظيفة تلقائياً.';
+    iconPickerGrid.appendChild(empty);
     return;
   }
 
   for (const item of matches) {
-    const isSelected = selectedIconType === 'simple_icon' && selectedIconValue === item.slug;
-
+    const selected = selectedIconType === 'simple_icon' && selectedIconValue === item.slug;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.title = item.name;
-    btn.className = isSelected
-      ? 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-elevated)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
-      : 'flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border transition cursor-pointer bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--accent-secondary)]';
-
-    btn.appendChild(
-      createSimpleIconSvgElement(
-        item.path,
-        item.color || getThemeDefaultIconColor(),
-        item.name,
-        'w-6 h-6'
-      )
-    );
-
-    const label = document.createElement('span');
-    label.className = 'text-[10px] font-bold text-slate-200 truncate w-full text-center';
-    label.textContent = item.name;
-
-    btn.appendChild(label);
+    btn.className = selected
+      ? 'flex flex-col items-center gap-1 p-2 rounded-xl border border-[var(--accent)] bg-[#18181c] cursor-pointer'
+      : 'flex flex-col items-center gap-1 p-2 rounded-xl border border-white/10 bg-[#121215] hover:border-white/30 cursor-pointer';
+    btn.appendChild(createSimpleIconSvgElement(item.path, item.color || '#e4e4e7', item.name, 'w-5 h-5'));
+    const lbl = document.createElement('span');
+    lbl.className = 'text-[10px] font-bold text-zinc-300 truncate w-full text-center';
+    lbl.textContent = item.name;
+    btn.appendChild(lbl);
     btn.addEventListener('click', () => {
       selectedIconType = 'simple_icon';
-      selectedIconValue = item.slug || 'github';
-      const brandColor = item.color || getThemeDefaultIconColor();
-      selectedIconColor = brandColor;
-      iconColorHex.value = brandColor;
-      if (/^#[0-9a-fA-F]{6}$/.test(brandColor)) {
-        iconColorPicker.value = brandColor;
+      selectedIconValue = item.slug;
+      selectedIconColor = item.color || '#e4e4e7';
+      linkIconColorHex.value = selectedIconColor;
+      if (/^#[0-9a-fA-F]{6}$/.test(selectedIconColor)) {
+        linkIconColorPicker.value = selectedIconColor;
       }
       updateSelectedIconPreview();
       void renderIconGrid();
     });
-
     iconPickerGrid.appendChild(btn);
   }
 }
 
-iconSearchInput.addEventListener('input', () => {
-  void renderIconGrid();
-});
-
-iconColorPicker.addEventListener('input', () => {
-  selectedIconColor = iconColorPicker.value;
-  iconColorHex.value = iconColorPicker.value;
-  updateSelectedIconPreview();
-});
-
-iconColorHex.addEventListener('input', () => {
-  const val = iconColorHex.value.trim();
-  selectedIconColor = val || '#ffffff';
-  if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-    iconColorPicker.value = val;
-  }
-  updateSelectedIconPreview();
-});
+iconSearchInput.addEventListener('input', () => void renderIconGrid());
 
 btnFetchAutoFavicon.addEventListener('click', () => {
-  const urlVal = linkUrl.value.trim();
-  const faviconUrl = getAutoFaviconUrl(urlVal);
-  if (!faviconUrl) {
-    showToast('يرجى إدخال رابط موقع صحيح في خانة الرابط أولاً', 'error');
+  const fav = getAutoFaviconUrl(linkUrl.value.trim());
+  if (!fav) {
+    showToast('أدخل رابط موقع صحيح أولاً', 'error');
     return;
   }
   selectedIconType = 'auto_favicon';
-  selectedIconValue = faviconUrl;
+  selectedIconValue = fav;
   updateSelectedIconPreview();
-  showToast('تم جلب أيقونة الموقع تلقائياً ✓');
+  showToast('تم جلب أيقونة الموقع ✓');
 });
 
-inputCustomIconFile.addEventListener('change', async () => {
-  const file = inputCustomIconFile.files?.[0];
+fileCustomIcon.addEventListener('change', async () => {
+  const file = fileCustomIcon.files?.[0];
   if (!file) return;
   try {
-    showToast('جاري رفع الأيقونة المخصصة...');
-    const publicUrl = await uploadToBioAssets(file, 'icons');
+    showToast('جاري رفع الأيقونة...');
+    const { publicUrl } = await uploadToBioAssets(file, 'icons');
     selectedIconType = 'custom_upload';
     selectedIconValue = publicUrl;
     updateSelectedIconPreview();
-    showToast('تم رفع الأيقونة المخصصة بنجاح ✓');
+    showToast('تم رفع الأيقونة بنجاح ✓');
   } catch (err) {
-    showToast(err.message || 'فشل رفع الأيقونة المخصصة', 'error');
+    showToast(err.message || 'فشل رفع الأيقونة', 'error');
   }
 });
 
-// ---------------- Links CRUD & Reorder ----------------
+// ---------------- Link Modal & CRUD ----------------
 
-const PRESET_CATEGORIES = Array.from(linkCategory.options)
-  .map((opt) => opt.value)
-  .filter((val) => val !== '__custom__');
-
-function syncCategoryCustomVisibility() {
-  const isCustom = linkCategory.value === '__custom__';
-  linkCategoryCustomWrap.classList.toggle('hidden', !isCustom);
-  linkCategoryCustom.required = isCustom;
-}
-
-function setLinkCategoryValue(rawCategory) {
-  const cat = String(rawCategory || 'عام').trim() || 'عام';
-  if (PRESET_CATEGORIES.includes(cat)) {
-    linkCategory.value = cat;
-    linkCategoryCustom.value = '';
-  } else {
-    linkCategory.value = '__custom__';
-    linkCategoryCustom.value = cat;
-  }
-  syncCategoryCustomVisibility();
-}
-
-function getSelectedLinkCategory() {
-  if (linkCategory.value === '__custom__') {
-    const customVal = linkCategoryCustom.value.trim();
-    if (!customVal) {
-      throw new Error('يرجى كتابة اسم التصنيف المخصص');
-    }
-    return customVal;
-  }
-  return linkCategory.value.trim() || 'عام';
-}
-
-linkCategory.addEventListener('change', () => {
-  syncCategoryCustomVisibility();
-  if (linkCategory.value === '__custom__') {
-    linkCategoryCustom.focus();
-  }
-});
-
-function resetLinkForm() {
-  const defaultColor = getThemeDefaultIconColor();
+function openLinkModalForNew(slug = 'github', title = '', color = '#e4e4e7') {
   editLinkId.value = '';
-  linkFormHeading.textContent = '➕ إضافة زر جديد';
-  btnSaveLinkLabel.textContent = 'إضافة الزر الآن';
-  linkTitle.value = '';
-  linkDescription.value = '';
-  linkUrl.value = '';
-  setLinkCategoryValue('عام');
+  linkModalTitle.textContent = title ? `➕ إضافة ${title}` : '➕ إضافة رابط مخصص';
+  linkTitle.value = title;
   linkBadgeText.value = '';
+  linkUrl.value = '';
+  linkDescription.value = '';
   linkIsVisible.checked = true;
   selectedIconType = 'simple_icon';
-  selectedIconValue = 'github';
-  selectedIconColor = defaultColor;
-  if (/^#[0-9a-fA-F]{6}$/.test(defaultColor)) {
-    iconColorPicker.value = defaultColor;
-  }
-  iconColorHex.value = defaultColor;
+  selectedIconValue = slug;
+  selectedIconColor = color;
+  linkIconColorHex.value = color;
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) linkIconColorPicker.value = color;
   setIconMode('simple_icon');
   void renderIconGrid();
+  linkModalOverlay.classList.remove('hidden');
 }
 
-function populateLinkFormForEdit(link) {
+function openLinkModalForEdit(link) {
   editLinkId.value = link.id;
-  linkFormHeading.textContent = '✏️ تعديل الزر';
-  btnSaveLinkLabel.textContent = 'حفظ التعديلات';
-
+  linkModalTitle.textContent = '✏️ تعديل الرابط';
   linkTitle.value = link.title || '';
-  linkDescription.value = link.description || '';
-  linkUrl.value = link.url || '';
-  setLinkCategoryValue(link.category || 'عام');
   linkBadgeText.value = link.badge_text || '';
+  linkUrl.value = link.url || '';
+  linkDescription.value = link.description || '';
   linkIsVisible.checked = Boolean(link.is_visible);
-
   selectedIconType = link.icon_type || 'simple_icon';
-  selectedIconValue = link.icon_value || 'github';
-  selectedIconColor = link.icon_color || getThemeDefaultIconColor();
-  iconColorHex.value = selectedIconColor;
-  if (/^#[0-9a-fA-F]{6}$/.test(selectedIconColor)) {
-    iconColorPicker.value = selectedIconColor;
-  }
-
+  selectedIconValue = link.icon_value || link.platform_slug || 'github';
+  selectedIconColor = link.icon_color || '#e4e4e7';
+  linkIconColorHex.value = selectedIconColor;
+  if (/^#[0-9a-fA-F]{6}$/.test(selectedIconColor)) linkIconColorPicker.value = selectedIconColor;
   setIconMode(selectedIconType);
   void renderIconGrid();
-  openLinkDrawer();
+  linkModalOverlay.classList.remove('hidden');
 }
+
+function closeLinkModal() {
+  linkModalOverlay.classList.add('hidden');
+}
+
+btnOpenFullIconCatalog.addEventListener('click', () => openLinkModalForNew('github', '', '#e4e4e7'));
+btnOpenCustomLinkModal.addEventListener('click', () => openLinkModalForNew('link', '', '#e4e4e7'));
+btnCloseLinkModal.addEventListener('click', closeLinkModal);
+linkModalOverlay.addEventListener('click', (e) => {
+  if (e.target === linkModalOverlay) closeLinkModal();
+});
+linkModalPanel.addEventListener('click', (e) => e.stopPropagation());
 
 linkForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -901,416 +675,581 @@ linkForm.addEventListener('submit', async (e) => {
   try {
     const id = editLinkId.value.trim();
     const title = linkTitle.value.trim();
-    const rawUrl = linkUrl.value.trim();
-    const url = sanitizeUrl(rawUrl);
-    if (!title || !rawUrl) {
-      throw new Error('يرجى إدخال نص الزر والرابط');
+    const safeUrl = sanitizeUrl(linkUrl.value.trim());
+    if (!title || !safeUrl) {
+      throw new Error('يرجى إدخال عنوان ورابط صحيح (https / http / mailto)');
     }
-    if (!url) {
-      throw new Error('الرابط غير آمن — يُسمح فقط بروابط الويب أو البريد (https / http / mailto)');
-    }
-    const adminNonce = createAdminNonce();
-    if (!adminNonce) {
-      throw new Error('تعذر توليد بصمة التحقق الأمنية للعملية');
+    if (!createAdminNonce()) {
+      throw new Error('تعذر توليد بصمة الأمان');
     }
 
     const payload = {
+      user_id: currentUser.id,
       title,
       description: linkDescription.value.trim() || null,
-      url,
-      category: getSelectedLinkCategory(),
+      url: safeUrl,
       badge_text: linkBadgeText.value.trim() || null,
       icon_type: selectedIconType,
       icon_value: selectedIconValue,
-      icon_color: selectedIconColor || '#ffffff',
+      platform_slug: selectedIconType === 'simple_icon' ? selectedIconValue : 'custom',
+      is_custom_url: selectedIconType !== 'simple_icon',
+      icon_color: normalizeHex(linkIconColorHex.value, '#e4e4e7'),
       is_visible: linkIsVisible.checked,
     };
 
     if (id) {
       const { error } = await supabase.from('bio_links').update(payload).eq('id', id);
       if (error) throw error;
-      showToast('تم تحديث الزر بنجاح ✓');
+      showToast('تم تحديث الرابط ✓');
     } else {
-      const maxSort = linksState.reduce((max, item) => Math.max(max, item.sort_order || 0), 0);
-      payload.sort_order = linksState.length === 0 ? 0 : maxSort + 1;
+      const maxOrder = linksState.reduce((m, x) => Math.max(m, x.sort_order || 0), 0);
+      payload.sort_order = linksState.length === 0 ? 0 : maxOrder + 1;
       const { error } = await supabase.from('bio_links').insert(payload);
       if (error) throw error;
-      showToast('تمت إضافة الزر بنجاح ✓');
+      showToast('تمت إضافة الرابط ✓');
     }
 
-    invalidateBioCache();
-    resetLinkForm();
-    closeLinkDrawer();
-    await loadLinksList();
+    invalidateProfileCache(currentProfile?.username);
+    closeLinkModal();
+    await loadLinks();
   } catch (err) {
-    showToast(err.message || 'تعذر حفظ الزر', 'error');
+    showToast(err.message || 'تعذر حفظ الرابط', 'error');
   } finally {
     btnSaveLink.disabled = false;
   }
 });
 
-async function swapLinkOrder(indexA, indexB) {
-  const itemA = linksState[indexA];
-  const itemB = linksState[indexB];
-  if (!itemA || !itemB) return;
-
+async function reorderLinks(fromIdx, toIdx) {
+  if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+  const copy = [...linksState];
+  const [moved] = copy.splice(fromIdx, 1);
+  copy.splice(toIdx, 0, moved);
   try {
-    const [{ error: err1 }, { error: err2 }] = await Promise.all([
-      supabase.from('bio_links').update({ sort_order: indexB }).eq('id', itemA.id),
-      supabase.from('bio_links').update({ sort_order: indexA }).eq('id', itemB.id),
-    ]);
-    if (err1) throw err1;
-    if (err2) throw err2;
-    invalidateBioCache();
-    await loadLinksList();
-  } catch (err) {
-    showToast(err.message || 'تعذر تغيير الترتيب', 'error');
-  }
-}
-
-async function reorderLinksByDrag(fromIndex, toIndex) {
-  if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
-  if (fromIndex < 0 || toIndex < 0 || fromIndex >= linksState.length || toIndex >= linksState.length) {
-    return;
-  }
-
-  const reordered = [...linksState];
-  const [moved] = reordered.splice(fromIndex, 1);
-  reordered.splice(toIndex, 0, moved);
-
-  try {
-    const updates = reordered.map((item, idx) =>
-      supabase.from('bio_links').update({ sort_order: idx }).eq('id', item.id)
+    await Promise.all(
+      copy.map((item, idx) => supabase.from('bio_links').update({ sort_order: idx }).eq('id', item.id))
     );
-    const results = await Promise.all(updates);
-    const failed = results.find((r) => r.error);
-    if (failed?.error) throw failed.error;
-    invalidateBioCache();
-    showToast('تم تحديث ترتيب الأزرار ✓');
-    await loadLinksList();
+    invalidateProfileCache(currentProfile?.username);
+    await loadLinks();
   } catch (err) {
-    showToast(err.message || 'تعذر إعادة ترتيب الأزرار', 'error');
+    showToast(err.message || 'تعذر إعادة الترتيب', 'error');
   }
 }
 
-function updateStatsSummary() {
-  const total = linksState.length;
-  const clicks = linksState.reduce((sum, l) => sum + Number(l.click_count || 0), 0);
-  statTotalLinks.textContent = String(total);
-  statTotalClicks.textContent = String(clicks);
-}
-
-function createToggleSwitch(isChecked, onChange) {
-  const label = document.createElement('label');
-  label.className = 'inline-flex items-center gap-2 cursor-pointer select-none';
-  label.title = isChecked ? 'ظاهر للزوار (اضغط للإخفاء)' : 'مخفي عن الزوار (اضغط للإظهار)';
-
-  const checkbox = document.createElement('input');
-  checkbox.type = 'checkbox';
-  checkbox.checked = Boolean(isChecked);
-  checkbox.className = 'sr-only';
-  checkbox.addEventListener('change', onChange);
-
-  const track = document.createElement('span');
-  track.className = `w-10 h-5 rounded-full p-0.5 transition-colors flex items-center ${
-    isChecked ? 'bg-emerald-500/80 justify-start' : 'bg-slate-700 justify-end'
-  }`;
-
-  const thumb = document.createElement('span');
-  thumb.className = 'w-4 h-4 rounded-full bg-white shadow-sm';
-  track.appendChild(thumb);
-
-  const text = document.createElement('span');
-  text.className = 'text-xs font-extrabold text-slate-300';
-  text.textContent = isChecked ? 'ظاهر' : 'مخفي';
-
-  label.appendChild(checkbox);
-  label.appendChild(track);
-  label.appendChild(text);
-  return label;
-}
-
-function renderLinksList() {
-  updateStatsSummary();
-  adminLinksList.replaceChildren();
-
-  const q = linksSearchQuery.trim().toLowerCase();
-  const visibleItems = q
-    ? linksState.filter(
-        (l) =>
-          String(l.title || '').toLowerCase().includes(q) ||
-          String(l.category || '').toLowerCase().includes(q) ||
-          String(l.url || '').toLowerCase().includes(q)
-      )
-    : linksState;
-
-  if (visibleItems.length === 0) {
-    const emptyCard = document.createElement('div');
-    emptyCard.className = 'bento-card rounded-2xl p-10 text-center text-slate-300 font-bold';
-    emptyCard.textContent = q
-      ? 'لا توجد أزرار مطابقة لبحثك.'
-      : 'لا توجد أزرار بعد — اضغط على "+ إضافة زر جديد" للبدء.';
-    adminLinksList.appendChild(emptyCard);
+function renderAdminLinks() {
+  adminLinksGrid.replaceChildren();
+  if (linksState.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'md:col-span-2 bento-card rounded-2xl p-8 text-center text-sm font-bold text-zinc-400';
+    empty.textContent = 'لا توجد روابط بعد — اختر منصة من الأعلى لإضافة أول رابط.';
+    adminLinksGrid.appendChild(empty);
     return;
   }
 
-  visibleItems.forEach((link) => {
-    const realIndex = linksState.findIndex((item) => item.id === link.id);
-    const article = document.createElement('article');
-    article.draggable = !q;
-    article.className = `bento-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition ${
-      !q ? 'cursor-grab active:cursor-grabbing' : ''
-    } ${link.is_visible ? '' : 'opacity-65 border-dashed'}`;
+  linksState.forEach((link, idx) => {
+    const card = document.createElement('article');
+    card.draggable = true;
+    card.className = `bento-card rounded-2xl p-4 space-y-3 cursor-grab active:cursor-grabbing ${
+      link.is_visible ? '' : 'opacity-60 border-dashed'
+    }`;
 
-    if (!q) {
-      article.addEventListener('dragstart', (e) => {
-        draggedLinkIndex = realIndex;
-        article.classList.add('opacity-50');
-        if (e.dataTransfer) {
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', String(realIndex));
-        }
-      });
+    card.addEventListener('dragstart', () => {
+      draggedIndex = idx;
+      card.classList.add('opacity-50');
+    });
+    card.addEventListener('dragend', () => {
+      draggedIndex = null;
+      card.classList.remove('opacity-50');
+    });
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      card.classList.add('drag-target-active');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('drag-target-active'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drag-target-active');
+      if (draggedIndex !== null && draggedIndex !== idx) {
+        void reorderLinks(draggedIndex, idx);
+      }
+    });
 
-      article.addEventListener('dragend', () => {
-        draggedLinkIndex = null;
-        article.classList.remove('opacity-50');
-        adminLinksList.querySelectorAll('.drag-target-active').forEach((el) => {
-          el.classList.remove('drag-target-active');
-        });
-      });
+    const top = document.createElement('div');
+    top.className = 'flex items-start justify-between gap-3';
 
-      article.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        if (draggedLinkIndex !== null && draggedLinkIndex !== realIndex) {
-          article.classList.add('drag-target-active');
-        }
-      });
-
-      article.addEventListener('dragleave', () => {
-        article.classList.remove('drag-target-active');
-      });
-
-      article.addEventListener('drop', (e) => {
-        e.preventDefault();
-        article.classList.remove('drag-target-active');
-        const fromIdx = draggedLinkIndex;
-        draggedLinkIndex = null;
-        if (fromIdx !== null && fromIdx !== realIndex) {
-          void reorderLinksByDrag(fromIdx, realIndex);
-        }
-      });
-    }
-
-    const leftGroup = document.createElement('div');
-    leftGroup.className = 'flex items-start gap-3.5 min-w-0 flex-1';
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-3 min-w-0';
 
     const iconBox = document.createElement('div');
-    iconBox.className =
-      'w-12 h-12 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-color)] grid place-items-center shrink-0';
+    iconBox.className = 'w-11 h-11 rounded-xl bg-[#09090b] border border-white/10 grid place-items-center shrink-0';
     iconBox.appendChild(
       createBioIconElement(
         link.icon_type || 'simple_icon',
-        link.icon_value,
-        link.icon_color || '#ffffff',
+        link.icon_value || link.platform_slug,
+        link.icon_color || '#e4e4e7',
         link.title,
-        'w-7 h-7'
+        'w-6 h-6'
       )
     );
 
-    const details = document.createElement('div');
-    details.className = 'min-w-0 flex-1';
+    const meta = document.createElement('div');
+    meta.className = 'min-w-0';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'text-sm font-black truncate';
+    titleEl.textContent = link.title;
+    const urlEl = document.createElement('div');
+    urlEl.dir = 'ltr';
+    urlEl.className = 'text-[11px] font-bold text-zinc-400 truncate';
+    urlEl.textContent = link.url;
+    meta.appendChild(titleEl);
+    meta.appendChild(urlEl);
 
-    const titleRow = document.createElement('div');
-    titleRow.className = 'flex flex-wrap items-center gap-2';
+    left.appendChild(iconBox);
+    left.appendChild(meta);
 
-    const h3 = document.createElement('h3');
-    h3.className = 'text-base font-black text-white break-words';
-    h3.textContent = String(link.title || '');
-    titleRow.appendChild(h3);
+    const clicks = document.createElement('span');
+    clicks.className = 'px-2.5 py-1 rounded-xl bg-[#09090b] border border-white/10 text-[11px] font-black text-emerald-300 shrink-0';
+    clicks.textContent = `📊 ${Number(link.click_count || 0)}`;
 
-    const catBadge = document.createElement('span');
-    catBadge.className =
-      'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[var(--bg-primary)] text-slate-300 border border-[var(--border-color)]';
-    catBadge.textContent = String(link.category || 'عام');
-    titleRow.appendChild(catBadge);
+    top.appendChild(left);
+    top.appendChild(clicks);
 
-    if (link.badge_text) {
-      const badge = document.createElement('span');
-      badge.className =
-        'px-2 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)]';
-      badge.textContent = String(link.badge_text);
-      titleRow.appendChild(badge);
-    }
+    const actions = document.createElement('div');
+    actions.className = 'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10';
 
-    details.appendChild(titleRow);
-
-    if (link.description) {
-      const desc = document.createElement('p');
-      desc.className = 'text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 break-words';
-      desc.textContent = String(link.description);
-      details.appendChild(desc);
-    }
-
-    const safeHref = sanitizeUrl(link.url);
-    if (safeHref) {
-      const urlAnchor = document.createElement('a');
-      urlAnchor.href = safeHref;
-      urlAnchor.target = '_blank';
-      urlAnchor.rel = 'noopener noreferrer';
-      urlAnchor.dir = 'ltr';
-      urlAnchor.className = 'inline-block mt-1 text-xs text-[var(--accent-secondary)] hover:underline truncate max-w-full';
-      urlAnchor.textContent = safeHref;
-      details.appendChild(urlAnchor);
-    }
-
-    leftGroup.appendChild(iconBox);
-    leftGroup.appendChild(details);
-
-    const rightControls = document.createElement('div');
-    rightControls.className =
-      'flex flex-wrap items-center justify-between lg:justify-end gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border-color)] shrink-0';
-
-    const clicksBadge = document.createElement('div');
-    clicksBadge.className =
-      'px-2.5 py-1 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-color)] text-xs font-black text-emerald-300 whitespace-nowrap';
-    clicksBadge.textContent = `📊 ${Number(link.click_count || 0)} نقرة`;
-
-    const toggleEl = createToggleSwitch(link.is_visible, async () => {
-      const { error } = await supabase
-        .from('bio_links')
-        .update({ is_visible: !link.is_visible })
-        .eq('id', link.id);
-      if (error) {
-        showToast(error.message, 'error');
-        return;
-      }
-      invalidateBioCache();
-      await loadLinksList();
-    });
-
-    const upBtn = document.createElement('button');
-    upBtn.type = 'button';
-    upBtn.disabled = Boolean(q) || realIndex === 0;
-    upBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
-    upBtn.title = 'تحريك للأعلى';
-    upBtn.textContent = '⬆️';
-    upBtn.addEventListener('click', () => {
-      void swapLinkOrder(realIndex, realIndex - 1);
-    });
-
-    const downBtn = document.createElement('button');
-    downBtn.type = 'button';
-    downBtn.disabled = Boolean(q) || realIndex === linksState.length - 1;
-    downBtn.className = 'action-secondary text-xs py-1.5 px-2.5';
-    downBtn.title = 'تحريك للأسفل';
-    downBtn.textContent = '⬇️';
-    downBtn.addEventListener('click', () => {
-      void swapLinkOrder(realIndex, realIndex + 1);
+    const visBtn = document.createElement('button');
+    visBtn.type = 'button';
+    visBtn.className = 'action-secondary text-[11px] py-1 px-2.5';
+    visBtn.textContent = link.is_visible ? '👁️ إخفاء' : '👁️ إظهار';
+    visBtn.addEventListener('click', async () => {
+      await supabase.from('bio_links').update({ is_visible: !link.is_visible }).eq('id', link.id);
+      invalidateProfileCache(currentProfile?.username);
+      await loadLinks();
     });
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
-    editBtn.className = 'action-secondary text-xs py-1.5 px-3 text-[var(--accent)]';
+    editBtn.className = 'action-secondary text-[11px] py-1 px-2.5';
     editBtn.textContent = '✏️ تعديل';
-    editBtn.addEventListener('click', () => {
-      populateLinkFormForEdit(link);
+    editBtn.addEventListener('click', () => openLinkModalForEdit(link));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'action-secondary text-[11px] py-1 px-2.5 text-rose-300';
+    delBtn.textContent = '🗑️ حذف';
+    delBtn.addEventListener('click', async () => {
+      if (!confirm('حذف هذا الرابط؟')) return;
+      await supabase.from('bio_links').delete().eq('id', link.id);
+      invalidateProfileCache(currentProfile?.username);
+      showToast('تم الحذف ✓');
+      await loadLinks();
+    });
+
+    actions.appendChild(visBtn);
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    card.appendChild(top);
+    card.appendChild(actions);
+    adminLinksGrid.appendChild(card);
+  });
+}
+
+// ---------------- Badges, Analytics, Image Host, Templates, Settings ----------------
+
+function renderBadgesGrid() {
+  badgesToggleGrid.replaceChildren();
+  for (const b of BADGE_CATALOG) {
+    const active = selectedBadges.includes(b.id);
+    const label = document.createElement('label');
+    label.className = `flex items-center justify-between gap-2 rounded-2xl p-3.5 border cursor-pointer ${
+      active ? 'bg-[#18181c] border-[var(--accent)]' : 'bg-[#09090b] border-white/10'
+    }`;
+    const left = document.createElement('span');
+    left.className = 'text-xs font-black';
+    left.textContent = `${b.icon} ${b.label}`;
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = active;
+    chk.className = 'accent-[#dc2626]';
+    chk.addEventListener('change', () => {
+      if (chk.checked) {
+        if (!selectedBadges.includes(b.id)) selectedBadges.push(b.id);
+      } else {
+        selectedBadges = selectedBadges.filter((x) => x !== b.id);
+      }
+      renderBadgesGrid();
+    });
+    label.appendChild(left);
+    label.appendChild(chk);
+    badgesToggleGrid.appendChild(label);
+  }
+}
+
+btnSaveBadges.addEventListener('click', async () => {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ badges: selectedBadges })
+    .eq('id', currentUser.id);
+  if (error) {
+    showToast(error.message, 'error');
+    return;
+  }
+  invalidateProfileCache(currentProfile?.username);
+  showToast('تم حفظ الشارات ✓');
+});
+
+function renderAnalyticsAndOverview() {
+  const totalClicks = linksState.reduce((s, l) => s + Number(l.click_count || 0), 0);
+  ovUid.textContent = `#${Number(currentProfile?.uid || 779895)}`;
+  ovViews.textContent = String(Number(currentProfile?.views_count || 0));
+  ovLinks.textContent = String(linksState.length);
+  ovClicks.textContent = String(totalClicks);
+
+  analyticsRowsList.replaceChildren();
+  for (const l of linksState) {
+    const row = document.createElement('div');
+    row.className = 'rounded-2xl bg-[#09090b] border border-white/10 p-3.5 flex items-center justify-between gap-3';
+    const name = document.createElement('span');
+    name.className = 'text-xs font-black truncate';
+    name.textContent = l.title;
+    const val = document.createElement('span');
+    val.className = 'text-xs font-black text-emerald-300';
+    val.textContent = `${Number(l.click_count || 0)} نقرة`;
+    row.appendChild(name);
+    row.appendChild(val);
+    analyticsRowsList.appendChild(row);
+  }
+}
+
+fileImageHostUpload.addEventListener('change', async () => {
+  const file = fileImageHostUpload.files?.[0];
+  if (!file) return;
+  try {
+    showToast('جاري استضافة الصورة...');
+    const { publicUrl, storagePath } = await uploadToBioAssets(file, 'hosted');
+    const { error } = await supabase.from('hosted_images').insert({
+      user_id: currentUser.id,
+      file_name: file.name,
+      storage_path: storagePath,
+      public_url: publicUrl,
+      mime_type: file.type,
+      file_size: file.size,
+    });
+    if (error) throw error;
+    showToast('تمت استضافة الصورة بنجاح ✓');
+    await loadHostedImages();
+  } catch (err) {
+    showToast(err.message || 'فشل رفع الصورة', 'error');
+  }
+});
+
+function renderHostedImages() {
+  hostedImagesGrid.replaceChildren();
+  if (hostedImagesState.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full text-center text-xs font-bold text-zinc-400 py-8';
+    empty.textContent = 'لم ترفع أي صور بعد في Image Host.';
+    hostedImagesGrid.appendChild(empty);
+    return;
+  }
+
+  for (const imgItem of hostedImagesState) {
+    const card = document.createElement('div');
+    card.className = 'rounded-2xl bg-[#09090b] border border-white/10 overflow-hidden flex flex-col';
+
+    const img = document.createElement('img');
+    img.src = imgItem.public_url;
+    img.alt = imgItem.file_name;
+    img.loading = 'lazy';
+    img.className = 'w-full h-36 object-cover bg-[#121215]';
+
+    const body = document.createElement('div');
+    body.className = 'p-3 space-y-2';
+    const name = document.createElement('div');
+    name.className = 'text-xs font-black truncate';
+    name.textContent = imgItem.file_name;
+
+    const btns = document.createElement('div');
+    btns.className = 'flex items-center gap-2';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'action-secondary flex-1 text-[11px] py-1.5';
+    copyBtn.textContent = 'نسخ الرابط';
+    copyBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(imgItem.public_url);
+      showToast('تم نسخ رابط الصورة ✓');
     });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'action-secondary text-xs py-1.5 px-3 text-rose-300 hover:border-rose-400';
-    delBtn.textContent = '🗑️ حذف';
+    delBtn.className = 'action-secondary text-[11px] py-1.5 px-2.5 text-rose-300';
+    delBtn.textContent = '🗑️';
     delBtn.addEventListener('click', async () => {
-      if (!confirm('هل أنت متأكد من حذف هذا الزر نهائياً؟')) return;
-      const { error } = await supabase.from('bio_links').delete().eq('id', link.id);
+      await supabase.from('hosted_images').delete().eq('id', imgItem.id);
+      await loadHostedImages();
+    });
+
+    btns.appendChild(copyBtn);
+    btns.appendChild(delBtn);
+    body.appendChild(name);
+    body.appendChild(btns);
+    card.appendChild(img);
+    card.appendChild(body);
+    hostedImagesGrid.appendChild(card);
+  }
+}
+
+function renderTemplates() {
+  templatesGrid.replaceChildren();
+  for (const tpl of templatesState) {
+    const card = document.createElement('div');
+    card.className = 'rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-3';
+
+    const title = document.createElement('div');
+    title.className = 'text-sm font-black';
+    title.textContent = tpl.name;
+
+    const desc = document.createElement('p');
+    desc.className = 'text-xs font-bold text-zinc-400';
+    desc.textContent = tpl.description || 'قالب جاهز للتطبيق الفوري';
+
+    const footer = document.createElement('div');
+    footer.className = 'flex items-center justify-between gap-2 pt-2 border-t border-white/10';
+
+    const uses = document.createElement('span');
+    uses.className = 'text-[11px] font-bold text-zinc-400';
+    uses.textContent = `${Number(tpl.uses_count || 0)} استخدام`;
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'action-primary text-xs py-1.5 px-3';
+    applyBtn.textContent = 'تطبيق مجاناً';
+    applyBtn.addEventListener('click', async () => {
+      const cfg = tpl.config || {};
+      const { error } = await supabase.from('profiles').update(cfg).eq('id', currentUser.id);
       if (error) {
         showToast(error.message, 'error');
         return;
       }
-      invalidateBioCache();
-      showToast('تم حذف الزر ✓');
-      await loadLinksList();
+      void supabase.rpc('increment_template_use', { template_id: tpl.id });
+      invalidateProfileCache(currentProfile?.username);
+      await loadUserProfile();
+      showToast(`تم تطبيق قالب "${tpl.name}" بنجاح ✓`);
     });
 
-    rightControls.appendChild(clicksBadge);
-    rightControls.appendChild(toggleEl);
-    rightControls.appendChild(upBtn);
-    rightControls.appendChild(downBtn);
-    rightControls.appendChild(editBtn);
-    rightControls.appendChild(delBtn);
-
-    article.appendChild(leftGroup);
-    article.appendChild(rightControls);
-    adminLinksList.appendChild(article);
-  });
-}
-
-adminLinksSearch.addEventListener('input', () => {
-  linksSearchQuery = adminLinksSearch.value;
-  renderLinksList();
-});
-
-async function loadIdentity() {
-  const { data } = await supabase.from('bio_profile').select('*').eq('id', 1).maybeSingle();
-  if (data) {
-    inputDisplayName.value = data.display_name || 'wessam alghamdy63';
-    inputHandle.value = data.handle || '@wessam_alghamdy63';
-    inputBioText.value = data.bio_text || '';
-    inputAvatarUrl.value = data.avatar_url || '';
-    inputBannerUrl.value = data.banner_url || '';
-    selectedThemeId = data.theme_id || DEFAULT_THEME_ID;
-    const resolved = resolveThemeConfig(selectedThemeId, data.custom_theme);
-    syncCustomColorInputs(resolved);
-    applyCurrentThemeSelection();
-  } else {
-    selectedThemeId = DEFAULT_THEME_ID;
-    syncCustomColorInputs(resolveThemeConfig(DEFAULT_THEME_ID));
-    applyCurrentThemeSelection();
+    footer.appendChild(uses);
+    footer.appendChild(applyBtn);
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(footer);
+    templatesGrid.appendChild(card);
   }
 }
 
-async function loadLinksList() {
-  const { data, error } = await supabase
-    .from('bio_links')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true });
-
+saveTemplateForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = inputTemplateName.value.trim();
+  if (!name) return;
+  const config = {
+    theme_id: selectedThemeId,
+    accent_color: colAccentHex.value,
+    bg_color: colBgHex.value,
+    text_color: colTextHex.value,
+    icon_color: colIconHex.value,
+    bg_effect_color: colEffectHex.value,
+    bg_effect: inputBgEffect.value,
+    username_effect: inputUsernameEffect.value,
+    profile_opacity: Number(inputProfileOpacity.value),
+    profile_blur: Number(inputProfileBlur.value),
+    glow_username: chkGlowUsername.checked,
+    glow_socials: chkGlowSocials.checked,
+    glow_badges: chkGlowBadges.checked,
+  };
+  const { error } = await supabase.from('profile_templates').insert({
+    creator_id: currentUser.id,
+    name,
+    description: inputTemplateDesc.value.trim(),
+    config,
+    is_public: true,
+  });
   if (error) {
-    adminLinksList.replaceChildren();
-    const errDiv = document.createElement('div');
-    errDiv.className = 'bento-card rounded-2xl p-6 text-center text-red-300 font-bold';
-    errDiv.textContent = 'تعذر تحميل الأزرار.';
-    adminLinksList.appendChild(errDiv);
+    showToast(error.message, 'error');
     return;
   }
+  inputTemplateName.value = '';
+  inputTemplateDesc.value = '';
+  showToast('تم نشر القالب في المكتبة ✓');
+  await loadTemplates();
+});
 
-  linksState = data || [];
-  renderLinksList();
+btnSaveDiscordId.addEventListener('click', async () => {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ discord_id: inputDiscordId.value.trim(), language: inputLanguage.value })
+    .eq('id', currentUser.id);
+  if (error) {
+    showToast(error.message, 'error');
+    return;
+  }
+  invalidateProfileCache(currentProfile?.username);
+  showToast('تم حفظ إعدادات Discord واللغة ✓');
+});
+
+changePasswordForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { error } = await supabase.auth.updateUser({ password: inputNewPassword.value });
+  if (error) {
+    showToast(error.message, 'error');
+    return;
+  }
+  inputNewPassword.value = '';
+  showToast('تم تحديث كلمة المرور بنجاح ✓');
+});
+
+function renderLinkedIdentities() {
+  linkedIdentitiesList.replaceChildren();
+  const identities = currentUser?.identities || [];
+  for (const provider of ['google', 'discord']) {
+    const linked = identities.find((i) => i.provider === provider);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'action-secondary text-xs py-2 px-4';
+    btn.textContent = linked ? `فصل حساب ${provider}` : `ربط حساب ${provider}`;
+    btn.addEventListener('click', async () => {
+      try {
+        if (linked) {
+          const { error } = await supabase.auth.unlinkIdentity(linked);
+          if (error) throw error;
+          showToast(`تم فصل ${provider} ✓`);
+        } else {
+          const { error } = await supabase.auth.linkIdentity({
+            provider,
+            options: { redirectTo: `${window.location.origin}${BASE}admin.html` },
+          });
+          if (error) throw error;
+        }
+      } catch (err) {
+        showToast(err.message || `تعذر تعديل ربط ${provider}`, 'error');
+      }
+    });
+    linkedIdentitiesList.appendChild(btn);
+  }
 }
 
-async function initProfileAdmin() {
+// ---------------- Loaders & Init ----------------
+
+function syncSidebarIdentity() {
+  const uname = currentProfile?.username || 'wessam_alghamdy63';
+  sidebarDisplayName.textContent = currentProfile?.display_name || uname;
+  sidebarUidLabel.textContent = `UID #${Number(currentProfile?.uid || 779895)}`;
+  sidebarMyPageBtn.href = `${BASE}?u=${encodeURIComponent(uname)}`;
+}
+
+async function loadUserProfile() {
+  const p = await ensureUserProfile(currentUser);
+  if (!p) return;
+  currentProfile = p;
+  syncSidebarIdentity();
+
+  inputDisplayName.value = p.display_name || '';
+  inputUsername.value = p.username || '';
+  inputBio.value = p.bio || '';
+  inputLocation.value = p.location || '';
+  inputBannerUrl.value = p.banner_url || '';
+  inputBackgroundUrl.value = p.background_url || '';
+  inputAudioUrl.value = p.audio_url || '';
+  inputAvatarUrl.value = p.avatar_url || '';
+  inputCursorUrl.value = p.cursor_url || '';
+  inputBgEffect.value = p.bg_effect || 'none';
+  inputUsernameEffect.value = p.username_effect || 'none';
+  inputProfileOpacity.value = String(p.profile_opacity ?? 50);
+  opacityValueLabel.textContent = `${inputProfileOpacity.value}%`;
+  inputProfileBlur.value = String(p.profile_blur ?? 20);
+  blurValueLabel.textContent = `${inputProfileBlur.value}px`;
+
+  chkGlowUsername.checked = Boolean(p.glow_username);
+  chkGlowSocials.checked = Boolean(p.glow_socials);
+  chkGlowBadges.checked = Boolean(p.glow_badges);
+  chkEnableGradient.checked = Boolean(p.enable_gradient);
+
+  colAccentPicker.value = colAccentHex.value = normalizeHex(p.accent_color, '#dc2626');
+  colTextPicker.value = colTextHex.value = normalizeHex(p.text_color, '#fafafa');
+  colBgPicker.value = colBgHex.value = normalizeHex(p.bg_color, '#09090b');
+  colIconPicker.value = colIconHex.value = normalizeHex(p.icon_color, '#e4e4e7');
+  colEffectPicker.value = colEffectHex.value = normalizeHex(p.bg_effect_color, '#dc2626');
+
+  chkMonochromeIcons.checked = Boolean(p.monochrome_icons);
+  chkAnimatedTitle.checked = Boolean(p.animated_title);
+  chkSwapBoxColors.checked = Boolean(p.swap_box_colors);
+  chkVolumeControl.checked = p.volume_control !== false;
+  chkUseDiscordAvatar.checked = Boolean(p.use_discord_avatar);
+  chkUseDiscordDecoration.checked = Boolean(p.use_discord_decoration);
+
+  selectedThemeId = p.theme_id || DEFAULT_THEME_ID;
+  selectedBadges = Array.isArray(p.badges) ? [...p.badges] : ['early', 'verified', 'creator'];
+  inputDiscordId.value = p.discord_id || '';
+  inputLanguage.value = p.language || 'ar';
+
+  applyThemeToDocument(resolveThemeConfig(selectedThemeId, p.custom_theme), true);
+  renderThemePresets();
+  renderBadgesGrid();
+  renderAnalyticsAndOverview();
+}
+
+async function loadLinks() {
+  const { data } = await supabase
+    .from('bio_links')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  linksState = data || [];
+  renderAdminLinks();
+  renderAnalyticsAndOverview();
+}
+
+async function loadHostedImages() {
+  const { data } = await supabase
+    .from('hosted_images')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('created_at', { ascending: false });
+  hostedImagesState = data || [];
+  renderHostedImages();
+}
+
+async function loadTemplates() {
+  const { data } = await supabase
+    .from('profile_templates')
+    .select('*')
+    .order('uses_count', { ascending: false });
+  templatesState = data || [];
+  renderTemplates();
+}
+
+async function initAdminDashboard() {
   await initSecurityShield();
   const { data } = await supabase.auth.getUser();
-  const user = data?.user ?? null;
-
-  if (!isAdminUser(user)) {
-    if (user) {
-      await supabase.auth.signOut();
-    }
+  if (!data?.user) {
     window.location.replace(`${BASE}login.html`);
     return;
   }
 
-  adminUserEmail.textContent = user.email;
+  currentUser = data.user;
+  settingsEmailLabel.textContent = currentUser.email || '';
   profileAdminRoot.classList.remove('hidden');
-  await ensureIconCatalog();
-  renderIconCategories();
-  await renderIconGrid();
-  updateSelectedIconPreview();
 
-  await Promise.all([loadIdentity(), loadLinksList()]);
+  renderLinkedIdentities();
+  await Promise.all([
+    loadUserProfile(),
+    loadLinks(),
+    loadHostedImages(),
+    loadTemplates(),
+    renderQuickPlatforms(),
+  ]);
+  iconCatalogModule = await loadIconCatalog();
+  renderIconCategories();
 }
 
-void initProfileAdmin();
+void initAdminDashboard();

@@ -1,9 +1,8 @@
 import './style.css';
-import { supabase, isAdminUser } from './supabaseClient.js';
+import { DEFAULT_PUBLIC_USERNAME, supabase } from './supabaseClient.js';
 import { createBioIconElement } from './bioIcons.js';
 import {
   DEFAULT_THEME_ID,
-  applyCachedThemeSync,
   applyThemeToDocument,
   hexToRgba,
   resolveThemeConfig,
@@ -15,531 +14,566 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const BIO_CACHE_KEY = 'wessam_bio_cache_v4';
-const LEGACY_CACHE_KEYS = ['wessam_bio_cache_v1', 'wessam_bio_cache_v2', 'wessam_bio_cache_v3'];
 const FETCH_TIMEOUT_MS = 5000;
 
-function clearLegacyCaches() {
-  try {
-    for (const key of LEGACY_CACHE_KEYS) {
-      localStorage.removeItem(key);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
+const profileBody = document.getElementById('profileBody');
+const bgMediaImg = document.getElementById('bgMediaImg');
+const bgMediaVideo = document.getElementById('bgMediaVideo');
+const bgEffectsCanvas = document.getElementById('bgEffectsCanvas');
+const audioToggleBtn = document.getElementById('audioToggleBtn');
+const audioIcon = document.getElementById('audioIcon');
+const audioLabel = document.getElementById('audioLabel');
+const bgAudioPlayer = document.getElementById('bgAudioPlayer');
+const topCtaBtn = document.getElementById('topCtaBtn');
+const topCtaLabel = document.getElementById('topCtaLabel');
 
-clearLegacyCaches();
-applyCachedThemeSync();
-
-const heroBannerWrap = document.getElementById('heroBannerWrap');
-const heroBannerImg = document.getElementById('heroBannerImg');
-const profileAdminBtn = document.getElementById('profileAdminBtn');
-const heroAvatarRing = document.getElementById('heroAvatarRing');
-const heroAvatarInner = document.getElementById('heroAvatarInner');
-const heroDisplayName = document.getElementById('heroDisplayName');
-const heroHandleBtn = document.getElementById('heroHandleBtn');
-const heroHandleText = document.getElementById('heroHandleText');
-const heroBioText = document.getElementById('heroBioText');
-const heroLinksCount = document.getElementById('heroLinksCount');
-const categoryFilterShell = document.getElementById('categoryFilterShell');
-const categoryFilterBar = document.getElementById('categoryFilterBar');
-const linksFeedContainer = document.getElementById('linksFeedContainer');
+const glassProfileCard = document.getElementById('glassProfileCard');
+const cardBannerWrap = document.getElementById('cardBannerWrap');
+const cardBannerImg = document.getElementById('cardBannerImg');
+const avatarRing = document.getElementById('avatarRing');
+const avatarInner = document.getElementById('avatarInner');
+const discordDecorationRing = document.getElementById('discordDecorationRing');
+const profileDisplayName = document.getElementById('profileDisplayName');
+const profileHandleBtn = document.getElementById('profileHandleBtn');
+const profileBadgesRow = document.getElementById('profileBadgesRow');
+const profileBioText = document.getElementById('profileBioText');
+const profileLocationRow = document.getElementById('profileLocationRow');
+const profileLocationText = document.getElementById('profileLocationText');
+const discordPresenceCard = document.getElementById('discordPresenceCard');
+const discordIdLabel = document.getElementById('discordIdLabel');
+const socialIconsRow = document.getElementById('socialIconsRow');
+const linkCardsList = document.getElementById('linkCardsList');
+const profileViewsCount = document.getElementById('profileViewsCount');
+const profileUidTag = document.getElementById('profileUidTag');
 const copyToast = document.getElementById('copyToast');
 
-const DEFAULT_PROFILE = {
-  display_name: 'wessam alghamdy63',
-  handle: '@wessam_alghamdy63',
-  bio_text: 'مطوّر أنظمة وأدوات برمجية',
-  avatar_url: '',
-  banner_url: '',
-  theme_id: DEFAULT_THEME_ID,
-  custom_theme: null,
+const BADGE_META = {
+  early: { icon: '⚡', label: 'عضو مبكر' },
+  verified: { icon: '✓', label: 'حساب موثّق' },
+  creator: { icon: '🎨', label: 'صانع محتوى' },
+  developer: { icon: '💻', label: 'مطوّر' },
+  supporter: { icon: '💎', label: 'داعم' },
+  translator: { icon: '🌐', label: 'مُعرّب' },
 };
 
-let currentProfile = { ...DEFAULT_PROFILE };
-let activeTheme = applyCachedThemeSync();
-let allVisibleLinks = [];
-let activeCategory = 'الكل';
 let toastTimer = null;
+let typewriterTimer = null;
+let titleAnimTimer = null;
+let canvasAnimFrame = null;
 
-function showCopyToast(message) {
-  if (!copyToast) return;
-  copyToast.textContent = message;
-  copyToast.classList.remove('hidden');
-  if (toastTimer) {
-    clearTimeout(toastTimer);
+function resolveTargetUsername() {
+  const params = new URLSearchParams(window.location.search);
+  const queryUser = params.get('u');
+  if (queryUser && queryUser.trim()) {
+    return queryUser.trim().replace(/^@/, '').toLowerCase();
   }
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  if (hash) {
+    return hash.replace(/^@/, '').toLowerCase();
+  }
+  return DEFAULT_PUBLIC_USERNAME;
+}
+
+function showToast(msg) {
+  copyToast.textContent = msg;
+  copyToast.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     copyToast.classList.add('hidden');
   }, 2200);
 }
 
-heroHandleBtn.addEventListener('click', async () => {
-  const handle = heroHandleText.textContent.trim();
-  if (!handle) return;
+profileHandleBtn.addEventListener('click', async () => {
+  const txt = profileHandleBtn.textContent.trim();
+  if (!txt) return;
   try {
-    await navigator.clipboard.writeText(handle);
-    showCopyToast(`تم نسخ المعرّف ${handle} ✓`);
+    await navigator.clipboard.writeText(txt);
+    showToast(`تم نسخ ${txt} ✓`);
   } catch {
-    showCopyToast('تعذر نسخ المعرّف');
+    showToast('تعذر النسخ');
   }
 });
 
-function readBioCache() {
-  try {
-    const raw = localStorage.getItem(BIO_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return {
-      profile: parsed.profile && typeof parsed.profile === 'object' ? parsed.profile : null,
-      links: Array.isArray(parsed.links) ? parsed.links : [],
-      raw,
-    };
-  } catch {
-    return null;
+function startTypewriterEffect(el, fullText) {
+  if (typewriterTimer) clearInterval(typewriterTimer);
+  el.classList.add('typewriter-active');
+  let idx = 0;
+  el.textContent = '';
+  typewriterTimer = setInterval(() => {
+    idx += 1;
+    el.textContent = fullText.slice(0, idx);
+    if (idx >= fullText.length) {
+      clearInterval(typewriterTimer);
+    }
+  }, 75);
+}
+
+function startAnimatedTitle(baseTitle) {
+  if (titleAnimTimer) clearInterval(titleAnimTimer);
+  let idx = 1;
+  let dir = 1;
+  titleAnimTimer = setInterval(() => {
+    document.title = baseTitle.slice(0, idx) || baseTitle[0] || 'wessam-bio';
+    idx += dir;
+    if (idx >= baseTitle.length) dir = -1;
+    if (idx <= 1) dir = 1;
+  }, 280);
+}
+
+function startCanvasEffect(effectType, effectColor) {
+  if (canvasAnimFrame) cancelAnimationFrame(canvasAnimFrame);
+  if (!effectType || effectType === 'none') {
+    bgEffectsCanvas.classList.add('hidden');
+    return;
   }
+
+  bgEffectsCanvas.classList.remove('hidden');
+  const ctx = bgEffectsCanvas.getContext('2d');
+  if (!ctx) return;
+
+  const resize = () => {
+    bgEffectsCanvas.width = window.innerWidth;
+    bgEffectsCanvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const count = effectType === 'rain' ? 90 : 65;
+  const particles = Array.from({ length: count }, () => ({
+    x: Math.random() * bgEffectsCanvas.width,
+    y: Math.random() * bgEffectsCanvas.height,
+    vx: effectType === 'rain' ? -0.6 : (Math.random() - 0.5) * 0.7,
+    vy: effectType === 'rain' ? 6 + Math.random() * 5 : 0.7 + Math.random() * 1.4,
+    size: effectType === 'rain' ? 12 + Math.random() * 10 : 1.5 + Math.random() * 2.5,
+    alpha: 0.25 + Math.random() * 0.55,
+  }));
+
+  const tick = () => {
+    ctx.clearRect(0, 0, bgEffectsCanvas.width, bgEffectsCanvas.height);
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      if (effectType === 'rain') {
+        ctx.strokeStyle = effectColor || '#dc2626';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 2, p.y + p.size);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = effectColor || '#e4e4e7';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y > bgEffectsCanvas.height + 20) {
+        p.y = -15;
+        p.x = Math.random() * bgEffectsCanvas.width;
+      }
+      if (p.x < -20) p.x = bgEffectsCanvas.width + 10;
+      if (p.x > bgEffectsCanvas.width + 20) p.x = -10;
+    }
+    canvasAnimFrame = requestAnimationFrame(tick);
+  };
+  tick();
 }
 
-function writeBioCache(profile, links) {
-  try {
-    const payload = JSON.stringify({ profile, links });
-    localStorage.setItem(BIO_CACHE_KEY, payload);
-    return payload;
-  } catch {
-    return '';
+function setupAudioControl(audioUrl, showControl) {
+  const safeAudio = sanitizeUrl(audioUrl || '');
+  if (!safeAudio) {
+    audioToggleBtn.classList.add('hidden');
+    bgAudioPlayer.removeAttribute('src');
+    return;
   }
+
+  bgAudioPlayer.src = safeAudio;
+  if (showControl !== false) {
+    audioToggleBtn.classList.remove('hidden');
+  }
+
+  let playing = false;
+  audioToggleBtn.addEventListener('click', async () => {
+    if (!playing) {
+      try {
+        await bgAudioPlayer.play();
+        playing = true;
+        audioIcon.textContent = '⏸️';
+        audioLabel.textContent = 'إيقاف الصوت';
+      } catch {
+        showToast('اضغط مرة أخرى لتشغيل الصوت');
+      }
+    } else {
+      bgAudioPlayer.pause();
+      playing = false;
+      audioIcon.textContent = '🔊';
+      audioLabel.textContent = 'تشغيل الصوت';
+    }
+  });
 }
 
-function showStatusCard(message, isError = false) {
-  linksFeedContainer.replaceChildren();
-  const card = document.createElement('div');
-  card.className = isError
-    ? 'md:col-span-2 bento-card rounded-2xl p-6 text-center border-red-500/40 bg-red-500/10 text-red-200 font-bold'
-    : 'md:col-span-2 bento-card rounded-2xl p-6 text-center text-red-300 font-bold';
-  card.textContent = message;
-  linksFeedContainer.appendChild(card);
-}
+function renderProfile(profile, links) {
+  const resolvedTheme = resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme);
+  applyThemeToDocument(resolvedTheme, false);
 
-function applyProfileTheme(profile) {
-  activeTheme = applyThemeToDocument(
-    resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme),
-    true
-  );
+  const accent = profile.accent_color || resolvedTheme.accentPrimary;
+  const textColor = profile.text_color || '#fafafa';
+  const bgColor = profile.bg_color || resolvedTheme.bgMain;
+  const iconColor = profile.icon_color || '#e4e4e7';
+  const effectColor = profile.bg_effect_color || accent;
 
-  const accent = activeTheme.accentPrimary;
-  heroAvatarRing.style.background = `linear-gradient(135deg, ${hexToRgba(
-    accent,
-    0.5
-  )}, ${hexToRgba(activeTheme.accentSecondary || accent, 0.22)})`;
-  heroAvatarRing.style.boxShadow = `0 12px 28px ${hexToRgba(accent, 0.14)}`;
-  heroHandleText.style.color = activeTheme.accentSecondary || accent;
+  profileBody.style.backgroundColor = bgColor;
+  profileBody.style.color = textColor;
 
-  const safeBannerUrl = sanitizeUrl(profile.banner_url || '');
-  if (safeBannerUrl) {
-    heroBannerImg.src = safeBannerUrl;
-    heroBannerImg.classList.remove('hidden');
+  // Custom Cursor
+  const safeCursor = sanitizeUrl(profile.cursor_url || '');
+  profileBody.style.cursor = safeCursor ? `url("${safeCursor}"), auto` : 'auto';
+
+  // Fullscreen Background Media
+  const safeBgMedia = sanitizeUrl(profile.background_url || '');
+  if (safeBgMedia) {
+    const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBgMedia);
+    if (isVideo) {
+      bgMediaVideo.src = safeBgMedia;
+      bgMediaVideo.classList.remove('hidden');
+      bgMediaImg.classList.add('hidden');
+    } else {
+      bgMediaImg.src = safeBgMedia;
+      bgMediaImg.classList.remove('hidden');
+      bgMediaVideo.classList.add('hidden');
+    }
   } else {
-    heroBannerImg.removeAttribute('src');
-    heroBannerImg.classList.add('hidden');
-    heroBannerWrap.style.background = `linear-gradient(135deg, ${hexToRgba(
-      accent,
-      0.16
-    )} 0%, ${activeTheme.bgElevated} 55%, ${activeTheme.bgMain} 100%)`;
+    bgMediaImg.classList.add('hidden');
+    bgMediaVideo.classList.add('hidden');
   }
 
-  heroAvatarInner.replaceChildren();
-  const safeAvatarUrl = sanitizeUrl(profile.avatar_url || '');
-  if (safeAvatarUrl) {
+  // Card Opacity, Blur & Gradient
+  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 50) / 100));
+  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 20)));
+  const cardBaseRgb = profile.swap_box_colors ? '10, 10, 14' : '18, 18, 21';
+
+  glassProfileCard.style.backdropFilter = `blur(${blurPx}px)`;
+  if (profile.enable_gradient) {
+    glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
+      accent,
+      opacityRatio * 0.38
+    )}, rgba(${cardBaseRgb}, ${opacityRatio}))`;
+  } else {
+    glassProfileCard.style.backgroundColor = `rgba(${cardBaseRgb}, ${opacityRatio})`;
+  }
+  glassProfileCard.style.borderColor = hexToRgba(accent, 0.25);
+
+  // Banner inside card
+  const safeBanner = sanitizeUrl(profile.banner_url || '');
+  if (safeBanner) {
+    cardBannerImg.src = safeBanner;
+    cardBannerWrap.classList.remove('hidden');
+  } else {
+    cardBannerWrap.classList.add('hidden');
+  }
+
+  // Avatar & Discord Decoration
+  avatarRing.style.borderColor = accent;
+  avatarInner.replaceChildren();
+  const safeAvatar = sanitizeUrl(profile.avatar_url || '');
+  if (safeAvatar) {
     const img = document.createElement('img');
-    img.src = safeAvatarUrl;
-    img.alt = String(profile.display_name || 'wessam alghamdy63');
+    img.src = safeAvatar;
+    img.alt = String(profile.display_name || profile.username);
     img.loading = 'eager';
     img.setAttribute('fetchpriority', 'high');
     img.decoding = 'async';
     img.className = 'w-full h-full object-cover';
-    heroAvatarInner.appendChild(img);
+    avatarInner.appendChild(img);
   } else {
-    const initial = (String(profile.display_name || 'W').trim()[0] || 'W').toUpperCase();
     const span = document.createElement('span');
     span.className = 'text-3xl font-black text-white';
-    span.textContent = initial;
-    heroAvatarInner.appendChild(span);
+    span.textContent = (String(profile.display_name || profile.username || 'W')[0] || 'W').toUpperCase();
+    avatarInner.appendChild(span);
   }
 
-  heroDisplayName.textContent = profile.display_name || 'wessam alghamdy63';
-  heroHandleText.textContent = profile.handle || '@wessam_alghamdy63';
-  heroBioText.textContent = profile.bio_text || '';
-  document.title = `${profile.display_name || 'wessam alghamdy63'} | الملف الشخصي`;
-}
-
-function extractDisplayDomain(safeHref) {
-  if (safeHref.toLowerCase().startsWith('mailto:')) {
-    return safeHref.slice(7).split('?')[0];
-  }
-  try {
-    return new URL(safeHref).hostname.replace(/^www\./, '');
-  } catch {
-    return safeHref;
-  }
-}
-
-function createCopyIconSvg() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', '15');
-  svg.setAttribute('height', '15');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-
-  const rect = document.createElementNS(ns, 'rect');
-  rect.setAttribute('x', '9');
-  rect.setAttribute('y', '9');
-  rect.setAttribute('width', '13');
-  rect.setAttribute('height', '13');
-  rect.setAttribute('rx', '2');
-  rect.setAttribute('ry', '2');
-
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
-  svg.appendChild(rect);
-  svg.appendChild(path);
-  return svg;
-}
-
-function createExternalArrowSvg() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.4');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-
-  const path1 = document.createElementNS(ns, 'path');
-  path1.setAttribute('d', 'M19 12H5');
-  const path2 = document.createElementNS(ns, 'path');
-  path2.setAttribute('d', 'm12 19-7-7 7-7');
-  svg.appendChild(path1);
-  svg.appendChild(path2);
-  return svg;
-}
-
-function createBentoLinkCard(link) {
-  const safeHref = sanitizeUrl(link.url);
-  if (!safeHref) return null;
-
-  const card = document.createElement('article');
-  card.className =
-    'group bento-card rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)] hover:border-white/20';
-  card.dataset.linkWrapper = String(link.id || '');
-
-  // Card Header: Icon on right, Badge + Copy button on left
-  const headerRow = document.createElement('div');
-  headerRow.className = 'flex items-start justify-between gap-3';
-
-  const iconBox = document.createElement('div');
-  iconBox.className =
-    'w-12 h-12 rounded-2xl border border-[var(--border-color)] group-hover:border-[var(--accent)] grid place-items-center shrink-0 transition-colors';
-  iconBox.style.backgroundColor = 'var(--accent-tint)';
-  iconBox.appendChild(
-    createBioIconElement(
-      link.icon_type || 'simple_icon',
-      link.icon_value,
-      link.icon_color || '#ffffff',
-      link.title,
-      'w-7 h-7'
-    )
-  );
-
-  const headerLeft = document.createElement('div');
-  headerLeft.className = 'flex items-center gap-2 shrink-0';
-
-  if (link.badge_text) {
-    const badge = document.createElement('span');
-    badge.className =
-      'px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent)] text-[var(--accent-contrast)]';
-    badge.textContent = String(link.badge_text);
-    headerLeft.appendChild(badge);
-  }
-
-  const copyBtn = document.createElement('button');
-  copyBtn.type = 'button';
-  copyBtn.title = 'نسخ الرابط';
-  copyBtn.ariaLabel = `نسخ رابط ${String(link.title || '')}`;
-  copyBtn.className =
-    'w-8 h-8 rounded-xl bg-[var(--bg-primary)] hover:bg-[var(--bg-card)] text-slate-300 hover:text-[var(--accent)] border border-[var(--border-color)] grid place-items-center transition cursor-pointer';
-  copyBtn.appendChild(createCopyIconSvg());
-  copyBtn.addEventListener('click', async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(safeHref);
-      copyBtn.classList.add('text-emerald-300', 'border-emerald-400/50');
-      showCopyToast(`تم نسخ رابط "${String(link.title || 'الزر')}" ✓`);
-      setTimeout(() => {
-        copyBtn.classList.remove('text-emerald-300', 'border-emerald-400/50');
-      }, 1600);
-    } catch {
-      showCopyToast('تعذر نسخ الرابط تلقائياً');
-    }
-  });
-  headerLeft.appendChild(copyBtn);
-
-  headerRow.appendChild(iconBox);
-  headerRow.appendChild(headerLeft);
-
-  // Card Body + Footer wrapped in clickable anchor
-  const anchor = document.createElement('a');
-  anchor.href = safeHref;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener noreferrer';
-  anchor.className = 'flex-1 flex flex-col justify-between gap-4 focus:outline-none';
-  anchor.addEventListener('click', () => {
-    if (link.id) {
-      void supabase.rpc('increment_bio_link_click', { link_id: link.id });
-    }
-  });
-
-  const bodyCol = document.createElement('div');
-  bodyCol.className = 'space-y-1.5 text-right';
-
-  const titleEl = document.createElement('h2');
-  titleEl.className =
-    'text-base sm:text-lg font-black text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors break-words';
-  titleEl.textContent = String(link.title || '');
-  bodyCol.appendChild(titleEl);
-
-  if (link.description) {
-    const descEl = document.createElement('p');
-    descEl.className = 'text-xs sm:text-sm font-bold text-[var(--text-secondary)] leading-relaxed break-words';
-    descEl.textContent = String(link.description);
-    bodyCol.appendChild(descEl);
-  }
-
-  const footerRow = document.createElement('div');
-  footerRow.className =
-    'pt-3 border-t border-[var(--border-color)] flex items-center justify-between gap-2';
-
-  const domainSpan = document.createElement('span');
-  domainSpan.dir = 'ltr';
-  domainSpan.className = 'text-xs font-bold text-slate-400 truncate';
-  domainSpan.textContent = extractDisplayDomain(safeHref);
-
-  const arrowSpan = document.createElement('span');
-  arrowSpan.className =
-    'text-slate-400 group-hover:text-[var(--accent)] group-hover:-translate-x-0.5 transition shrink-0';
-  arrowSpan.appendChild(createExternalArrowSvg());
-
-  footerRow.appendChild(domainSpan);
-  footerRow.appendChild(arrowSpan);
-
-  anchor.appendChild(bodyCol);
-  anchor.appendChild(footerRow);
-
-  card.appendChild(headerRow);
-  card.appendChild(anchor);
-  return card;
-}
-
-function renderCategories() {
-  const counts = new Map();
-  for (const l of allVisibleLinks) {
-    const cat = (l.category || 'عام').trim();
-    if (!cat) continue;
-    counts.set(cat, (counts.get(cat) || 0) + 1);
-  }
-
-  const categories = Array.from(counts.keys());
-  categoryFilterBar.replaceChildren();
-
-  if (categories.length <= 1) {
-    categoryFilterShell.classList.add('hidden');
-    return;
-  }
-
-  categoryFilterShell.classList.remove('hidden');
-
-  const allTabs = [
-    { name: 'الكل', count: allVisibleLinks.length },
-    ...categories.map((cat) => ({ name: cat, count: counts.get(cat) || 0 })),
-  ];
-
-  for (const tab of allTabs) {
-    const isActive = tab.name === activeCategory;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = isActive
-      ? 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bg-[var(--accent)] text-[var(--accent-contrast)] shadow-md'
-      : 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 cursor-pointer bg-transparent hover:bg-[var(--bg-elevated)] text-slate-300';
-
-    const labelSpan = document.createElement('span');
-    labelSpan.textContent = tab.name;
-
-    const countBadge = document.createElement('span');
-    countBadge.className = isActive
-      ? 'px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-black/20'
-      : 'px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-[var(--bg-primary)] text-slate-400';
-    countBadge.textContent = String(tab.count);
-
-    btn.appendChild(labelSpan);
-    btn.appendChild(countBadge);
-    btn.addEventListener('click', () => {
-      activeCategory = tab.name;
-      renderCategories();
-      renderLinks();
-    });
-    categoryFilterBar.appendChild(btn);
-  }
-}
-
-function renderLinks() {
-  linksFeedContainer.setAttribute('aria-busy', 'false');
-  linksFeedContainer.replaceChildren();
-  heroLinksCount.textContent = String(allVisibleLinks.length);
-
-  const filtered =
-    activeCategory === 'الكل'
-      ? allVisibleLinks
-      : allVisibleLinks.filter((l) => (l.category || 'عام').trim() === activeCategory);
-
-  if (filtered.length === 0) {
-    const emptyCard = document.createElement('div');
-    emptyCard.className = 'md:col-span-2 bento-card rounded-2xl p-10 text-center space-y-2';
-
-    const iconDiv = document.createElement('div');
-    iconDiv.className = 'text-3xl';
-    iconDiv.textContent = '🔗';
-
-    const titleP = document.createElement('p');
-    titleP.className = 'text-base font-extrabold text-[var(--text-primary)]';
-    titleP.textContent = 'لا توجد روابط مضافة حالياً.';
-
-    const subP = document.createElement('p');
-    subP.className = 'text-sm font-bold text-[var(--text-secondary)]';
-    subP.textContent = 'سيتم عرض الروابط والحسابات هنا فور إضافتها.';
-
-    emptyCard.appendChild(iconDiv);
-    emptyCard.appendChild(titleP);
-    emptyCard.appendChild(subP);
-    linksFeedContainer.appendChild(emptyCard);
-    return;
-  }
-
-  for (const link of filtered) {
-    const card = createBentoLinkCard(link);
-    if (card) {
-      linksFeedContainer.appendChild(card);
-    }
-  }
-}
-
-function syncAdminButton(user) {
-  if (isAdminUser(user)) {
-    profileAdminBtn.href = `${BASE}admin.html`;
-    profileAdminBtn.classList.remove('hidden');
+  if (profile.use_discord_decoration) {
+    discordDecorationRing.style.borderColor = accent;
+    discordDecorationRing.classList.remove('hidden');
   } else {
-    profileAdminBtn.classList.add('hidden');
+    discordDecorationRing.classList.add('hidden');
+  }
+
+  // Display Name & Effects
+  const displayName = profile.display_name || profile.username || 'wessam alghamdy63';
+  profileDisplayName.style.color = textColor;
+  if (profile.glow_username || profile.username_effect === 'glow') {
+    profileDisplayName.style.textShadow = `0 0 18px ${hexToRgba(accent, 0.75)}`;
+  } else {
+    profileDisplayName.style.textShadow = 'none';
+  }
+
+  if (profile.username_effect === 'typewriter') {
+    startTypewriterEffect(profileDisplayName, displayName);
+  } else {
+    profileDisplayName.classList.remove('typewriter-active');
+    profileDisplayName.textContent = displayName;
+  }
+
+  profileHandleBtn.textContent = `@${profile.username}`;
+  profileHandleBtn.style.color = accent;
+
+  // Badges
+  const badgesList = Array.isArray(profile.badges) ? profile.badges : [];
+  profileBadgesRow.replaceChildren();
+  if (badgesList.length > 0) {
+    profileBadgesRow.classList.remove('hidden');
+    profileBadgesRow.classList.add('flex');
+    for (const key of badgesList) {
+      const meta = BADGE_META[key];
+      if (!meta) continue;
+      const badgeEl = document.createElement('span');
+      badgeEl.className =
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-black/40 border border-white/15';
+      if (profile.glow_badges) {
+        badgeEl.style.boxShadow = `0 0 12px ${hexToRgba(accent, 0.45)}`;
+      }
+      badgeEl.textContent = `${meta.icon} ${meta.label}`;
+      profileBadgesRow.appendChild(badgeEl);
+    }
+  } else {
+    profileBadgesRow.classList.add('hidden');
+  }
+
+  // Bio & Location
+  profileBioText.textContent = profile.bio || '';
+  if (profile.location) {
+    profileLocationText.textContent = profile.location;
+    profileLocationRow.classList.remove('hidden');
+  } else {
+    profileLocationRow.classList.add('hidden');
+  }
+
+  // Discord Presence
+  if (profile.discord_id) {
+    discordIdLabel.textContent = profile.discord_id;
+    discordPresenceCard.classList.remove('hidden');
+  } else {
+    discordPresenceCard.classList.add('hidden');
+  }
+
+  // Views & UID
+  profileViewsCount.textContent = String(Number(profile.views_count || 0));
+  profileUidTag.textContent = `UID #${Number(profile.uid || 779895)}`;
+
+  // Animated Title
+  const fullTitle = `${displayName} | @${profile.username}`;
+  if (profile.animated_title) {
+    startAnimatedTitle(fullTitle);
+  } else {
+    document.title = fullTitle;
+  }
+
+  // Canvas & Audio
+  startCanvasEffect(profile.bg_effect, effectColor);
+  setupAudioControl(profile.audio_url, profile.volume_control);
+
+  // Links: Social Icons Row + Detailed Link Cards
+  socialIconsRow.replaceChildren();
+  linkCardsList.replaceChildren();
+
+  for (const link of links) {
+    const safeHref = sanitizeUrl(link.url);
+    if (!safeHref) continue;
+
+    const effectiveIconColor = profile.monochrome_icons
+      ? iconColor
+      : link.icon_color || iconColor;
+
+    // 1. Social Icon Button in Row
+    const iconLink = document.createElement('a');
+    iconLink.href = safeHref;
+    iconLink.target = '_blank';
+    iconLink.rel = 'noopener noreferrer';
+    iconLink.title = String(link.title || '');
+    iconLink.className =
+      'w-11 h-11 rounded-2xl bg-black/35 hover:bg-black/60 border border-white/15 grid place-items-center transition hover:-translate-y-0.5';
+    if (profile.glow_socials) {
+      iconLink.style.boxShadow = `0 0 14px ${hexToRgba(effectiveIconColor, 0.35)}`;
+    }
+    iconLink.appendChild(
+      createBioIconElement(
+        link.icon_type || 'simple_icon',
+        link.icon_value || link.platform_slug || 'link',
+        effectiveIconColor,
+        link.title,
+        'w-5 h-5'
+      )
+    );
+    iconLink.addEventListener('click', () => {
+      if (link.id) {
+        void supabase.rpc('increment_bio_link_click', { link_id: link.id });
+      }
+    });
+    socialIconsRow.appendChild(iconLink);
+
+    // 2. Link Card in List
+    const cardRow = document.createElement('div');
+    cardRow.className =
+      'group flex items-center justify-between gap-3 rounded-2xl bg-black/35 hover:bg-black/55 border border-white/10 px-4 py-3 transition';
+
+    const anchor = document.createElement('a');
+    anchor.href = safeHref;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.className = 'flex items-center gap-3 min-w-0 flex-1 text-right';
+    anchor.addEventListener('click', () => {
+      if (link.id) {
+        void supabase.rpc('increment_bio_link_click', { link_id: link.id });
+      }
+    });
+
+    const miniIcon = document.createElement('div');
+    miniIcon.className =
+      'w-10 h-10 rounded-xl bg-black/45 border border-white/10 grid place-items-center shrink-0';
+    miniIcon.appendChild(
+      createBioIconElement(
+        link.icon_type || 'simple_icon',
+        link.icon_value || link.platform_slug || 'link',
+        effectiveIconColor,
+        link.title,
+        'w-5 h-5'
+      )
+    );
+
+    const textCol = document.createElement('div');
+    textCol.className = 'min-w-0 flex-1';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'flex flex-wrap items-center gap-2';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'text-sm font-extrabold truncate';
+    titleSpan.textContent = String(link.title || '');
+    titleWrap.appendChild(titleSpan);
+
+    if (link.badge_text) {
+      const b = document.createElement('span');
+      b.className = 'px-2 py-0.5 rounded-full text-[10px] font-black';
+      b.style.backgroundColor = accent;
+      b.style.color = resolvedTheme.accentContrast;
+      b.textContent = String(link.badge_text);
+      titleWrap.appendChild(b);
+    }
+    textCol.appendChild(titleWrap);
+
+    if (link.description) {
+      const desc = document.createElement('p');
+      desc.className = 'text-xs font-bold opacity-70 truncate mt-0.5';
+      desc.textContent = String(link.description);
+      textCol.appendChild(desc);
+    }
+
+    anchor.appendChild(miniIcon);
+    anchor.appendChild(textCol);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.title = 'نسخ الرابط';
+    copyBtn.className =
+      'px-2.5 py-1 rounded-xl bg-black/45 hover:bg-black/75 border border-white/10 text-[11px] font-extrabold shrink-0 transition cursor-pointer';
+    copyBtn.textContent = 'نسخ';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(safeHref);
+        showToast(`تم نسخ رابط "${String(link.title || '')}" ✓`);
+      } catch {
+        showToast('تعذر النسخ');
+      }
+    });
+
+    cardRow.appendChild(anchor);
+    cardRow.appendChild(copyBtn);
+    linkCardsList.appendChild(cardRow);
   }
 }
 
-async function runBackgroundSecurityChecks() {
-  await initSecurityShield();
-  const manifestCheck = await verifyRuntimeManifest(BASE);
-  if (!manifestCheck.ok) {
-    showStatusCard(`⚠️ تحذير أمني: ${manifestCheck.reason}`, true);
-  }
-}
-
-async function syncAuthStateInBackground() {
+async function syncTopCta() {
   try {
-    const { data: authData } = await supabase.auth.getUser();
-    syncAdminButton(authData?.user ?? null);
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      topCtaBtn.href = `${BASE}admin.html`;
+      topCtaLabel.textContent = 'لوحة التحكم';
+    } else {
+      topCtaBtn.href = `${BASE}login.html`;
+      topCtaLabel.textContent = 'إنشاء صفحتك مجاناً';
+    }
   } catch {
-    syncAdminButton(null);
+    topCtaBtn.href = `${BASE}login.html`;
   }
-
-  supabase.auth.onAuthStateChange((_event, session) => {
-    syncAdminButton(session?.user ?? null);
-  });
 }
 
-async function fetchFreshProfileAndLinks() {
+async function loadPublicProfile() {
+  const targetUsername = resolveTargetUsername();
+  const cacheKey = `wessam_bio_platform_cache_v1:${targetUsername}`;
+
+  let cachedRaw = '';
+  try {
+    cachedRaw = localStorage.getItem(cacheKey) || '';
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed?.profile) {
+        renderProfile(parsed.profile, parsed.links || []);
+      }
+    }
+  } catch {
+    // Ignore cache parse error
+  }
+
+  void initSecurityShield().then(() => verifyRuntimeManifest(BASE));
+  void syncTopCta();
+
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
-    const [{ data: profileData, error: profileError }, { data: linksData, error: linksError }] =
-      await Promise.all([
-        supabase
-          .from('bio_profile')
-          .select('id, display_name, handle, bio_text, avatar_url, banner_url, theme_id, custom_theme, accent_color')
-          .eq('id', 1)
-          .abortSignal(controller.signal)
-          .maybeSingle(),
-        supabase
-          .from('bio_links')
-          .select('id, title, description, url, category, icon_type, icon_value, icon_color, badge_text, sort_order, is_visible')
-          .eq('is_visible', true)
-          .order('sort_order', { ascending: true })
-          .order('created_at', { ascending: true })
-          .abortSignal(controller.signal),
-      ]);
+    const { data: profileData, error: profileErr } = await supabase
+      .from('profiles')
+      .select('*')
+      .ilike('username', targetUsername)
+      .abortSignal(controller.signal)
+      .maybeSingle();
 
-    return { profileData, profileError, linksData, linksError };
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function loadProfilePage() {
-  const cached = readBioCache();
-  if (cached && cached.profile) {
-    currentProfile = { ...DEFAULT_PROFILE, ...cached.profile };
-    allVisibleLinks = cached.links;
-    applyProfileTheme(currentProfile);
-    renderCategories();
-    renderLinks();
-  }
-
-  void runBackgroundSecurityChecks();
-  void syncAuthStateInBackground();
-
-  try {
-    const { profileData, linksData, linksError } = await fetchFreshProfileAndLinks();
-
-    if (linksError && !cached) {
-      applyProfileTheme(currentProfile);
-      showStatusCard('تعذر تحميل الروابط حالياً.');
+    if (profileErr || !profileData) {
+      if (!cachedRaw) {
+        profileDisplayName.textContent = 'المستخدم غير موجود';
+        profileBioText.textContent = `لم يتم العثور على ملف شخصي بالمعرّف @${targetUsername}`;
+      }
       return;
     }
 
-    const freshProfile = profileData ? { ...DEFAULT_PROFILE, ...profileData } : currentProfile;
-    const freshLinks = Array.isArray(linksData) ? linksData : allVisibleLinks;
-    const serializedFresh = JSON.stringify({ profile: freshProfile, links: freshLinks });
+    const { data: linksData } = await supabase
+      .from('bio_links')
+      .select('id, title, description, url, platform_slug, icon_type, icon_value, icon_color, badge_text, sort_order, is_visible')
+      .eq('user_id', profileData.id)
+      .eq('is_visible', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true })
+      .abortSignal(controller.signal);
 
-    if (!cached || cached.raw !== serializedFresh) {
-      currentProfile = freshProfile;
-      allVisibleLinks = freshLinks;
-      applyProfileTheme(currentProfile);
-      renderCategories();
-      renderLinks();
-      writeBioCache(currentProfile, allVisibleLinks);
+    const freshLinks = Array.isArray(linksData) ? linksData : [];
+    const serialized = JSON.stringify({ profile: profileData, links: freshLinks });
+    if (serialized !== cachedRaw) {
+      renderProfile(profileData, freshLinks);
+      try {
+        localStorage.setItem(cacheKey, serialized);
+      } catch {
+        // Ignore storage quota
+      }
     }
-  } catch {
-    if (!cached) {
-      applyProfileTheme(currentProfile);
-      showStatusCard('تعذر الاتصال بقاعدة البيانات حالياً.');
-    }
+
+    void supabase.rpc('increment_profile_view', { target_username: profileData.username });
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-void loadProfilePage();
+void loadPublicProfile();
