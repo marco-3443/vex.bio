@@ -23,11 +23,10 @@ const BASE = import.meta.env.BASE_URL;
 const MAX_ASSET_BYTES = 15 * 1024 * 1024;
 
 const BADGE_CATALOG = [
-  { id: 'early', icon: '⚡', label: 'عضو مبكر' },
+  { id: 'early_supporter', icon: '⚡', label: 'عضو مبكر' },
   { id: 'verified', icon: '✓', label: 'حساب موثّق' },
   { id: 'creator', icon: '🎨', label: 'صانع محتوى' },
   { id: 'developer', icon: '💻', label: 'مطوّر' },
-  { id: 'supporter', icon: '💎', label: 'داعم' },
   { id: 'translator', icon: '🌐', label: 'مُعرّب' },
 ];
 
@@ -208,7 +207,7 @@ let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
 let selectedIconColor = '#e4e4e7';
 let selectedThemeId = DEFAULT_THEME_ID;
-let selectedBadges = ['early', 'creator'];
+let selectedBadges = ['early_supporter', 'creator'];
 let platformBadgesState = [];
 let grantTargetProfile = null;
 let grantTargetBadges = [];
@@ -957,7 +956,14 @@ function renderBadgesGrid() {
     if (b.is_exclusive) {
       const tag = document.createElement('div');
       tag.className = 'text-[10px] font-bold text-[#f43f5e]';
-      tag.textContent = locked ? '🔒 حصرية — تُمنح من الإدارة' : '👑 حصرية';
+      if (locked) {
+        tag.textContent =
+          b.id === 'early_supporter'
+            ? '🔒 حصرية — لأول 10 أعضاء في المنصة'
+            : '🔒 حصرية — تُمنح من الإدارة';
+      } else {
+        tag.textContent = '👑 حصرية';
+      }
       textCol.appendChild(tag);
     }
 
@@ -1519,7 +1525,8 @@ async function loadUserProfile() {
   syncClickToEnterVisibility();
 
   selectedThemeId = p.theme_id || DEFAULT_THEME_ID;
-  selectedBadges = Array.isArray(p.badges) ? [...p.badges] : ['early', 'verified', 'creator'];
+  selectedBadges = Array.isArray(p.badges) ? [...p.badges] : ['creator'];
+  invalidateProfileCache(p.username);
   inputDiscordId.value = p.discord_id || '';
   inputLanguage.value = p.language || 'ar';
 
