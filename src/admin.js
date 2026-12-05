@@ -1,5 +1,5 @@
 import './style.css';
-import { ensureUserProfile, supabase } from './supabaseClient.js';
+import { ensureUserProfile, isAdminUser, supabase } from './supabaseClient.js';
 import {
   createBioIconElement,
   createSimpleIconSvgElement,
@@ -169,6 +169,19 @@ const ovClicks = document.getElementById('ovClicks');
 const analyticsRowsList = document.getElementById('analyticsRowsList');
 const badgesToggleGrid = document.getElementById('badgesToggleGrid');
 const btnSaveBadges = document.getElementById('btnSaveBadges');
+const founderBadgesSection = document.getElementById('founderBadgesSection');
+const createBadgeForm = document.getElementById('createBadgeForm');
+const badgeNewName = document.getElementById('badgeNewName');
+const badgeNewColor = document.getElementById('badgeNewColor');
+const badgeNewIcon = document.getElementById('badgeNewIcon');
+const badgeNewExclusive = document.getElementById('badgeNewExclusive');
+const adminBadgesManageList = document.getElementById('adminBadgesManageList');
+const grantBadgeSearchForm = document.getElementById('grantBadgeSearchForm');
+const grantSearchUsername = document.getElementById('grantSearchUsername');
+const grantTargetResult = document.getElementById('grantTargetResult');
+const grantTargetHeader = document.getElementById('grantTargetHeader');
+const grantUserBadgesGrid = document.getElementById('grantUserBadgesGrid');
+const btnSaveGrantedBadges = document.getElementById('btnSaveGrantedBadges');
 const fileImageHostUpload = document.getElementById('fileImageHostUpload');
 const hostedImagesGrid = document.getElementById('hostedImagesGrid');
 const saveTemplateForm = document.getElementById('saveTemplateForm');
@@ -195,7 +208,10 @@ let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
 let selectedIconColor = '#e4e4e7';
 let selectedThemeId = DEFAULT_THEME_ID;
-let selectedBadges = ['early', 'verified', 'creator'];
+let selectedBadges = ['early', 'creator'];
+let platformBadgesState = [];
+let grantTargetProfile = null;
+let grantTargetBadges = [];
 let draggedIndex = null;
 
 function showToast(msg, type = 'success') {
@@ -872,22 +888,88 @@ function renderAdminLinks() {
 
 // ---------------- Badges, Analytics, Image Host, Templates, Settings ----------------
 
+function parseBadgeIconNode(iconSvg, color, sizePx = 18) {
+  const raw = String(iconSvg || '').trim();
+  const safeColor = normalizeHex(color, '#f43f5e');
+  if (raw.startsWith('<svg')) {
+    try {
+      const parsed = new DOMParser().parseFromString(raw, 'image/svg+xml');
+      const svgEl = parsed.documentElement;
+      if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+        svgEl.removeAttribute('onload');
+        svgEl.removeAttribute('onerror');
+        svgEl.setAttribute('width', String(sizePx));
+        svgEl.setAttribute('height', String(sizePx));
+        svgEl.style.width = `${sizePx}px`;
+        svgEl.style.height = `${sizePx}px`;
+        svgEl.style.color = safeColor;
+        svgEl.style.display = 'block';
+        return document.importNode(svgEl, true);
+      }
+    } catch {
+      // Fallback to text span
+    }
+  }
+  const span = document.createElement('span');
+  span.className = 'text-sm leading-none';
+  span.style.color = safeColor;
+  span.textContent = raw || '✦';
+  return span;
+}
+
+function getEffectiveBadgesList() {
+  if (platformBadgesState.length > 0) return platformBadgesState;
+  return BADGE_CATALOG.map((b) => ({
+    id: b.id,
+    name: b.label,
+    icon_svg: b.icon,
+    color: '#f43f5e',
+    is_exclusive: b.id === 'verified',
+  }));
+}
+
 function renderBadgesGrid() {
   badgesToggleGrid.replaceChildren();
-  for (const b of BADGE_CATALOG) {
+  const adminFlag = isAdminUser(currentUser);
+  const catalog = getEffectiveBadgesList();
+
+  for (const b of catalog) {
     const active = selectedBadges.includes(b.id);
+    const locked = Boolean(b.is_exclusive) && !adminFlag;
+
     const label = document.createElement('label');
-    label.className = `flex items-center justify-between gap-2 rounded-2xl p-3.5 border cursor-pointer ${
-      active ? 'bg-[#18181c] border-[var(--accent)]' : 'bg-[#09090b] border-white/10'
-    }`;
-    const left = document.createElement('span');
-    left.className = 'text-xs font-black';
-    left.textContent = `${b.icon} ${b.label}`;
+    label.className = `flex items-center justify-between gap-2 rounded-2xl p-3.5 border ${
+      locked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+    } ${active ? 'bg-[#18181c] border-[var(--accent)]' : 'bg-[#09090b] border-white/10'}`;
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-2.5 min-w-0';
+    left.appendChild(parseBadgeIconNode(b.icon_svg, b.color, 18));
+
+    const textCol = document.createElement('div');
+    textCol.className = 'min-w-0';
+
+    const title = document.createElement('div');
+    title.className = 'text-xs font-black truncate';
+    title.textContent = b.name;
+    textCol.appendChild(title);
+
+    if (b.is_exclusive) {
+      const tag = document.createElement('div');
+      tag.className = 'text-[10px] font-bold text-[#f43f5e]';
+      tag.textContent = locked ? '🔒 حصرية — تُمنح من الإدارة' : '👑 حصرية';
+      textCol.appendChild(tag);
+    }
+
+    left.appendChild(textCol);
+
     const chk = document.createElement('input');
     chk.type = 'checkbox';
     chk.checked = active;
-    chk.className = 'accent-[#dc2626]';
+    chk.disabled = locked;
+    chk.className = 'accent-[#dc2626] shrink-0';
     chk.addEventListener('change', () => {
+      if (locked) return;
       if (chk.checked) {
         if (!selectedBadges.includes(b.id)) selectedBadges.push(b.id);
       } else {
@@ -895,22 +977,212 @@ function renderBadgesGrid() {
       }
       renderBadgesGrid();
     });
+
     label.appendChild(left);
     label.appendChild(chk);
     badgesToggleGrid.appendChild(label);
   }
+
+  renderFounderBadgesManager();
+}
+
+function renderFounderBadgesManager() {
+  if (!founderBadgesSection) return;
+  if (!isAdminUser(currentUser)) {
+    founderBadgesSection.classList.add('hidden');
+    return;
+  }
+  founderBadgesSection.classList.remove('hidden');
+
+  if (!adminBadgesManageList) return;
+  adminBadgesManageList.replaceChildren();
+  for (const b of getEffectiveBadgesList()) {
+    const card = document.createElement('div');
+    card.className = 'rounded-2xl bg-[#09090b] border border-white/10 p-3 flex items-center justify-between gap-2';
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-2 min-w-0';
+    left.appendChild(parseBadgeIconNode(b.icon_svg, b.color, 18));
+
+    const nameCol = document.createElement('div');
+    nameCol.className = 'min-w-0';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'text-xs font-black truncate';
+    nameEl.textContent = b.name;
+    const metaEl = document.createElement('div');
+    metaEl.className = 'text-[10px] font-bold text-zinc-500';
+    metaEl.textContent = b.is_exclusive ? `${b.id} • حصرية` : `${b.id} • عامة`;
+    nameCol.appendChild(nameEl);
+    nameCol.appendChild(metaEl);
+    left.appendChild(nameCol);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'px-2.5 py-1 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 text-[11px] font-black cursor-pointer shrink-0';
+    delBtn.textContent = 'حذف';
+    delBtn.addEventListener('click', async () => {
+      const { error } = await supabase.from('platform_badges').delete().eq('id', b.id);
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      await loadPlatformBadges();
+      showToast('تم حذف الشارة ✓');
+    });
+
+    card.appendChild(left);
+    card.appendChild(delBtn);
+    adminBadgesManageList.appendChild(card);
+  }
+}
+
+function renderGrantUserBadgesGrid() {
+  if (!grantUserBadgesGrid) return;
+  grantUserBadgesGrid.replaceChildren();
+  for (const b of getEffectiveBadgesList()) {
+    const active = grantTargetBadges.includes(b.id);
+    const label = document.createElement('label');
+    label.className = `flex items-center justify-between gap-2 rounded-2xl p-3 border cursor-pointer ${
+      active ? 'bg-[#18181c] border-[var(--accent)]' : 'bg-[#09090b] border-white/10'
+    }`;
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-2 min-w-0';
+    left.appendChild(parseBadgeIconNode(b.icon_svg, b.color, 18));
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'text-xs font-black truncate';
+    nameSpan.textContent = b.is_exclusive ? `${b.name} (حصرية)` : b.name;
+    left.appendChild(nameSpan);
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = active;
+    chk.className = 'accent-[#dc2626]';
+    chk.addEventListener('change', () => {
+      if (chk.checked) {
+        if (!grantTargetBadges.includes(b.id)) grantTargetBadges.push(b.id);
+      } else {
+        grantTargetBadges = grantTargetBadges.filter((x) => x !== b.id);
+      }
+      renderGrantUserBadgesGrid();
+    });
+
+    label.appendChild(left);
+    label.appendChild(chk);
+    grantUserBadgesGrid.appendChild(label);
+  }
+}
+
+if (createBadgeForm) {
+  createBadgeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isAdminUser(currentUser)) return;
+    const name = badgeNewName.value.trim();
+    const iconSvg = badgeNewIcon.value.trim();
+    const color = normalizeHex(badgeNewColor.value, '#f43f5e');
+    const isExclusive = Boolean(badgeNewExclusive.checked);
+    const slugBase = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    const id = `${slugBase || 'badge'}_${Date.now().toString(36).slice(-4)}`;
+
+    const { error } = await supabase.from('platform_badges').insert({
+      id,
+      name,
+      icon_svg: iconSvg,
+      color,
+      is_exclusive: isExclusive,
+    });
+    if (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+    createBadgeForm.reset();
+    badgeNewColor.value = '#f43f5e';
+    badgeNewExclusive.checked = true;
+    await loadPlatformBadges();
+    showToast('تم إنشاء الشارة بنجاح ✓');
+  });
+}
+
+if (grantBadgeSearchForm) {
+  grantBadgeSearchForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isAdminUser(currentUser)) return;
+    const query = grantSearchUsername.value.trim().replace(/^@+/, '').toLowerCase();
+    if (!query) return;
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, username, display_name, badges')
+      .ilike('username', query)
+      .maybeSingle();
+
+    if (error || !data) {
+      grantTargetResult.classList.add('hidden');
+      showToast('لم يتم العثور على المستخدم', 'error');
+      return;
+    }
+
+    grantTargetProfile = data;
+    grantTargetBadges = Array.isArray(data.badges) ? [...data.badges] : [];
+    grantTargetHeader.textContent = `${data.display_name || data.username} (@${data.username})`;
+    grantTargetResult.classList.remove('hidden');
+    renderGrantUserBadgesGrid();
+  });
+}
+
+if (btnSaveGrantedBadges) {
+  btnSaveGrantedBadges.addEventListener('click', async () => {
+    if (!isAdminUser(currentUser) || !grantTargetProfile) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ badges: grantTargetBadges })
+      .eq('id', grantTargetProfile.id);
+
+    if (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+    invalidateProfileCache(grantTargetProfile.username);
+    if (grantTargetProfile.id === currentUser.id) {
+      selectedBadges = [...grantTargetBadges];
+      renderBadgesGrid();
+    }
+    showToast(`تم حفظ شارات @${grantTargetProfile.username} ✓`);
+  });
 }
 
 btnSaveBadges.addEventListener('click', async () => {
-  const { error } = await supabase
+  const exclusiveIds = new Set(
+    getEffectiveBadgesList()
+      .filter((b) => b.is_exclusive)
+      .map((b) => b.id)
+  );
+  const existingProfileBadges = Array.isArray(currentProfile?.badges) ? currentProfile.badges : [];
+  const adminFlag = isAdminUser(currentUser);
+  const finalBadges = adminFlag
+    ? selectedBadges
+    : selectedBadges.filter((id) => !exclusiveIds.has(id) || existingProfileBadges.includes(id));
+
+  const { data, error } = await supabase
     .from('profiles')
-    .update({ badges: selectedBadges })
-    .eq('id', currentUser.id);
+    .update({ badges: finalBadges })
+    .eq('id', currentUser.id)
+    .select('badges')
+    .single();
   if (error) {
     showToast(error.message, 'error');
     return;
   }
+  if (data && Array.isArray(data.badges)) {
+    selectedBadges = [...data.badges];
+    if (currentProfile) currentProfile.badges = [...data.badges];
+  }
   invalidateProfileCache(currentProfile?.username);
+  renderBadgesGrid();
   showToast('تم حفظ الشارات ✓');
 });
 
@@ -1279,6 +1551,15 @@ async function loadHostedImages() {
   renderHostedImages();
 }
 
+async function loadPlatformBadges() {
+  const { data } = await supabase
+    .from('platform_badges')
+    .select('*')
+    .order('created_at', { ascending: true });
+  platformBadgesState = data || [];
+  renderBadgesGrid();
+}
+
 async function loadTemplates() {
   const { data } = await supabase
     .from('profile_templates')
@@ -1302,6 +1583,7 @@ async function initAdminDashboard() {
 
   renderLinkedIdentities();
   await Promise.all([
+    loadPlatformBadges(),
     loadUserProfile(),
     loadLinks(),
     loadHostedImages(),

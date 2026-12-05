@@ -46,6 +46,7 @@ const avatarRing = document.getElementById('avatarRing');
 const avatarInner = document.getElementById('avatarInner');
 const discordDecorationRing = document.getElementById('discordDecorationRing');
 const profileDisplayName = document.getElementById('profileDisplayName');
+const profileBadgesPill = document.getElementById('profileBadgesPill');
 const profileBioText = document.getElementById('profileBioText');
 const profileLocationRow = document.getElementById('profileLocationRow');
 const profileLocationText = document.getElementById('profileLocationText');
@@ -357,7 +358,36 @@ function setupClickToEnter(profile, isFreshResponse = false) {
   }
 }
 
-function renderProfile(profile, links, isFreshResponse = false) {
+function parseBadgeIconNode(iconSvg, color, sizePx = 18) {
+  const raw = String(iconSvg || '').trim();
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(color || '')) ? color : '#f43f5e';
+  if (raw.startsWith('<svg')) {
+    try {
+      const parsed = new DOMParser().parseFromString(raw, 'image/svg+xml');
+      const svgEl = parsed.documentElement;
+      if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+        svgEl.removeAttribute('onload');
+        svgEl.removeAttribute('onerror');
+        svgEl.setAttribute('width', String(sizePx));
+        svgEl.setAttribute('height', String(sizePx));
+        svgEl.style.width = `${sizePx}px`;
+        svgEl.style.height = `${sizePx}px`;
+        svgEl.style.color = safeColor;
+        svgEl.style.display = 'block';
+        return document.importNode(svgEl, true);
+      }
+    } catch {
+      // Fallback to text span
+    }
+  }
+  const span = document.createElement('span');
+  span.className = 'text-sm leading-none';
+  span.style.color = safeColor;
+  span.textContent = raw || '✦';
+  return span;
+}
+
+function renderProfile(profile, links, platformBadges = [], isFreshResponse = false) {
   const resolvedTheme = resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme);
   applyThemeToDocument(resolvedTheme, false);
 
@@ -452,6 +482,38 @@ function renderProfile(profile, links, isFreshResponse = false) {
   } else {
     profileDisplayName.classList.remove('typewriter-active');
     profileDisplayName.textContent = displayName;
+  }
+
+  // Badges Pill
+  if (profileBadgesPill) {
+    profileBadgesPill.replaceChildren();
+    const userBadgeIds = Array.isArray(profile.badges) ? profile.badges : [];
+    const badgeMap = new Map(
+      (Array.isArray(platformBadges) ? platformBadges : []).map((b) => [b.id, b])
+    );
+    let renderedCount = 0;
+
+    for (const badgeId of userBadgeIds) {
+      const badgeDef = badgeMap.get(badgeId);
+      if (!badgeDef) continue;
+      const item = document.createElement('span');
+      item.className = 'guns-badge-item';
+      item.setAttribute('data-tooltip', String(badgeDef.name || badgeId));
+      item.setAttribute('aria-label', String(badgeDef.name || badgeId));
+      const badgeColor = badgeDef.color || accent;
+      if (profile.glow_badges) {
+        item.style.filter = `drop-shadow(0 0 6px ${badgeColor})`;
+      }
+      item.appendChild(parseBadgeIconNode(badgeDef.icon_svg, badgeColor, 18));
+      profileBadgesPill.appendChild(item);
+      renderedCount += 1;
+    }
+
+    if (renderedCount > 0) {
+      profileBadgesPill.classList.remove('hidden');
+    } else {
+      profileBadgesPill.classList.add('hidden');
+    }
   }
 
   // Bio & Location
@@ -791,7 +853,7 @@ async function loadPublicProfile(targetUsername) {
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
       if (parsed?.profile) {
-        renderProfile(parsed.profile, parsed.links || []);
+        renderProfile(parsed.profile, parsed.links || [], parsed.platformBadges || []);
       }
     }
   } catch {
@@ -820,19 +882,31 @@ async function loadPublicProfile(targetUsername) {
       return;
     }
 
-    const { data: linksData } = await supabase
-      .from('bio_links')
-      .select('id, title, description, url, platform_slug, icon_type, icon_value, icon_color, badge_text, sort_order, is_visible')
-      .eq('user_id', profileData.id)
-      .eq('is_visible', true)
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true })
-      .abortSignal(controller.signal);
+    const [{ data: linksData }, { data: badgesData }] = await Promise.all([
+      supabase
+        .from('bio_links')
+        .select('id, title, description, url, platform_slug, icon_type, icon_value, icon_color, badge_text, sort_order, is_visible')
+        .eq('user_id', profileData.id)
+        .eq('is_visible', true)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true })
+        .abortSignal(controller.signal),
+      supabase
+        .from('platform_badges')
+        .select('id, name, icon_svg, color, is_exclusive')
+        .order('created_at', { ascending: true })
+        .abortSignal(controller.signal),
+    ]);
 
     const freshLinks = Array.isArray(linksData) ? linksData : [];
-    const serialized = JSON.stringify({ profile: profileData, links: freshLinks });
+    const freshBadges = Array.isArray(badgesData) ? badgesData : [];
+    const serialized = JSON.stringify({
+      profile: profileData,
+      links: freshLinks,
+      platformBadges: freshBadges,
+    });
     if (serialized !== cachedRaw) {
-      renderProfile(profileData, freshLinks, true);
+      renderProfile(profileData, freshLinks, freshBadges, true);
       try {
         localStorage.setItem(cacheKey, serialized);
       } catch {

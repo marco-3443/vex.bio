@@ -457,12 +457,68 @@
           <div class="bento-card rounded-3xl p-6 space-y-5">
             <div>
               <h1 class="text-xl font-black">🏅 الشارات</h1>
-              <p class="text-xs font-bold text-zinc-400 mt-0.5">فعّل الشارات التي ترغب بإظهارها في بطاقتك.</p>
+              <p class="text-xs font-bold text-zinc-400 mt-0.5">فعّل الشارات العامة، بينما تُمنح الشارات الحصرية من الإدارة.</p>
             </div>
             <div id="badgesToggleGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
             <button id="btnSaveBadges" type="button" class="action-primary py-2.5 px-6 text-sm">
               💾 حفظ الشارات
             </button>
+          </div>
+
+          <!-- Founder-Only Badges Management -->
+          <div id="founderBadgesSection" class="hidden space-y-5">
+            <!-- 1. Create Custom Badge -->
+            <div class="bento-card rounded-3xl p-6 space-y-4">
+              <div>
+                <h2 class="text-lg font-black text-[#f43f5e]">👑 صانع الشارات المخصصة (المؤسس)</h2>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">أنشئ شارات جديدة بأيقونات SVG مخصصة أو احذف الشارات الحالية.</p>
+              </div>
+              <form id="createBadgeForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label for="badgeNewName" class="block text-xs font-extrabold text-zinc-300 mb-1">اسم الشارة</label>
+                  <input id="badgeNewName" type="text" required maxlength="40" placeholder="مثلاً: داعم ذهبي" class="field-control text-xs" />
+                </div>
+                <div>
+                  <label for="badgeNewColor" class="block text-xs font-extrabold text-zinc-300 mb-1">لون الشارة</label>
+                  <input id="badgeNewColor" type="color" value="#f43f5e" class="w-full h-10 rounded-xl bg-[#09090b] border border-white/10 p-1 cursor-pointer" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="badgeNewIcon" class="block text-xs font-extrabold text-zinc-300 mb-1">كود SVG أو رمز الشارة</label>
+                  <input id="badgeNewIcon" type="text" required dir="ltr" placeholder='<svg viewBox="0 0 24 24" fill="currentColor"><path d="..."/></svg>' class="field-control text-xs" />
+                </div>
+                <label class="sm:col-span-2 flex items-center justify-between gap-2 rounded-2xl bg-[#09090b] border border-white/10 px-4 py-2.5 text-xs font-extrabold cursor-pointer">
+                  <span>شارة حصرية (تُمنح من الإدارة فقط)</span>
+                  <input id="badgeNewExclusive" type="checkbox" checked class="accent-[#dc2626]" />
+                </label>
+                <button type="submit" class="sm:col-span-2 action-primary py-2.5 text-xs">
+                  + إنشاء الشارة
+                </button>
+              </form>
+              <div id="adminBadgesManageList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2"></div>
+            </div>
+
+            <!-- 2. Grant / Revoke User Badges -->
+            <div class="bento-card rounded-3xl p-6 space-y-4">
+              <div>
+                <h2 class="text-lg font-black">🎖️ منح وسحب الشارات للمستخدمين</h2>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">ابحث باسم المستخدم لمنح أو سحب أي شارة (بما فيها الحصرية).</p>
+              </div>
+              <form id="grantBadgeSearchForm" class="flex flex-wrap gap-2">
+                <input id="grantSearchUsername" type="text" required dir="ltr" placeholder="username" class="field-control text-xs flex-1 min-w-[180px]" />
+                <button type="submit" class="action-secondary text-xs py-2.5 px-5">
+                  🔍 بحث عن مستخدم
+                </button>
+              </form>
+              <div id="grantTargetResult" class="hidden space-y-3 pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between gap-2">
+                  <div id="grantTargetHeader" class="text-sm font-black text-white"></div>
+                  <button id="btnSaveGrantedBadges" type="button" class="action-primary text-xs py-2 px-4">
+                    💾 حفظ شارات المستخدم
+                  </button>
+                </div>
+                <div id="grantUserBadgesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+              </div>
+            </div>
           </div>
         </section>
 
