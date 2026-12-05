@@ -209,6 +209,7 @@ function showToast(msg, type = 'success') {
 
 function invalidateProfileCache(username) {
   try {
+    localStorage.removeItem(`vex_bio_platform_cache_v1:${String(username || '').toLowerCase()}`);
     localStorage.removeItem(`wessam_bio_platform_cache_v1:${String(username || '').toLowerCase()}`);
   } catch {
     // Ignore storage errors

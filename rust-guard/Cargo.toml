@@ -2,7 +2,7 @@
 name = "rust_guard"
 version = "1.0.0"
 edition = "2021"
-description = "CLI security scanner, static auditor, CSP verifier, and SHA-256 manifest signer for wessam-bio."
+description = "CLI security scanner, static auditor, CSP verifier, and SHA-256 manifest signer for vex.bio."
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

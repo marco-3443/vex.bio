@@ -1,5 +1,5 @@
-export const THEME_CACHE_KEY = 'wessam_bio_theme_cache_v2';
-export const LEGACY_THEME_CACHE_KEYS = ['wessam_bio_theme_cache_v1'];
+export const THEME_CACHE_KEY = 'vex_bio_theme_cache_v1';
+export const LEGACY_THEME_CACHE_KEYS = ['wessam_bio_theme_cache_v1', 'wessam_bio_theme_cache_v2'];
 
 export const BIO_THEMES = [
   {

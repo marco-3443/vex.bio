@@ -7,7 +7,7 @@ export const SUPABASE_ANON_KEY =
 
 export const ADMIN_EMAIL = 'fortnite136we@gmail.com';
 export const DEFAULT_PUBLIC_USERNAME = 'wessam_alghamdy63';
-export const PENDING_USERNAME_KEY = 'pending_bio_username';
+export const PENDING_USERNAME_KEY = 'vex_bio_pending_username';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -37,6 +37,7 @@ export async function ensureUserProfile(user) {
 
   let pendingUsername = '';
   try {
+    localStorage.removeItem('pending_bio_username');
     pendingUsername = sanitizeUsernameInput(localStorage.getItem(PENDING_USERNAME_KEY) || '');
   } catch {
     pendingUsername = '';

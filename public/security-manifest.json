@@ -1,14 +1,14 @@
 {
   "algorithm": "SHA-256",
-  "generated_at": "unix:1796463219",
+  "generated_at": "unix:1796463386",
   "files": {
     "src/bioThemes.js": {
-      "sha256": "0aa82579397dcb15cc1928866686af138a165503e33ab24df9920713b69f27cc",
-      "size": 12325
+      "sha256": "bb755a47987b98b05aa439076a50e407e3f3766af3f6a4dd796698a8eb9a6f63",
+      "size": 12351
     },
     "src/supabaseClient.js": {
-      "sha256": "ec4b559ba37d7e98727cb6738a4acc586df375e1e99dd936fc8c4bb3dc1770cf",
-      "size": 3754
+      "sha256": "2273fe61e3f4e2a9bde72f18f95703601e1744ea8ad1e81df74be5f0732e0b4d",
+      "size": 3811
     },
     "src/wasm/rust_shield_bg.wasm": {
       "sha256": "bd40cacf1b9c4ea595db25dc5694064125e14f07f6a0085540cd71753663e8ea",

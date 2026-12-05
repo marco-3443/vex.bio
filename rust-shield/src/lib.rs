@@ -251,9 +251,9 @@ mod tests {
 
     #[test]
     fn test_sha256_and_hmac() {
-        let digest = sha256_hex(b"wessam-bio");
+        let digest = sha256_hex(b"vex.bio");
         assert_eq!(digest.len(), 64);
-        assert!(verify_sha256_hex(b"wessam-bio", &digest));
+        assert!(verify_sha256_hex(b"vex.bio", &digest));
         assert!(!verify_sha256_hex(b"tampered", &digest));
 
         let mac = hmac_sha256_hex("secret-key", "payload");

@@ -126,7 +126,7 @@ function startAnimatedTitle(baseTitle) {
   let idx = 1;
   let dir = 1;
   titleAnimTimer = setInterval(() => {
-    document.title = baseTitle.slice(0, idx) || baseTitle[0] || 'wessam-bio';
+    document.title = baseTitle.slice(0, idx) || baseTitle[0] || 'vex.bio';
     idx += dir;
     if (idx >= baseTitle.length) dir = -1;
     if (idx <= 1) dir = 1;
@@ -690,7 +690,7 @@ function renderLandingTemplates(rows) {
 async function initLandingPage() {
   if (landingView) landingView.classList.remove('hidden');
   if (profileView) profileView.classList.add('hidden');
-  document.title = 'wessam-bio | أنشئ، خصّص وشارك عالمك الرقمي';
+  document.title = 'vex.bio | أنشئ، خصّص وشارك عالمك الرقمي';
 
   if (claimUsernameForm) {
     claimUsernameForm.addEventListener('submit', (e) => {
@@ -741,7 +741,18 @@ async function loadPublicProfile(targetUsername) {
   if (landingView) landingView.classList.add('hidden');
   if (profileView) profileView.classList.remove('hidden');
 
-  const cacheKey = `wessam_bio_platform_cache_v1:${targetUsername}`;
+  const cacheKey = `vex_bio_platform_cache_v1:${targetUsername}`;
+
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('wessam_bio_') || k === 'pending_bio_username')) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // Ignore storage cleanup error
+  }
 
   let cachedRaw = '';
   try {
