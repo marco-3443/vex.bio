@@ -221,3 +221,35 @@ input[type='color']::-webkit-color-swatch {
   padding-left: 4px;
   animation: typewriterCaret 0.85s step-end infinite;
 }
+
+.guns-profile-card {
+  width: 92%;
+  max-width: 560px;
+  border-radius: 24px;
+  background: rgba(20, 22, 28, var(--profile-opacity, 0.55));
+  backdrop-filter: blur(var(--profile-blur, 20px));
+  -webkit-backdrop-filter: blur(var(--profile-blur, 20px));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.guns-discord-card {
+  width: 100%;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 14px 20px;
+}
+
+.guns-social-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.guns-social-icon:hover {
+  transform: scale(1.15);
+}

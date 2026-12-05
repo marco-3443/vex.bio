@@ -216,147 +216,116 @@
       </footer>
     </div>
 
-    <!-- ==================== PUBLIC PROFILE VIEW (guns.lol style ?u=username) ==================== -->
+    <!-- ==================== PUBLIC PROFILE VIEW (1:1 guns.lol style ?u=username) ==================== -->
     <div id="profileView" class="hidden min-h-screen relative flex flex-col">
-    <!-- Fullscreen Background Media Layer -->
-    <div id="bgMediaLayer" class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-      <img id="bgMediaImg" src="" alt="" class="hidden w-full h-full object-cover" />
-      <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden w-full h-full object-cover"></video>
-      <div id="bgDimOverlay" class="absolute inset-0 bg-black/45"></div>
-    </div>
-
-    <!-- Canvas Effects Layer (Rain / Snow / Particles) -->
-    <canvas id="bgEffectsCanvas" class="fixed inset-0 z-[1] pointer-events-none hidden"></canvas>
-
-    <!-- Transparent Top Visitor Bar -->
-    <header class="relative z-20 w-full max-w-4xl mx-auto px-4 pt-4 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <button
-          id="audioToggleBtn"
-          type="button"
-          class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/55 hover:bg-black/75 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition cursor-pointer"
-        >
-          <span id="audioIcon">🔊</span>
-          <span id="audioLabel">تشغيل الصوت</span>
-        </button>
+      <!-- Fullscreen Background Media Layer -->
+      <div id="bgMediaLayer" class="fixed inset-0 w-screen h-screen z-0 pointer-events-none overflow-hidden">
+        <img id="bgMediaImg" src="" alt="" class="hidden w-full h-full object-cover" />
+        <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden w-full h-full object-cover"></video>
+        <div id="bgDimOverlay" class="absolute inset-0 bg-black/35"></div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <a
-          id="topCtaBtn"
-          href="./login.html"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-black/55 hover:bg-black/80 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition"
-        >
-          <span>✨</span>
-          <span id="topCtaLabel">إنشاء صفحتك مجاناً</span>
-        </a>
-      </div>
-    </header>
+      <!-- Canvas Effects Layer (Rain / Snow / Particles) -->
+      <canvas id="bgEffectsCanvas" class="fixed inset-0 z-[1] pointer-events-none hidden"></canvas>
 
-    <!-- Centered guns.lol Glass Profile Card -->
-    <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-      <section
-        id="glassProfileCard"
-        class="relative w-full max-w-[540px] rounded-3xl border border-white/10 p-6 sm:p-8 shadow-2xl transition-all duration-300"
-        style="background-color: rgba(18, 18, 21, 0.5); backdrop-filter: blur(20px);"
+      <!-- Fixed Audio Toggle (Top Right when audio is configured) -->
+      <button
+        id="audioToggleBtn"
+        type="button"
+        class="hidden fixed top-[18px] right-[18px] z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition cursor-pointer"
       >
-        <!-- Optional Banner Strip -->
-        <div id="cardBannerWrap" class="hidden -mx-6 -mt-6 sm:-mx-8 sm:-mt-8 mb-6 h-32 sm:h-36 rounded-t-3xl overflow-hidden relative">
-          <img id="cardBannerImg" src="" alt="غلاف الملف الشخصي" loading="lazy" decoding="async" class="w-full h-full object-cover" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"></div>
-        </div>
+        <span id="audioIcon">🔊</span>
+        <span id="audioLabel">تشغيل الصوت</span>
+      </button>
 
-        <div class="flex flex-col items-center text-center space-y-4">
-          <!-- Avatar + Optional Discord Decoration Ring -->
-          <div id="avatarOuterWrap" class="relative w-28 h-28 sm:w-32 sm:h-32">
-            <div
-              id="avatarRing"
-              class="w-full h-full rounded-full p-1 bg-black/40 border-2 border-white/20 shadow-2xl overflow-hidden"
-            >
-              <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden bg-[#18181c] grid place-items-center">
-                <span class="text-3xl font-black text-white">W</span>
+      <!-- Hidden Admin Button (Top Left, visible ONLY to logged-in user) -->
+      <a
+        id="topCtaBtn"
+        href="./admin.html"
+        class="hidden fixed top-[18px] left-[18px] z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition"
+      >
+        <span>✨</span>
+        <span id="topCtaLabel">لوحة التحكم</span>
+      </a>
+
+      <!-- Centered Glassmorphic Profile Card -->
+      <main class="relative z-10 flex-1 min-h-screen flex items-center justify-center px-4 py-10">
+        <section
+          id="glassProfileCard"
+          class="guns-profile-card relative px-6 sm:px-8 pt-9 pb-14 transition-all duration-300"
+          style="--profile-opacity: 0.55; --profile-blur: 20px;"
+        >
+          <div class="flex flex-col items-center text-center space-y-4">
+            <!-- 1. Circular Avatar + Optional Discord Decoration Ring -->
+            <div id="avatarOuterWrap" class="relative w-24 h-24">
+              <div
+                id="avatarRing"
+                class="w-24 h-24 rounded-full bg-[#18181c] border border-white/15 shadow-2xl overflow-hidden grid place-items-center"
+              >
+                <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
+                  <span class="text-3xl font-black text-white">W</span>
+                </div>
               </div>
+              <div
+                id="discordDecorationRing"
+                class="hidden absolute -inset-1.5 rounded-full border-2 border-dashed pointer-events-none animate-spin"
+                style="animation-duration: 14s;"
+              ></div>
             </div>
-            <div
-              id="discordDecorationRing"
-              class="hidden absolute -inset-1.5 rounded-full border-2 border-dashed pointer-events-none animate-spin"
-              style="animation-duration: 14s;"
-            ></div>
-          </div>
 
-          <!-- Display Name + Username Effect -->
-          <div class="space-y-1.5">
+            <!-- 2. Display Name -->
             <h1
               id="profileDisplayName"
-              class="text-2xl sm:text-3xl font-black tracking-tight inline-block"
+              class="text-[2rem] leading-tight font-black tracking-tight inline-block"
             >
               wessam alghamdy63
             </h1>
 
-            <div class="flex items-center justify-center gap-2">
-              <button
-                id="profileHandleBtn"
-                type="button"
-                dir="ltr"
-                title="نسخ اسم المستخدم"
-                class="text-xs sm:text-sm font-extrabold opacity-80 hover:opacity-100 transition cursor-pointer"
-              >
-                @wessam_alghamdy63
-              </button>
+            <!-- 3. Bio -->
+            <p
+              id="profileBioText"
+              class="text-[0.95rem] font-bold leading-relaxed max-w-md opacity-90"
+            ></p>
+
+            <!-- 4. Location -->
+            <div id="profileLocationRow" class="hidden inline-flex items-center gap-1.5 text-xs font-extrabold opacity-80">
+              <span aria-hidden="true">📍</span>
+              <span id="profileLocationText"></span>
             </div>
-          </div>
 
-          <!-- Badges Row -->
-          <div id="profileBadgesRow" class="hidden flex-wrap items-center justify-center gap-1.5"></div>
-
-          <!-- Bio -->
-          <p
-            id="profileBioText"
-            class="text-sm sm:text-base font-bold leading-relaxed max-w-md opacity-90"
-          ></p>
-
-          <!-- Location -->
-          <div id="profileLocationRow" class="hidden inline-flex items-center gap-1.5 text-xs font-extrabold opacity-80">
-            <span>📍</span>
-            <span id="profileLocationText"></span>
-          </div>
-
-          <!-- Discord Presence Card -->
-          <div
-            id="discordPresenceCard"
-            class="hidden w-full rounded-2xl bg-black/35 border border-white/10 p-3 flex items-center justify-between gap-3 text-right"
-          >
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-              <div class="min-w-0">
-                <div class="text-xs font-black truncate">Discord متصل</div>
-                <div id="discordIdLabel" dir="ltr" class="text-[11px] font-bold opacity-70 truncate"></div>
+            <!-- 5. Discord Presence Card -->
+            <div
+              id="discordPresenceCard"
+              class="hidden guns-discord-card flex items-center justify-between gap-3 text-right"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-white truncate">Discord متصل</div>
+                  <div id="discordIdLabel" dir="ltr" class="text-[11px] font-bold text-zinc-300 truncate"></div>
+                </div>
               </div>
+              <span class="px-2.5 py-1 rounded-lg bg-[#5865F2]/25 text-[#a5b4fc] text-[10px] font-black shrink-0">
+                Discord
+              </span>
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-[#5865F2]/25 text-[#a5b4fc] text-[10px] font-black shrink-0">
-              Discord
-            </span>
+
+            <!-- 6. Social Icons Row (Clean SVG icons only) -->
+            <div id="socialIconsRow" class="flex flex-wrap items-center justify-center gap-[18px] pt-3"></div>
           </div>
 
-          <!-- Social Icons Row (guns.lol style) -->
-          <div id="socialIconsRow" class="flex flex-wrap items-center justify-center gap-3 pt-2"></div>
-
-          <!-- Expandable Link Cards (for links with descriptions or custom titles) -->
-          <div id="linkCardsList" class="w-full space-y-2.5 pt-2"></div>
-        </div>
-
-        <!-- Bottom-Left Views Counter -->
-        <div class="mt-6 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-extrabold opacity-80">
-          <div class="inline-flex items-center gap-1.5" title="عدد المشاهدات">
-            <span>👁️</span>
+          <!-- 7. Views Counter (Bottom-Left) -->
+          <div
+            class="absolute bottom-4 left-5 inline-flex items-center gap-1.5 text-xs font-extrabold opacity-85"
+            title="عدد المشاهدات"
+          >
+            <span aria-hidden="true">👁️</span>
             <span id="profileViewsCount">0</span>
           </div>
-          <span id="profileUidTag" dir="ltr" class="text-[11px] opacity-65">UID #779895</span>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
 
-    <audio id="bgAudioPlayer" loop preload="none"></audio>
+      <audio id="bgAudioPlayer" loop preload="none"></audio>
     </div>
 
     <div

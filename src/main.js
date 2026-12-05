@@ -40,33 +40,18 @@ const topCtaBtn = document.getElementById('topCtaBtn');
 const topCtaLabel = document.getElementById('topCtaLabel');
 
 const glassProfileCard = document.getElementById('glassProfileCard');
-const cardBannerWrap = document.getElementById('cardBannerWrap');
-const cardBannerImg = document.getElementById('cardBannerImg');
 const avatarRing = document.getElementById('avatarRing');
 const avatarInner = document.getElementById('avatarInner');
 const discordDecorationRing = document.getElementById('discordDecorationRing');
 const profileDisplayName = document.getElementById('profileDisplayName');
-const profileHandleBtn = document.getElementById('profileHandleBtn');
-const profileBadgesRow = document.getElementById('profileBadgesRow');
 const profileBioText = document.getElementById('profileBioText');
 const profileLocationRow = document.getElementById('profileLocationRow');
 const profileLocationText = document.getElementById('profileLocationText');
 const discordPresenceCard = document.getElementById('discordPresenceCard');
 const discordIdLabel = document.getElementById('discordIdLabel');
 const socialIconsRow = document.getElementById('socialIconsRow');
-const linkCardsList = document.getElementById('linkCardsList');
 const profileViewsCount = document.getElementById('profileViewsCount');
-const profileUidTag = document.getElementById('profileUidTag');
 const copyToast = document.getElementById('copyToast');
-
-const BADGE_META = {
-  early: { icon: '⚡', label: 'عضو مبكر' },
-  verified: { icon: '✓', label: 'حساب موثّق' },
-  creator: { icon: '🎨', label: 'صانع محتوى' },
-  developer: { icon: '💻', label: 'مطوّر' },
-  supporter: { icon: '💎', label: 'داعم' },
-  translator: { icon: '🌐', label: 'مُعرّب' },
-};
 
 let toastTimer = null;
 let typewriterTimer = null;
@@ -95,17 +80,6 @@ function showToast(msg) {
     copyToast.classList.add('hidden');
   }, 2200);
 }
-
-profileHandleBtn.addEventListener('click', async () => {
-  const txt = profileHandleBtn.textContent.trim();
-  if (!txt) return;
-  try {
-    await navigator.clipboard.writeText(txt);
-    showToast(`تم نسخ ${txt} ✓`);
-  } catch {
-    showToast('تعذر النسخ');
-  }
-});
 
 function startTypewriterEffect(el, fullText) {
   if (typewriterTimer) clearInterval(typewriterTimer);
@@ -264,32 +238,26 @@ function renderProfile(profile, links) {
   }
 
   // Card Opacity, Blur & Gradient
-  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 50) / 100));
+  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 55) / 100));
   const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 20)));
-  const cardBaseRgb = profile.swap_box_colors ? '10, 10, 14' : '18, 18, 21';
+  const cardBaseRgb = profile.swap_box_colors ? '12, 14, 18' : '20, 22, 28';
 
+  glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
+  glassProfileCard.style.setProperty('--profile-blur', `${blurPx}px`);
   glassProfileCard.style.backdropFilter = `blur(${blurPx}px)`;
   if (profile.enable_gradient) {
     glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
       accent,
-      opacityRatio * 0.38
+      opacityRatio * 0.32
     )}, rgba(${cardBaseRgb}, ${opacityRatio}))`;
   } else {
+    glassProfileCard.style.background = '';
     glassProfileCard.style.backgroundColor = `rgba(${cardBaseRgb}, ${opacityRatio})`;
   }
-  glassProfileCard.style.borderColor = hexToRgba(accent, 0.25);
-
-  // Banner inside card
-  const safeBanner = sanitizeUrl(profile.banner_url || '');
-  if (safeBanner) {
-    cardBannerImg.src = safeBanner;
-    cardBannerWrap.classList.remove('hidden');
-  } else {
-    cardBannerWrap.classList.add('hidden');
-  }
+  glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.1)';
 
   // Avatar & Discord Decoration
-  avatarRing.style.borderColor = accent;
+  avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.18)';
   avatarInner.replaceChildren();
   const safeAvatar = sanitizeUrl(profile.avatar_url || '');
   if (safeAvatar) {
@@ -331,31 +299,6 @@ function renderProfile(profile, links) {
     profileDisplayName.textContent = displayName;
   }
 
-  profileHandleBtn.textContent = `@${profile.username}`;
-  profileHandleBtn.style.color = accent;
-
-  // Badges
-  const badgesList = Array.isArray(profile.badges) ? profile.badges : [];
-  profileBadgesRow.replaceChildren();
-  if (badgesList.length > 0) {
-    profileBadgesRow.classList.remove('hidden');
-    profileBadgesRow.classList.add('flex');
-    for (const key of badgesList) {
-      const meta = BADGE_META[key];
-      if (!meta) continue;
-      const badgeEl = document.createElement('span');
-      badgeEl.className =
-        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-black/40 border border-white/15';
-      if (profile.glow_badges) {
-        badgeEl.style.boxShadow = `0 0 12px ${hexToRgba(accent, 0.45)}`;
-      }
-      badgeEl.textContent = `${meta.icon} ${meta.label}`;
-      profileBadgesRow.appendChild(badgeEl);
-    }
-  } else {
-    profileBadgesRow.classList.add('hidden');
-  }
-
   // Bio & Location
   profileBioText.textContent = profile.bio || '';
   if (profile.location) {
@@ -365,20 +308,22 @@ function renderProfile(profile, links) {
     profileLocationRow.classList.add('hidden');
   }
 
-  // Discord Presence
+  // Discord Presence Card
   if (profile.discord_id) {
     discordIdLabel.textContent = profile.discord_id;
+    discordPresenceCard.classList.remove('hidden');
+  } else if (profile.discord_presence) {
+    discordIdLabel.textContent = 'الحالة النشطة متاحة عبر Discord';
     discordPresenceCard.classList.remove('hidden');
   } else {
     discordPresenceCard.classList.add('hidden');
   }
 
-  // Views & UID
+  // Views Counter
   profileViewsCount.textContent = String(Number(profile.views_count || 0));
-  profileUidTag.textContent = `UID #${Number(profile.uid || 779895)}`;
 
   // Animated Title
-  const fullTitle = `${displayName} | @${profile.username}`;
+  const fullTitle = `${displayName} | vex.bio`;
   if (profile.animated_title) {
     startAnimatedTitle(fullTitle);
   } else {
@@ -389,9 +334,8 @@ function renderProfile(profile, links) {
   startCanvasEffect(profile.bg_effect, effectColor);
   setupAudioControl(profile.audio_url, profile.volume_control);
 
-  // Links: Social Icons Row + Detailed Link Cards
+  // Links: Clean Social Icons Row Only
   socialIconsRow.replaceChildren();
-  linkCardsList.replaceChildren();
 
   for (const link of links) {
     const safeHref = sanitizeUrl(link.url);
@@ -401,16 +345,14 @@ function renderProfile(profile, links) {
       ? iconColor
       : link.icon_color || iconColor;
 
-    // 1. Social Icon Button in Row
     const iconLink = document.createElement('a');
     iconLink.href = safeHref;
     iconLink.target = '_blank';
     iconLink.rel = 'noopener noreferrer';
     iconLink.title = String(link.title || '');
-    iconLink.className =
-      'w-11 h-11 rounded-2xl bg-black/35 hover:bg-black/60 border border-white/15 grid place-items-center transition hover:-translate-y-0.5';
+    iconLink.className = 'guns-social-icon';
     if (profile.glow_socials) {
-      iconLink.style.boxShadow = `0 0 14px ${hexToRgba(effectiveIconColor, 0.35)}`;
+      iconLink.style.filter = `drop-shadow(0 0 8px ${hexToRgba(effectiveIconColor, 0.7)})`;
     }
     iconLink.appendChild(
       createBioIconElement(
@@ -418,7 +360,7 @@ function renderProfile(profile, links) {
         link.icon_value || link.platform_slug || 'link',
         effectiveIconColor,
         link.title,
-        'w-5 h-5'
+        'w-7 h-7'
       )
     );
     iconLink.addEventListener('click', () => {
@@ -427,85 +369,6 @@ function renderProfile(profile, links) {
       }
     });
     socialIconsRow.appendChild(iconLink);
-
-    // 2. Link Card in List
-    const cardRow = document.createElement('div');
-    cardRow.className =
-      'group flex items-center justify-between gap-3 rounded-2xl bg-black/35 hover:bg-black/55 border border-white/10 px-4 py-3 transition';
-
-    const anchor = document.createElement('a');
-    anchor.href = safeHref;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    anchor.className = 'flex items-center gap-3 min-w-0 flex-1 text-right';
-    anchor.addEventListener('click', () => {
-      if (link.id) {
-        void supabase.rpc('increment_bio_link_click', { link_id: link.id });
-      }
-    });
-
-    const miniIcon = document.createElement('div');
-    miniIcon.className =
-      'w-10 h-10 rounded-xl bg-black/45 border border-white/10 grid place-items-center shrink-0';
-    miniIcon.appendChild(
-      createBioIconElement(
-        link.icon_type || 'simple_icon',
-        link.icon_value || link.platform_slug || 'link',
-        effectiveIconColor,
-        link.title,
-        'w-5 h-5'
-      )
-    );
-
-    const textCol = document.createElement('div');
-    textCol.className = 'min-w-0 flex-1';
-
-    const titleWrap = document.createElement('div');
-    titleWrap.className = 'flex flex-wrap items-center gap-2';
-
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'text-sm font-extrabold truncate';
-    titleSpan.textContent = String(link.title || '');
-    titleWrap.appendChild(titleSpan);
-
-    if (link.badge_text) {
-      const b = document.createElement('span');
-      b.className = 'px-2 py-0.5 rounded-full text-[10px] font-black';
-      b.style.backgroundColor = accent;
-      b.style.color = resolvedTheme.accentContrast;
-      b.textContent = String(link.badge_text);
-      titleWrap.appendChild(b);
-    }
-    textCol.appendChild(titleWrap);
-
-    if (link.description) {
-      const desc = document.createElement('p');
-      desc.className = 'text-xs font-bold opacity-70 truncate mt-0.5';
-      desc.textContent = String(link.description);
-      textCol.appendChild(desc);
-    }
-
-    anchor.appendChild(miniIcon);
-    anchor.appendChild(textCol);
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.title = 'نسخ الرابط';
-    copyBtn.className =
-      'px-2.5 py-1 rounded-xl bg-black/45 hover:bg-black/75 border border-white/10 text-[11px] font-extrabold shrink-0 transition cursor-pointer';
-    copyBtn.textContent = 'نسخ';
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(safeHref);
-        showToast(`تم نسخ رابط "${String(link.title || '')}" ✓`);
-      } catch {
-        showToast('تعذر النسخ');
-      }
-    });
-
-    cardRow.appendChild(anchor);
-    cardRow.appendChild(copyBtn);
-    linkCardsList.appendChild(cardRow);
   }
 }
 
@@ -515,12 +378,12 @@ async function syncTopCta() {
     if (data?.user) {
       topCtaBtn.href = `${BASE}admin.html`;
       topCtaLabel.textContent = 'لوحة التحكم';
+      topCtaBtn.classList.remove('hidden');
     } else {
-      topCtaBtn.href = `${BASE}login.html`;
-      topCtaLabel.textContent = 'إنشاء صفحتك مجاناً';
+      topCtaBtn.classList.add('hidden');
     }
   } catch {
-    topCtaBtn.href = `${BASE}login.html`;
+    topCtaBtn.classList.add('hidden');
   }
 }
 
