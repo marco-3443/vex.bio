@@ -41,6 +41,7 @@ const topCtaLabel = document.getElementById('topCtaLabel');
 
 const glassProfileCard = document.getElementById('glassProfileCard');
 const clickToEnterOverlay = document.getElementById('clickToEnterOverlay');
+const clickToEnterText = document.getElementById('clickToEnterText');
 const avatarRing = document.getElementById('avatarRing');
 const avatarInner = document.getElementById('avatarInner');
 const discordDecorationRing = document.getElementById('discordDecorationRing');
@@ -291,7 +292,6 @@ function setupAudioControl(audioUrl, showControl) {
   const safeAudio = sanitizeUrl(audioUrl || '');
   if (!safeAudio) {
     audioToggleBtn.classList.add('hidden');
-    if (clickToEnterOverlay) clickToEnterOverlay.classList.add('hidden');
     bgAudioPlayer.removeAttribute('src');
     return;
   }
@@ -302,8 +302,17 @@ function setupAudioControl(audioUrl, showControl) {
   if (showControl !== false) {
     audioToggleBtn.classList.remove('hidden');
   }
-  if (clickToEnterOverlay && !splashDismissed) {
+}
+
+function setupClickToEnter(profile) {
+  if (!clickToEnterOverlay) return;
+  if (Boolean(profile.enable_click_to_enter) && !splashDismissed) {
+    if (clickToEnterText) {
+      clickToEnterText.textContent = String(profile.click_to_enter_text || 'انقر للدخول');
+    }
     clickToEnterOverlay.classList.remove('hidden', 'dismissed');
+  } else {
+    clickToEnterOverlay.classList.add('hidden');
   }
 }
 
@@ -436,9 +445,10 @@ function renderProfile(profile, links) {
     document.title = staticTitle;
   }
 
-  // Canvas & Audio
+  // Canvas, Audio & Click-to-Enter
   startCanvasEffect(profile.bg_effect, effectColor);
   setupAudioControl(profile.audio_url, profile.volume_control);
+  setupClickToEnter(profile);
 
   // Links: Clean Social Icons Row Only
   socialIconsRow.replaceChildren();

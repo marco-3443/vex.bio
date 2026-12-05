@@ -116,6 +116,18 @@ const chkSwapBoxColors = document.getElementById('chkSwapBoxColors');
 const chkVolumeControl = document.getElementById('chkVolumeControl');
 const chkUseDiscordAvatar = document.getElementById('chkUseDiscordAvatar');
 const chkUseDiscordDecoration = document.getElementById('chkUseDiscordDecoration');
+const chkClickToEnter = document.getElementById('chkClickToEnter');
+const clickToEnterTextWrap = document.getElementById('clickToEnterTextWrap');
+const inputClickToEnterText = document.getElementById('inputClickToEnterText');
+
+function syncClickToEnterVisibility() {
+  if (!clickToEnterTextWrap || !chkClickToEnter) return;
+  clickToEnterTextWrap.classList.toggle('hidden', !chkClickToEnter.checked);
+}
+
+if (chkClickToEnter) {
+  chkClickToEnter.addEventListener('change', syncClickToEnterVisibility);
+}
 
 // Links Screen Controls
 const quickPlatformsGrid = document.getElementById('quickPlatformsGrid');
@@ -443,6 +455,9 @@ async function saveCustomizeProfile() {
     volume_control: chkVolumeControl.checked,
     use_discord_avatar: chkUseDiscordAvatar.checked,
     use_discord_decoration: chkUseDiscordDecoration.checked,
+    enable_click_to_enter: Boolean(chkClickToEnter && chkClickToEnter.checked),
+    click_to_enter_text:
+      String((inputClickToEnterText && inputClickToEnterText.value) || '').trim() || 'انقر للدخول',
     theme_id: selectedThemeId,
     updated_at: new Date().toISOString(),
   };
@@ -1186,6 +1201,11 @@ async function loadUserProfile() {
   chkVolumeControl.checked = p.volume_control !== false;
   chkUseDiscordAvatar.checked = Boolean(p.use_discord_avatar);
   chkUseDiscordDecoration.checked = Boolean(p.use_discord_decoration);
+  if (chkClickToEnter) chkClickToEnter.checked = Boolean(p.enable_click_to_enter);
+  if (inputClickToEnterText) {
+    inputClickToEnterText.value = p.click_to_enter_text || 'انقر للدخول';
+  }
+  syncClickToEnterVisibility();
 
   selectedThemeId = p.theme_id || DEFAULT_THEME_ID;
   selectedBadges = Array.isArray(p.badges) ? [...p.badges] : ['early', 'verified', 'creator'];
