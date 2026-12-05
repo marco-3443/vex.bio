@@ -75,7 +75,7 @@ async function checkUsernameAvailability(raw) {
   if (regUsername.value !== cleaned) {
     regUsername.value = cleaned;
   }
-  usernamePreviewUrl.textContent = cleaned ? `?u=${cleaned}` : '';
+  usernamePreviewUrl.textContent = cleaned ? `vex.bio/${cleaned}` : '';
 
   if (cleaned.length < 3) {
     validatedUsername = '';

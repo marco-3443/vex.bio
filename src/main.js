@@ -64,10 +64,25 @@ let audioPlaying = false;
 let splashDismissed = false;
 
 function resolveTargetUsername() {
+  const path = window.location.pathname || '/';
+  const normalizedBase = BASE.endsWith('/') ? BASE : `${BASE}/`;
+  let relativePath = path.startsWith(normalizedBase)
+    ? path.slice(normalizedBase.length)
+    : path.replace(/^\/+/, '');
+  relativePath = relativePath.replace(/^\/+|\/+$/g, '');
+
+  const reservedRoutes = new Set(['', 'index.html', 'login.html', 'register.html', 'admin.html', '404.html']);
+  if (relativePath && !reservedRoutes.has(relativePath.toLowerCase())) {
+    const firstSegment = relativePath.split('/')[0].trim().replace(/^@+/, '').toLowerCase();
+    if (firstSegment) {
+      return firstSegment;
+    }
+  }
+
   const params = new URLSearchParams(window.location.search);
   const queryUser = params.get('u');
   if (queryUser && queryUser.trim()) {
-    return queryUser.trim().replace(/^@/, '').toLowerCase();
+    return queryUser.trim().replace(/^@+/, '').toLowerCase();
   }
   const rawHash = window.location.hash || '';
   if (rawHash.startsWith('#/') || rawHash.startsWith('#@')) {
@@ -515,7 +530,7 @@ async function syncLandingNavbar() {
       const profile = await ensureUserProfile(data.user);
       const uname = profile?.username || DEFAULT_PUBLIC_USERNAME;
       if (navLoginLink) {
-        navLoginLink.href = `${BASE}?u=${encodeURIComponent(uname)}`;
+        navLoginLink.href = `${BASE}${encodeURIComponent(uname)}`;
         navLoginLink.textContent = 'صفحتي';
       }
       if (navStartLink) {
@@ -544,7 +559,7 @@ function renderLeaderboardCards(rows) {
 
   rows.forEach((row, index) => {
     const card = document.createElement('a');
-    card.href = `${BASE}?u=${encodeURIComponent(row.username || DEFAULT_PUBLIC_USERNAME)}`;
+    card.href = `${BASE}${encodeURIComponent(row.username || DEFAULT_PUBLIC_USERNAME)}`;
     card.className =
       'group rounded-2xl bg-[#121215]/85 hover:bg-[#18181c] border border-white/10 hover:border-[#f43f5e]/45 p-4 flex items-center justify-between gap-3 transition shadow-lg';
 

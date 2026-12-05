@@ -276,7 +276,7 @@ sidebarFeatureSearch.addEventListener('input', () => {
 
 sidebarShareBtn.addEventListener('click', async () => {
   const uname = currentProfile?.username || 'wessam_alghamdy63';
-  const url = `${window.location.origin}${BASE}?u=${encodeURIComponent(uname)}`;
+  const url = `${window.location.origin}${BASE}${encodeURIComponent(uname)}`;
   try {
     await navigator.clipboard.writeText(url);
     showToast('تم نسخ رابط صفحتك العامة ✓');
@@ -1178,7 +1178,7 @@ function syncSidebarIdentity() {
   const uname = currentProfile?.username || 'wessam_alghamdy63';
   sidebarDisplayName.textContent = currentProfile?.display_name || uname;
   sidebarUidLabel.textContent = `UID #${Number(currentProfile?.uid || 779895)}`;
-  sidebarMyPageBtn.href = `${BASE}?u=${encodeURIComponent(uname)}`;
+  sidebarMyPageBtn.href = `${BASE}${encodeURIComponent(uname)}`;
 }
 
 async function loadUserProfile() {
