@@ -57,6 +57,7 @@ const copyToast = document.getElementById('copyToast');
 let toastTimer = null;
 let typewriterTimer = null;
 let titleAnimTimer = null;
+let titleVisibilityHandler = null;
 let canvasAnimFrame = null;
 let audioPlaying = false;
 let splashDismissed = false;
@@ -98,16 +99,65 @@ function startTypewriterEffect(el, fullText) {
   }, 75);
 }
 
-function startAnimatedTitle(baseTitle) {
-  if (titleAnimTimer) clearInterval(titleAnimTimer);
-  let idx = 1;
+function stopAnimatedTitle() {
+  if (titleAnimTimer) {
+    clearTimeout(titleAnimTimer);
+    titleAnimTimer = null;
+  }
+  if (titleVisibilityHandler) {
+    document.removeEventListener('visibilitychange', titleVisibilityHandler);
+    titleVisibilityHandler = null;
+  }
+}
+
+function startAnimatedTitle(targetHandle) {
+  stopAnimatedTitle();
+  const text = String(targetHandle || '@vex.bio');
+  const minLength = 1;
+  let idx = minLength;
   let dir = 1;
-  titleAnimTimer = setInterval(() => {
-    document.title = baseTitle.slice(0, idx) || baseTitle[0] || 'vex.bio';
-    idx += dir;
-    if (idx >= baseTitle.length) dir = -1;
-    if (idx <= 1) dir = 1;
-  }, 280);
+
+  const scheduleNext = (delayMs) => {
+    titleAnimTimer = setTimeout(step, delayMs);
+  };
+
+  const step = () => {
+    if (document.hidden) return;
+    document.title = `${text.slice(0, idx)}|`;
+
+    if (dir === 1) {
+      if (idx >= text.length) {
+        dir = -1;
+        scheduleNext(1000);
+        return;
+      }
+      idx += 1;
+      scheduleNext(160);
+    } else {
+      if (idx <= minLength) {
+        dir = 1;
+        scheduleNext(400);
+        return;
+      }
+      idx -= 1;
+      scheduleNext(95);
+    }
+  };
+
+  titleVisibilityHandler = () => {
+    if (document.hidden) {
+      if (titleAnimTimer) {
+        clearTimeout(titleAnimTimer);
+        titleAnimTimer = null;
+      }
+    } else if (!titleAnimTimer) {
+      scheduleNext(160);
+    }
+  };
+
+  document.addEventListener('visibilitychange', titleVisibilityHandler);
+  window.addEventListener('pagehide', stopAnimatedTitle, { once: true });
+  step();
 }
 
 function startCanvasEffect(effectType, effectColor) {
@@ -377,12 +427,13 @@ function renderProfile(profile, links) {
   // Views Counter
   profileViewsCount.textContent = String(Number(profile.views_count || 0));
 
-  // Animated Title
-  const fullTitle = `${displayName} | vex.bio`;
+  // Animated Tab Title
+  const staticTitle = `${displayName} (@${profile.username}) — vex.bio`;
   if (profile.animated_title) {
-    startAnimatedTitle(fullTitle);
+    startAnimatedTitle(`@${profile.username}`);
   } else {
-    document.title = fullTitle;
+    stopAnimatedTitle();
+    document.title = staticTitle;
   }
 
   // Canvas & Audio
