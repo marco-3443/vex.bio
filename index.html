@@ -9,8 +9,8 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <title>wessam alghamdy63 | الملف الشخصي</title>
-    <meta name="description" content="منصة الملفات الشخصية والروابط الرسمية" />
+    <title>wessam-bio | أنشئ، خصّص وشارك عالمك الرقمي</title>
+    <meta name="description" content="منصة الملفات الشخصية والروابط الرسمية مجاناً 100%" />
     <link rel="preconnect" href="https://zggsutzcdmaixthxgpih.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://zggsutzcdmaixthxgpih.supabase.co" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,6 +21,202 @@
     />
   </head>
   <body id="profileBody" class="min-h-screen relative flex flex-col bg-[#09090b] text-[#fafafa] antialiased overflow-x-hidden">
+    <!-- ==================== LANDING PAGE VIEW (fakecrime.bio dark warm glow style) ==================== -->
+    <div id="landingView" class="hidden min-h-screen relative flex flex-col overflow-x-hidden bg-[#09090b]">
+      <!-- Warm Top-Right Ambient Glow (NO large graphic on right, soft glow only) -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none fixed -top-44 -left-28 w-[640px] h-[640px] rounded-full opacity-25 blur-[140px]"
+        style="background: radial-gradient(circle, rgba(244, 63, 94, 0.55) 0%, rgba(245, 158, 11, 0.25) 45%, transparent 75%);"
+      ></div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none fixed -top-36 -right-24 w-[700px] h-[700px] rounded-full opacity-35 blur-[150px]"
+        style="background: radial-gradient(circle, rgba(244, 63, 94, 0.65) 0%, rgba(251, 146, 60, 0.32) 48%, transparent 76%);"
+      ></div>
+
+      <!-- Floating Pill Navbar -->
+      <header class="relative z-30 w-full max-w-5xl mx-auto px-4 pt-6">
+        <nav class="rounded-full bg-[#121215]/80 backdrop-blur-xl border border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shadow-2xl">
+          <a href="./" class="flex items-center gap-2.5 shrink-0">
+            <span class="w-8 h-8 rounded-full bg-gradient-to-br from-[#f43f5e] to-amber-500 grid place-items-center shadow-lg shadow-[#f43f5e]/25">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-white" aria-hidden="true">
+                <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+              </svg>
+            </span>
+            <span class="text-sm sm:text-base font-black tracking-tight text-white" dir="ltr">wessam-bio</span>
+          </a>
+
+          <div class="hidden md:flex items-center gap-6 text-xs font-extrabold text-zinc-300">
+            <a href="#leaderboard" class="hover:text-white transition">المتصدرون</a>
+            <a href="#templates" class="hover:text-white transition">قوالب جاهزة</a>
+            <a href="#faq" class="hover:text-white transition">الأسئلة الشائعة</a>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <a
+              id="navLoginLink"
+              href="./login.html"
+              class="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-zinc-300 hover:text-white hover:bg-white/5 transition"
+            >
+              تسجيل الدخول
+            </a>
+            <a
+              id="navStartLink"
+              href="./register.html"
+              class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs font-black shadow-lg shadow-[#f43f5e]/25 transition"
+            >
+              <span id="navStartLabel">ابدأ الآن</span>
+              <span aria-hidden="true">›</span>
+            </a>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Hero Section -->
+      <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 pt-14 pb-20 space-y-20">
+        <section class="max-w-3xl mx-auto text-center space-y-7 pt-4 sm:pt-8">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] sm:text-xs font-extrabold text-zinc-300">
+            <span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>
+            <span>منصة صفحات بايو عربية مجانية 100% بكامل المزايا</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.18]">
+            <span class="block text-white">أنشئ، خصّص وشارك</span>
+            <span class="block text-[#f43f5e] mt-1">عالمك الرقمي بالكامل</span>
+          </h1>
+
+          <p class="text-sm sm:text-base font-bold text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+            اجمع روابطك، هويتك البصرية، موسيقاك، مؤشراتك المخصصة، واستضافة صورك في صفحة واحدة سريعة وأنيقة — كل المزايا مفتوحة مجاناً للجميع.
+          </p>
+
+          <!-- Claim Username Bar -->
+          <form
+            id="claimUsernameForm"
+            class="max-w-xl mx-auto rounded-full bg-[#121215]/90 border border-white/15 p-1.5 flex items-center gap-2 shadow-2xl focus-within:border-[#f43f5e]/60 transition"
+          >
+            <div class="flex items-center gap-1.5 pr-3 sm:pr-4 pl-2 flex-1 min-w-0" dir="ltr">
+              <span class="text-xs sm:text-sm font-extrabold text-zinc-500 shrink-0 select-none">wessam-bio/?u=</span>
+              <input
+                id="claimUsernameInput"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="username"
+                class="w-full bg-transparent text-white text-xs sm:text-sm font-extrabold placeholder:text-zinc-600 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              class="shrink-0 inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-full bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs sm:text-sm font-black shadow-lg shadow-[#f43f5e]/25 transition cursor-pointer"
+            >
+              <span>احجز الآن</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </form>
+
+          <!-- Live Stats Bar -->
+          <div class="grid grid-cols-3 gap-3 max-w-xl mx-auto pt-4">
+            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
+              <div id="landingUsersCount" class="text-xl sm:text-2xl font-black text-white" dir="ltr">--</div>
+              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">مستخدم مسجل</div>
+            </div>
+            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
+              <div id="landingViewsCount" class="text-xl sm:text-2xl font-black text-[#f43f5e]" dir="ltr">--</div>
+              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">إجمالي المشاهدات</div>
+            </div>
+            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
+              <div class="text-xl sm:text-2xl font-black text-amber-400" dir="ltr">100%</div>
+              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">مزايا مجانية</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Leaderboard Section -->
+        <section id="leaderboard" class="space-y-6 scroll-mt-10">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-black text-white">المتصدرون</h2>
+              <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">أكثر الملفات الشخصية مشاهدة على المنصة — زرها بنقرة واحدة.</p>
+            </div>
+            <a
+              href="./?u=wessam_alghamdy63"
+              class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#f43f5e] hover:underline"
+            >
+              <span>استكشف ملف وسام الشخصي</span>
+              <span aria-hidden="true">›</span>
+            </a>
+          </div>
+
+          <div id="leaderboardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-5 text-xs font-bold text-zinc-500">
+              جارٍ تحميل المتصدرين...
+            </div>
+          </div>
+        </section>
+
+        <!-- Templates Section -->
+        <section id="templates" class="space-y-6 scroll-mt-10">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">قوالب جاهزة مجانية</h2>
+            <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">اختر من بين 25 ثيماً داكناً وقوالب المجتمع الجاهزة للتطبيق الفوري.</p>
+          </div>
+          <div id="landingTemplatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-5 text-xs font-bold text-zinc-500">
+              جارٍ تحميل القوالب...
+            </div>
+          </div>
+        </section>
+
+        <!-- FAQ Section -->
+        <section id="faq" class="space-y-6 scroll-mt-10">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">الأسئلة الشائعة</h2>
+            <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">كل ما تحتاج معرفته للبدء خلال ثوانٍ.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
+              <h3 class="text-sm font-black text-white">هل المنصة مجانية فعلاً بالكامل؟</h3>
+              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
+                نعم 100%؛ جميع المزايا المتقدمة مثل استضافة الصور، القوالب، المؤشرات المخصصة، الصوتيات، وفيديو الخلفية متاحة مجاناً للجميع بدون اشتراكات.
+              </p>
+            </article>
+            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
+              <h3 class="text-sm font-black text-white">كيف يمكنني التسجيل وحجز اسمي؟</h3>
+              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
+                اكتب اسم المستخدم الذي تريده في شريط الحجز بالأعلى واضغط "احجز الآن"، ثم أكمل التسجيل عبر البريد الإلكتروني أو Google أو Discord.
+              </p>
+            </article>
+            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
+              <h3 class="text-sm font-black text-white">هل أحتاج إلى حساب Discord للتسجيل؟</h3>
+              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
+                لا على الإطلاق، يمكنك إنشاء حسابك بالبريد الإلكتروني وكلمة المرور أو عبر Google، كما يمكنك ربط Discord اختيارياً لاحقاً من الإعدادات.
+              </p>
+            </article>
+            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
+              <h3 class="text-sm font-black text-white">ما عدد الأيقونات والمنصات المدعومة؟</h3>
+              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
+                أكثر من 3,400 أيقونة SVG محلية عالية الدقة جاهزة بدون روابط خارجية مكسورة، مع إمكانية إضافة أي رابط مخصص.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="relative z-10 border-t border-white/10 py-6 px-4">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-zinc-500">
+          <span>wessam-bio — منصة الملفات الشخصية العربية</span>
+          <div class="flex items-center gap-4">
+            <a href="./?u=wessam_alghamdy63" class="hover:text-white transition">ملف وسام</a>
+            <a href="./login.html" class="hover:text-white transition">تسجيل الدخول</a>
+            <a href="./register.html" class="hover:text-white transition">إنشاء حساب</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ==================== PUBLIC PROFILE VIEW (guns.lol style ?u=username) ==================== -->
+    <div id="profileView" class="hidden min-h-screen relative flex flex-col">
     <!-- Fullscreen Background Media Layer -->
     <div id="bgMediaLayer" class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <img id="bgMediaImg" src="" alt="" class="hidden w-full h-full object-cover" />
@@ -160,6 +356,7 @@
     </main>
 
     <audio id="bgAudioPlayer" loop preload="none"></audio>
+    </div>
 
     <div
       id="copyToast"

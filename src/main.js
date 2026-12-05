@@ -1,5 +1,5 @@
 import './style.css';
-import { DEFAULT_PUBLIC_USERNAME, supabase } from './supabaseClient.js';
+import { DEFAULT_PUBLIC_USERNAME, ensureUserProfile, sanitizeUsernameInput, supabase } from './supabaseClient.js';
 import { createBioIconElement } from './bioIcons.js';
 import {
   DEFAULT_THEME_ID,
@@ -15,6 +15,18 @@ import {
 
 const BASE = import.meta.env.BASE_URL;
 const FETCH_TIMEOUT_MS = 5000;
+
+const landingView = document.getElementById('landingView');
+const profileView = document.getElementById('profileView');
+const navLoginLink = document.getElementById('navLoginLink');
+const navStartLink = document.getElementById('navStartLink');
+const navStartLabel = document.getElementById('navStartLabel');
+const claimUsernameForm = document.getElementById('claimUsernameForm');
+const claimUsernameInput = document.getElementById('claimUsernameInput');
+const landingUsersCount = document.getElementById('landingUsersCount');
+const landingViewsCount = document.getElementById('landingViewsCount');
+const leaderboardGrid = document.getElementById('leaderboardGrid');
+const landingTemplatesGrid = document.getElementById('landingTemplatesGrid');
 
 const profileBody = document.getElementById('profileBody');
 const bgMediaImg = document.getElementById('bgMediaImg');
@@ -67,11 +79,12 @@ function resolveTargetUsername() {
   if (queryUser && queryUser.trim()) {
     return queryUser.trim().replace(/^@/, '').toLowerCase();
   }
-  const hash = window.location.hash.replace(/^#\/?/, '').trim();
-  if (hash) {
-    return hash.replace(/^@/, '').toLowerCase();
+  const rawHash = window.location.hash || '';
+  if (rawHash.startsWith('#/') || rawHash.startsWith('#@')) {
+    const hashUser = rawHash.replace(/^#[/@]+/, '').trim();
+    if (hashUser) return hashUser.toLowerCase();
   }
-  return DEFAULT_PUBLIC_USERNAME;
+  return '';
 }
 
 function showToast(msg) {
@@ -511,8 +524,223 @@ async function syncTopCta() {
   }
 }
 
-async function loadPublicProfile() {
-  const targetUsername = resolveTargetUsername();
+async function syncLandingNavbar() {
+  try {
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      const profile = await ensureUserProfile(data.user);
+      const uname = profile?.username || DEFAULT_PUBLIC_USERNAME;
+      if (navLoginLink) {
+        navLoginLink.href = `${BASE}?u=${encodeURIComponent(uname)}`;
+        navLoginLink.textContent = 'صفحتي';
+      }
+      if (navStartLink) {
+        navStartLink.href = `${BASE}admin.html`;
+      }
+      if (navStartLabel) {
+        navStartLabel.textContent = 'لوحة التحكم';
+      }
+    }
+  } catch {
+    // Keep guest links
+  }
+}
+
+function renderLeaderboardCards(rows) {
+  if (!leaderboardGrid) return;
+  leaderboardGrid.replaceChildren();
+
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full rounded-2xl bg-[#121215]/80 border border-white/10 p-6 text-center text-xs font-bold text-zinc-500';
+    empty.textContent = 'لا توجد ملفات عامة بعد.';
+    leaderboardGrid.appendChild(empty);
+    return;
+  }
+
+  rows.forEach((row, index) => {
+    const card = document.createElement('a');
+    card.href = `${BASE}?u=${encodeURIComponent(row.username || DEFAULT_PUBLIC_USERNAME)}`;
+    card.className =
+      'group rounded-2xl bg-[#121215]/85 hover:bg-[#18181c] border border-white/10 hover:border-[#f43f5e]/45 p-4 flex items-center justify-between gap-3 transition shadow-lg';
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-3 min-w-0';
+
+    const rankBadge = document.createElement('span');
+    rankBadge.className =
+      index === 0
+        ? 'w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black grid place-items-center shrink-0'
+        : 'w-7 h-7 rounded-full bg-white/5 border border-white/10 text-zinc-400 text-xs font-black grid place-items-center shrink-0';
+    rankBadge.textContent = String(index + 1);
+
+    const avatarWrap = document.createElement('div');
+    avatarWrap.className = 'w-11 h-11 rounded-full overflow-hidden bg-[#09090b] border border-white/15 shrink-0 grid place-items-center';
+    const safeAvatar = sanitizeUrl(row.avatar_url || '');
+    if (safeAvatar) {
+      const img = document.createElement('img');
+      img.src = safeAvatar;
+      img.alt = row.display_name || row.username || '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.className = 'w-full h-full object-cover';
+      avatarWrap.appendChild(img);
+    } else {
+      const initial = document.createElement('span');
+      initial.className = 'text-sm font-black text-white';
+      initial.textContent = (row.display_name || row.username || 'W').slice(0, 1).toUpperCase();
+      avatarWrap.appendChild(initial);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'min-w-0';
+
+    const title = document.createElement('div');
+    title.className = 'text-sm font-black text-white truncate group-hover:text-[#f43f5e] transition';
+    title.textContent = row.display_name || row.username || 'مستخدم';
+
+    const handle = document.createElement('div');
+    handle.dir = 'ltr';
+    handle.className = 'text-[11px] font-bold text-zinc-400 truncate text-right';
+    handle.textContent = `@${row.username || ''}`;
+
+    info.appendChild(title);
+    info.appendChild(handle);
+    left.appendChild(rankBadge);
+    left.appendChild(avatarWrap);
+    left.appendChild(info);
+
+    const right = document.createElement('div');
+    right.className = 'shrink-0 text-left space-y-0.5';
+
+    const views = document.createElement('div');
+    views.dir = 'ltr';
+    views.className = 'text-xs font-black text-zinc-200';
+    views.textContent = `${Number(row.views_count || 0).toLocaleString('en-US')} 👁️`;
+
+    const visit = document.createElement('div');
+    visit.className = 'text-[10px] font-extrabold text-[#f43f5e]';
+    visit.textContent = 'زيارة ›';
+
+    right.appendChild(views);
+    right.appendChild(visit);
+
+    card.appendChild(left);
+    card.appendChild(right);
+    leaderboardGrid.appendChild(card);
+  });
+}
+
+function renderLandingTemplates(rows) {
+  if (!landingTemplatesGrid) return;
+  landingTemplatesGrid.replaceChildren();
+
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full rounded-2xl bg-[#121215]/80 border border-white/10 p-6 text-center text-xs font-bold text-zinc-500';
+    empty.textContent = 'لا توجد قوالب منشورة حالياً.';
+    landingTemplatesGrid.appendChild(empty);
+    return;
+  }
+
+  for (const tpl of rows) {
+    const card = document.createElement('a');
+    card.href = `${BASE}register.html`;
+    card.className =
+      'rounded-2xl bg-[#121215]/85 hover:bg-[#18181c] border border-white/10 hover:border-[#f43f5e]/45 p-4 flex flex-col justify-between gap-3 transition';
+
+    const top = document.createElement('div');
+    top.className = 'space-y-1.5';
+
+    const badge = document.createElement('span');
+    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-[#f43f5e]/15 text-[#f43f5e] text-[10px] font-black';
+    badge.textContent = 'مجاني 100%';
+
+    const name = document.createElement('h3');
+    name.className = 'text-sm font-black text-white truncate';
+    name.textContent = tpl.name || 'قالب مخصص';
+
+    const desc = document.createElement('p');
+    desc.className = 'text-[11px] font-bold text-zinc-400 line-clamp-2';
+    desc.textContent = tpl.description || 'تصميم داكن جاهز للتطبيق بنقرة واحدة.';
+
+    top.appendChild(badge);
+    top.appendChild(name);
+    top.appendChild(desc);
+
+    const footer = document.createElement('div');
+    footer.className = 'pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-extrabold text-zinc-400';
+
+    const uses = document.createElement('span');
+    uses.textContent = `${Number(tpl.uses_count || 0)} استخدام`;
+
+    const cta = document.createElement('span');
+    cta.className = 'text-[#f43f5e]';
+    cta.textContent = 'استخدمه مجاناً ›';
+
+    footer.appendChild(uses);
+    footer.appendChild(cta);
+
+    card.appendChild(top);
+    card.appendChild(footer);
+    landingTemplatesGrid.appendChild(card);
+  }
+}
+
+async function initLandingPage() {
+  if (landingView) landingView.classList.remove('hidden');
+  if (profileView) profileView.classList.add('hidden');
+  document.title = 'wessam-bio | أنشئ، خصّص وشارك عالمك الرقمي';
+
+  if (claimUsernameForm) {
+    claimUsernameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cleaned = sanitizeUsernameInput(claimUsernameInput ? claimUsernameInput.value : '');
+      const targetUrl = cleaned
+        ? `${BASE}register.html?username=${encodeURIComponent(cleaned)}`
+        : `${BASE}register.html`;
+      window.location.assign(targetUrl);
+    });
+  }
+
+  void initSecurityShield().then(() => verifyRuntimeManifest(BASE));
+  void syncLandingNavbar();
+
+  try {
+    const [{ data: allStats }, { data: topProfiles }, { data: templates }] = await Promise.all([
+      supabase.from('profiles').select('views_count'),
+      supabase
+        .from('profiles')
+        .select('username, display_name, avatar_url, views_count')
+        .order('views_count', { ascending: false })
+        .limit(6),
+      supabase
+        .from('profile_templates')
+        .select('id, name, description, uses_count')
+        .eq('is_public', true)
+        .order('uses_count', { ascending: false })
+        .limit(4),
+    ]);
+
+    if (Array.isArray(allStats)) {
+      const usersCount = allStats.length;
+      const totalViews = allStats.reduce((sum, item) => sum + Number(item.views_count || 0), 0);
+      if (landingUsersCount) landingUsersCount.textContent = usersCount.toLocaleString('en-US');
+      if (landingViewsCount) landingViewsCount.textContent = totalViews.toLocaleString('en-US');
+    }
+
+    renderLeaderboardCards(Array.isArray(topProfiles) ? topProfiles : []);
+    renderLandingTemplates(Array.isArray(templates) ? templates : []);
+  } catch {
+    renderLeaderboardCards([]);
+    renderLandingTemplates([]);
+  }
+}
+
+async function loadPublicProfile(targetUsername) {
+  if (landingView) landingView.classList.add('hidden');
+  if (profileView) profileView.classList.remove('hidden');
+
   const cacheKey = `wessam_bio_platform_cache_v1:${targetUsername}`;
 
   let cachedRaw = '';
@@ -576,4 +804,9 @@ async function loadPublicProfile() {
   }
 }
 
-void loadPublicProfile();
+const requestedUsername = resolveTargetUsername();
+if (requestedUsername) {
+  void loadPublicProfile(requestedUsername);
+} else {
+  void initLandingPage();
+}

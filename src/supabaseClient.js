@@ -7,6 +7,7 @@ export const SUPABASE_ANON_KEY =
 
 export const ADMIN_EMAIL = 'fortnite136we@gmail.com';
 export const DEFAULT_PUBLIC_USERNAME = 'wessam_alghamdy63';
+export const PENDING_USERNAME_KEY = 'pending_bio_username';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -20,30 +21,90 @@ export function isAdminUser(user) {
   return Boolean(user && user.email && checkAdminEmail(user.email));
 }
 
+export function sanitizeUsernameInput(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/^@+/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24);
+}
+
 export async function ensureUserProfile(user) {
   if (!user || !user.id) return null;
+
+  let pendingUsername = '';
+  try {
+    pendingUsername = sanitizeUsernameInput(localStorage.getItem(PENDING_USERNAME_KEY) || '');
+  } catch {
+    pendingUsername = '';
+  }
+
   const { data: existing } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .maybeSingle();
 
-  if (existing) return existing;
+  if (existing) {
+    if (pendingUsername && pendingUsername.length >= 3 && existing.username !== pendingUsername) {
+      const { data: taken } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('username', pendingUsername)
+        .maybeSingle();
+
+      if (!taken) {
+        const { data: updated } = await supabase
+          .from('profiles')
+          .update({ username: pendingUsername })
+          .eq('id', user.id)
+          .select('*')
+          .maybeSingle();
+
+        try {
+          localStorage.removeItem(PENDING_USERNAME_KEY);
+        } catch {
+          // ignore storage error
+        }
+        if (updated) return updated;
+      } else {
+        try {
+          localStorage.removeItem(PENDING_USERNAME_KEY);
+        } catch {
+          // ignore storage error
+        }
+      }
+    }
+    return existing;
+  }
 
   const meta = user.user_metadata || {};
-  const rawBase = String(
-    meta.preferred_username ||
+  const rawBase = sanitizeUsernameInput(
+    pendingUsername ||
+      meta.preferred_username ||
       meta.user_name ||
       (user.email ? user.email.split('@')[0] : '') ||
       user.id.slice(0, 8)
-  )
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, '_')
-    .replace(/^_+|_+$/g, '');
+  );
 
   const base = rawBase.length >= 3 ? rawBase : `user_${user.id.slice(0, 6)}`;
-  const candidate = `${base}_${user.id.slice(0, 4)}`;
-  const displayName = String(meta.full_name || meta.name || base);
+  let candidate = pendingUsername && pendingUsername.length >= 3 ? pendingUsername : `${base}_${user.id.slice(0, 4)}`;
+
+  if (pendingUsername && pendingUsername.length >= 3) {
+    const { data: taken } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('username', pendingUsername)
+      .maybeSingle();
+    if (taken) {
+      candidate = `${pendingUsername.slice(0, 19)}_${user.id.slice(0, 4)}`;
+    }
+  }
+
+  const displayName = String(meta.full_name || meta.name || candidate);
 
   const { data: created, error } = await supabase
     .from('profiles')
@@ -55,6 +116,12 @@ export async function ensureUserProfile(user) {
     })
     .select('*')
     .maybeSingle();
+
+  try {
+    localStorage.removeItem(PENDING_USERNAME_KEY);
+  } catch {
+    // ignore storage error
+  }
 
   if (error) {
     const { data: retry } = await supabase
