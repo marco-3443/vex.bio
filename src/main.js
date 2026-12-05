@@ -633,7 +633,7 @@ function renderLandingTemplates(rows) {
 
     const badge = document.createElement('span');
     badge.className = 'inline-block px-2 py-0.5 rounded-full bg-[#f43f5e]/15 text-[#f43f5e] text-[10px] font-black';
-    badge.textContent = 'مجاني 100%';
+    badge.textContent = 'قالب جاهز';
 
     const name = document.createElement('h3');
     name.className = 'text-sm font-black text-white truncate';
@@ -655,7 +655,7 @@ function renderLandingTemplates(rows) {
 
     const cta = document.createElement('span');
     cta.className = 'text-[#f43f5e]';
-    cta.textContent = 'استخدمه مجاناً ›';
+    cta.textContent = 'تطبيق القالب ›';
 
     footer.appendChild(uses);
     footer.appendChild(cta);

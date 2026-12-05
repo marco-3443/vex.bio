@@ -1040,7 +1040,7 @@ function renderTemplates() {
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'action-primary text-xs py-1.5 px-3';
-    applyBtn.textContent = 'تطبيق مجاناً';
+    applyBtn.textContent = 'تطبيق القالب';
     applyBtn.addEventListener('click', async () => {
       const cfg = tpl.config || {};
       const { error } = await supabase.from('profiles').update(cfg).eq('id', currentUser.id);
@@ -1139,14 +1139,33 @@ function renderLinkedIdentities() {
           if (error) throw error;
           showToast(`تم فصل ${provider} ✓`);
         } else {
+          const redirectTo = `${window.location.origin}${BASE}admin.html`;
           const { error } = await supabase.auth.linkIdentity({
             provider,
-            options: { redirectTo: `${window.location.origin}${BASE}admin.html` },
+            options: { redirectTo },
           });
-          if (error) throw error;
+          if (error) {
+            const msg = String(error.message || '').toLowerCase();
+            if (msg.includes('manual linking') || error.code === 'manual_linking_disabled') {
+              const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+                provider,
+                options: { redirectTo },
+              });
+              if (oauthErr) {
+                showToast(`تعذر ربط حساب ${provider}. تأكد من استخدام نفس البريد الإلكتروني.`, 'error');
+              }
+              return;
+            }
+            throw error;
+          }
         }
       } catch (err) {
-        showToast(err.message || `تعذر تعديل ربط ${provider}`, 'error');
+        showToast(
+          err?.message && !String(err.message).toLowerCase().includes('manual linking')
+            ? err.message
+            : `تعذر تعديل ربط ${provider}`,
+          'error'
+        );
       }
     });
     linkedIdentitiesList.appendChild(btn);
