@@ -304,19 +304,24 @@ function setupAudioControl(audioUrl, showControl) {
   }
 }
 
-function setupClickToEnter(profile) {
+function setupClickToEnter(profile, isFreshResponse = false) {
   if (!clickToEnterOverlay) return;
-  if (Boolean(profile.enable_click_to_enter) && !splashDismissed) {
+  if (profile.enable_click_to_enter === true && !splashDismissed) {
     if (clickToEnterText) {
       clickToEnterText.textContent = String(profile.click_to_enter_text || 'انقر للدخول');
     }
     clickToEnterOverlay.classList.remove('hidden', 'dismissed');
+    clickToEnterOverlay.classList.add('is-active');
   } else {
+    clickToEnterOverlay.classList.remove('is-active');
     clickToEnterOverlay.classList.add('hidden');
+    if (isFreshResponse) {
+      clickToEnterOverlay.remove();
+    }
   }
 }
 
-function renderProfile(profile, links) {
+function renderProfile(profile, links, isFreshResponse = false) {
   const resolvedTheme = resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme);
   applyThemeToDocument(resolvedTheme, false);
 
@@ -448,7 +453,7 @@ function renderProfile(profile, links) {
   // Canvas, Audio & Click-to-Enter
   startCanvasEffect(profile.bg_effect, effectColor);
   setupAudioControl(profile.audio_url, profile.volume_control);
-  setupClickToEnter(profile);
+  setupClickToEnter(profile, isFreshResponse);
 
   // Links: Clean Social Icons Row Only
   socialIconsRow.replaceChildren();
@@ -780,12 +785,15 @@ async function loadPublicProfile(targetUsername) {
     const freshLinks = Array.isArray(linksData) ? linksData : [];
     const serialized = JSON.stringify({ profile: profileData, links: freshLinks });
     if (serialized !== cachedRaw) {
-      renderProfile(profileData, freshLinks);
+      renderProfile(profileData, freshLinks, true);
       try {
         localStorage.setItem(cacheKey, serialized);
       } catch {
         // Ignore storage quota
       }
+    } else if (profileData.enable_click_to_enter !== true && clickToEnterOverlay) {
+      clickToEnterOverlay.classList.remove('is-active');
+      clickToEnterOverlay.remove();
     }
 
     void supabase.rpc('increment_profile_view', { target_username: profileData.username });

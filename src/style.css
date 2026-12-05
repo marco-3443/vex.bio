@@ -243,7 +243,7 @@ input[type='color']::-webkit-color-swatch {
   left: 0;
   width: 100%;
   height: 100%;
-  display: flex;
+  display: none !important;
   flex-direction: column;
   justify-content: center;
   align-items: center;
@@ -255,6 +255,10 @@ input[type='color']::-webkit-color-swatch {
   user-select: none;
   transition: opacity 0.75s ease;
   cursor: pointer;
+}
+
+.guns-click-overlay.is-active {
+  display: flex !important;
 }
 
 .guns-click-overlay.dismissed {
