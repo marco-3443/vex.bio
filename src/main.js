@@ -237,9 +237,9 @@ function renderProfile(profile, links) {
     bgMediaVideo.classList.add('hidden');
   }
 
-  // Card Opacity, Blur & Gradient
-  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 55) / 100));
-  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 20)));
+  // Card Opacity, Blur & Gradient (guns.lol defaults: 50% opacity, 10px blur)
+  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 50) / 100));
+  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 10)));
   const cardBaseRgb = profile.swap_box_colors ? '12, 14, 18' : '20, 22, 28';
 
   glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
@@ -287,7 +287,7 @@ function renderProfile(profile, links) {
   const displayName = profile.display_name || profile.username || 'wessam alghamdy63';
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
-    profileDisplayName.style.textShadow = `0 0 18px ${hexToRgba(accent, 0.75)}`;
+    profileDisplayName.style.textShadow = `0px 0px 16.5px ${hexToRgba(accent, 0.85)}`;
   } else {
     profileDisplayName.style.textShadow = 'none';
   }
@@ -352,7 +352,7 @@ function renderProfile(profile, links) {
     iconLink.title = String(link.title || '');
     iconLink.className = 'guns-social-icon';
     if (profile.glow_socials) {
-      iconLink.style.filter = `drop-shadow(0 0 8px ${hexToRgba(effectiveIconColor, 0.7)})`;
+      iconLink.style.filter = `drop-shadow(${effectiveIconColor} 1px 0 7px)`;
     }
     iconLink.appendChild(
       createBioIconElement(
@@ -360,7 +360,7 @@ function renderProfile(profile, links) {
         link.icon_value || link.platform_slug || 'link',
         effectiveIconColor,
         link.title,
-        'w-7 h-7'
+        'w-[35px] h-[35px]'
       )
     );
     iconLink.addEventListener('click', () => {

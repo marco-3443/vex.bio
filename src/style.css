@@ -223,30 +223,33 @@ input[type='color']::-webkit-color-swatch {
 }
 
 .guns-profile-card {
-  width: 92%;
-  max-width: 560px;
-  border-radius: 24px;
-  background: rgba(20, 22, 28, var(--profile-opacity, 0.55));
-  backdrop-filter: blur(var(--profile-blur, 20px));
-  -webkit-backdrop-filter: blur(var(--profile-blur, 20px));
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+  max-width: 40rem;
+  border-radius: 20px;
+  padding: 35px 15px 44px;
+  background: rgba(20, 22, 28, var(--profile-opacity, 0.5));
+  backdrop-filter: blur(var(--profile-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--profile-blur, 10px));
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
 .guns-discord-card {
   width: 100%;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 14px 20px;
+  max-width: 28rem;
+  margin-top: 20px;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  padding: 15px;
 }
 
 .guns-social-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 35px;
+  height: 35px;
   transition: transform 0.18s ease, filter 0.18s ease;
 }
 

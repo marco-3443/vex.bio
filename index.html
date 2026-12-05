@@ -218,11 +218,16 @@
 
     <!-- ==================== PUBLIC PROFILE VIEW (1:1 guns.lol style ?u=username) ==================== -->
     <div id="profileView" class="hidden min-h-screen relative flex flex-col">
-      <!-- Fullscreen Background Media Layer -->
+      <!-- Fullscreen Background Media Layer (112% overscan + bottom gradient like guns.lol) -->
       <div id="bgMediaLayer" class="fixed inset-0 w-screen h-screen z-0 pointer-events-none overflow-hidden">
-        <img id="bgMediaImg" src="" alt="" class="hidden w-full h-full object-cover" />
-        <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden w-full h-full object-cover"></video>
+        <img id="bgMediaImg" src="" alt="" class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover" />
+        <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover"></video>
         <div id="bgDimOverlay" class="absolute inset-0 bg-black/35"></div>
+        <div
+          aria-hidden="true"
+          class="pointer-events-none fixed left-0 right-0 bottom-0 h-[175px]"
+          style="background: linear-gradient(0deg, rgba(0, 0, 0, 0.87), rgba(0, 0, 0, 0.5) 70%, transparent);"
+        ></div>
       </div>
 
       <!-- Canvas Effects Layer (Rain / Snow / Particles) -->
@@ -248,19 +253,19 @@
         <span id="topCtaLabel">لوحة التحكم</span>
       </a>
 
-      <!-- Centered Glassmorphic Profile Card -->
+      <!-- Centered Glassmorphic Profile Card (640px / 20px radius / 35px 15px padding) -->
       <main class="relative z-10 flex-1 min-h-screen flex items-center justify-center px-4 py-10">
         <section
           id="glassProfileCard"
-          class="guns-profile-card relative px-6 sm:px-8 pt-9 pb-14 transition-all duration-300"
-          style="--profile-opacity: 0.55; --profile-blur: 20px;"
+          class="guns-profile-card relative transition-all duration-300"
+          style="--profile-opacity: 0.5; --profile-blur: 10px;"
         >
-          <div class="flex flex-col items-center text-center space-y-4">
-            <!-- 1. Circular Avatar + Optional Discord Decoration Ring -->
-            <div id="avatarOuterWrap" class="relative w-24 h-24">
+          <div class="flex flex-col items-center text-center">
+            <!-- 1. Circular Avatar (118px x 118px) + Optional Discord Decoration Ring (116%) -->
+            <div id="avatarOuterWrap" class="relative w-[118px] h-[118px]">
               <div
                 id="avatarRing"
-                class="w-24 h-24 rounded-full bg-[#18181c] border border-white/15 shadow-2xl overflow-hidden grid place-items-center"
+                class="w-[118px] h-[118px] rounded-full bg-[#18181c] shadow-2xl overflow-hidden grid place-items-center"
               >
                 <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
                   <span class="text-3xl font-black text-white">W</span>
@@ -268,58 +273,63 @@
               </div>
               <div
                 id="discordDecorationRing"
-                class="hidden absolute -inset-1.5 rounded-full border-2 border-dashed pointer-events-none animate-spin"
+                class="hidden absolute w-[116%] h-[116%] -left-[8%] -top-[8%] rounded-full border-2 border-dashed pointer-events-none animate-spin"
                 style="animation-duration: 14s;"
               ></div>
             </div>
 
-            <!-- 2. Display Name -->
+            <!-- 2. Display Name (39.5px) -->
             <h1
               id="profileDisplayName"
-              class="text-[2rem] leading-tight font-black tracking-tight inline-block"
+              class="mt-[7px] max-w-[27rem] text-[32px] sm:text-[39.5px] leading-[1.35] font-black tracking-tight inline-block"
             >
               wessam alghamdy63
             </h1>
 
-            <!-- 3. Bio -->
+            <!-- 3. Bio (19px) -->
             <p
               id="profileBioText"
-              class="text-[0.95rem] font-bold leading-relaxed max-w-md opacity-90"
+              class="mt-[5px] max-w-[27rem] text-[17px] sm:text-[19px] font-bold leading-relaxed opacity-90"
             ></p>
 
-            <!-- 4. Location -->
-            <div id="profileLocationRow" class="hidden inline-flex items-center gap-1.5 text-xs font-extrabold opacity-80">
-              <span aria-hidden="true">📍</span>
+            <!-- 4. Location (15px + 15px SVG Pin) -->
+            <div id="profileLocationRow" class="hidden mt-[20px] inline-flex items-center gap-[5px] text-[15px] font-bold opacity-85">
+              <svg viewBox="0 0 24 24" class="w-[15px] h-[15px] fill-current shrink-0" style="filter: drop-shadow(0 0 5px currentColor);" aria-hidden="true">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
+              </svg>
               <span id="profileLocationText"></span>
             </div>
 
-            <!-- 5. Discord Presence Card -->
+            <!-- 5. Discord Presence Card (border-radius: 25px, padding: 15px) -->
             <div
               id="discordPresenceCard"
               class="hidden guns-discord-card flex items-center justify-between gap-3 text-right"
             >
               <div class="flex items-center gap-3 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-white truncate">Discord متصل</div>
-                  <div id="discordIdLabel" dir="ltr" class="text-[11px] font-bold text-zinc-300 truncate"></div>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="text-[17px] font-black text-white truncate">Discord متصل</div>
+                  <div id="discordIdLabel" dir="ltr" class="text-[13.5px] font-bold text-zinc-300 truncate"></div>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-[#5865F2]/25 text-[#a5b4fc] text-[10px] font-black shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-[#5865F2]/25 text-[#a5b4fc] text-[11px] font-black shrink-0">
                 Discord
               </span>
             </div>
 
-            <!-- 6. Social Icons Row (Clean SVG icons only) -->
-            <div id="socialIconsRow" class="flex flex-wrap items-center justify-center gap-[18px] pt-3"></div>
+            <!-- 6. Social Icons Row (35px icons, 9px col gap, 11px row gap) -->
+            <div id="socialIconsRow" class="mt-[30px] mb-[7px] px-[15px] w-full flex flex-wrap items-center justify-center gap-x-[9px] gap-y-[11px]"></div>
           </div>
 
-          <!-- 7. Views Counter (Bottom-Left) -->
+          <!-- 7. Views Counter (bottom: 12px, left: 15px, 19px eye SVG + 14px count) -->
           <div
-            class="absolute bottom-4 left-5 inline-flex items-center gap-1.5 text-xs font-extrabold opacity-85"
+            class="absolute bottom-[12px] left-[15px] inline-flex items-center text-[14px] font-bold opacity-85"
             title="عدد المشاهدات"
           >
-            <span aria-hidden="true">👁️</span>
+            <svg viewBox="0 0 24 24" class="w-[19px] h-[19px] mr-[5px] fill-none stroke-current" stroke-width="2" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
             <span id="profileViewsCount">0</span>
           </div>
         </section>
