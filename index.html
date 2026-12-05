@@ -10,6 +10,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <title>vex.bio | أنشئ، خصّص وشارك عالمك الرقمي</title>
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <meta name="description" content="منصة الملفات الشخصية والروابط الرسمية" />
     <link rel="preconnect" href="https://zggsutzcdmaixthxgpih.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://zggsutzcdmaixthxgpih.supabase.co" />
@@ -23,8 +24,8 @@
       (function () {
         var target = '';
         try {
-          target = sessionStorage.getItem('vex_bio_spa_redirect') || '';
-          if (target) sessionStorage.removeItem('vex_bio_spa_redirect');
+          target = sessionStorage.getItem('vex_redirect_path') || '';
+          if (target) sessionStorage.removeItem('vex_redirect_path');
         } catch (e) {}
         if (!target) {
           var params = new URLSearchParams(window.location.search);
@@ -32,6 +33,7 @@
           if (spaParam) target = spaParam;
         }
         if (target && target.indexOf('/vex.bio/') === 0) {
+          window.__VEX_REDIRECT_PATH__ = target;
           window.history.replaceState(null, '', target);
         }
       })();
@@ -56,12 +58,7 @@
       <header class="relative z-30 w-full max-w-5xl mx-auto px-4 pt-6">
         <nav class="rounded-full bg-[#121215]/80 backdrop-blur-xl border border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shadow-2xl">
           <a href="./" class="flex items-center gap-2.5 shrink-0">
-            <span class="w-8 h-8 rounded-xl bg-[#09090b] border border-[#f43f5e]/45 grid place-items-center shadow-lg shadow-[#f43f5e]/20">
-              <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true">
-                <path d="M4 5h4.2l3.8 9.2L15.8 5H20l-6.4 14h-3.2L4 5z" fill="#f43f5e" />
-                <path d="M12 19l2.2-4.8h-4.4L12 19z" fill="#fb7185" />
-              </svg>
-            </span>
+            <img src="./logo.svg" alt="vex.bio" class="w-8 h-8 rounded-xl shadow-lg shadow-[#f43f5e]/20" />
             <span class="text-sm sm:text-base font-black tracking-tight text-white" dir="ltr">vex<span class="text-[#f43f5e]">.</span>bio</span>
           </a>
 

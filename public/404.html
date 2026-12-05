@@ -16,7 +16,7 @@
         var loc = window.location;
         var fullPath = loc.pathname + loc.search + loc.hash;
         try {
-          sessionStorage.setItem('vex_bio_spa_redirect', fullPath);
+          sessionStorage.setItem('vex_redirect_path', fullPath);
           loc.replace(base);
         } catch (e) {
           loc.replace(base + '?__spa=' + encodeURIComponent(fullPath));

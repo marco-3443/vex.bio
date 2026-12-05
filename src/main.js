@@ -63,12 +63,12 @@ let canvasAnimFrame = null;
 let audioPlaying = false;
 let splashDismissed = false;
 
-function resolveTargetUsername() {
-  const path = window.location.pathname || '/';
+function extractUsernameFromPath(rawPath) {
   const normalizedBase = BASE.endsWith('/') ? BASE : `${BASE}/`;
-  let relativePath = path.startsWith(normalizedBase)
-    ? path.slice(normalizedBase.length)
-    : path.replace(/^\/+/, '');
+  const cleanPath = String(rawPath || '').split('?')[0].split('#')[0];
+  let relativePath = cleanPath.startsWith(normalizedBase)
+    ? cleanPath.slice(normalizedBase.length)
+    : cleanPath.replace(/^\/+/, '');
   relativePath = relativePath.replace(/^\/+|\/+$/g, '');
 
   const reservedRoutes = new Set(['', 'index.html', 'login.html', 'register.html', 'admin.html', '404.html']);
@@ -78,6 +78,27 @@ function resolveTargetUsername() {
       return firstSegment;
     }
   }
+  return '';
+}
+
+function resolveTargetUsername() {
+  let redirectPath = '';
+  try {
+    redirectPath = window.__VEX_REDIRECT_PATH__ || sessionStorage.getItem('vex_redirect_path') || '';
+    if (sessionStorage.getItem('vex_redirect_path')) {
+      sessionStorage.removeItem('vex_redirect_path');
+    }
+  } catch {
+    redirectPath = window.__VEX_REDIRECT_PATH__ || '';
+  }
+
+  if (redirectPath) {
+    const fromRedirect = extractUsernameFromPath(redirectPath);
+    if (fromRedirect) return fromRedirect;
+  }
+
+  const fromCurrentPath = extractUsernameFromPath(window.location.pathname || '/');
+  if (fromCurrentPath) return fromCurrentPath;
 
   const params = new URLSearchParams(window.location.search);
   const queryUser = params.get('u');
@@ -528,7 +549,18 @@ async function syncLandingNavbar() {
     const { data } = await supabase.auth.getUser();
     if (data?.user) {
       const profile = await ensureUserProfile(data.user);
-      const uname = profile?.username || DEFAULT_PUBLIC_USERNAME;
+      let cachedName = '';
+      try {
+        cachedName = localStorage.getItem('vex_bio_last_username') || '';
+      } catch {
+        cachedName = '';
+      }
+      const uname = profile?.username || cachedName || DEFAULT_PUBLIC_USERNAME;
+      try {
+        localStorage.setItem('vex_bio_last_username', uname);
+      } catch {
+        // Ignore storage error
+      }
       if (navLoginLink) {
         navLoginLink.href = `${BASE}${encodeURIComponent(uname)}`;
         navLoginLink.textContent = 'صفحتي';

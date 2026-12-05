@@ -1175,10 +1175,30 @@ function renderLinkedIdentities() {
 // ---------------- Loaders & Init ----------------
 
 function syncSidebarIdentity() {
-  const uname = currentProfile?.username || 'wessam_alghamdy63';
+  let cachedName = '';
+  try {
+    cachedName = localStorage.getItem('vex_bio_last_username') || '';
+  } catch {
+    cachedName = '';
+  }
+  const uname = currentProfile?.username || cachedName || 'wessam_alghamdy63';
+  try {
+    localStorage.setItem('vex_bio_last_username', uname);
+  } catch {
+    // Ignore storage error
+  }
   sidebarDisplayName.textContent = currentProfile?.display_name || uname;
   sidebarUidLabel.textContent = `UID #${Number(currentProfile?.uid || 779895)}`;
   sidebarMyPageBtn.href = `${BASE}${encodeURIComponent(uname)}`;
+}
+
+try {
+  const preloadedName = localStorage.getItem('vex_bio_last_username');
+  if (preloadedName && sidebarMyPageBtn) {
+    sidebarMyPageBtn.href = `${BASE}${encodeURIComponent(preloadedName)}`;
+  }
+} catch {
+  // Ignore storage error
 }
 
 async function loadUserProfile() {
