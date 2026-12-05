@@ -40,6 +40,7 @@ const topCtaBtn = document.getElementById('topCtaBtn');
 const topCtaLabel = document.getElementById('topCtaLabel');
 
 const glassProfileCard = document.getElementById('glassProfileCard');
+const clickToEnterOverlay = document.getElementById('clickToEnterOverlay');
 const avatarRing = document.getElementById('avatarRing');
 const avatarInner = document.getElementById('avatarInner');
 const discordDecorationRing = document.getElementById('discordDecorationRing');
@@ -57,6 +58,8 @@ let toastTimer = null;
 let typewriterTimer = null;
 let titleAnimTimer = null;
 let canvasAnimFrame = null;
+let audioPlaying = false;
+let splashDismissed = false;
 
 function resolveTargetUsername() {
   const params = new URLSearchParams(window.location.search);
@@ -169,37 +172,89 @@ function startCanvasEffect(effectType, effectColor) {
   tick();
 }
 
+function syncAudioButtonUi() {
+  if (audioPlaying) {
+    audioIcon.textContent = '⏸️';
+    audioLabel.textContent = 'إيقاف الصوت';
+  } else {
+    audioIcon.textContent = '🔊';
+    audioLabel.textContent = 'تشغيل الصوت';
+  }
+}
+
+async function startProfileAudio() {
+  if (!bgAudioPlayer.src) return;
+  try {
+    await bgAudioPlayer.play();
+    audioPlaying = true;
+    syncAudioButtonUi();
+  } catch {
+    showToast('اضغط مرة أخرى لتشغيل الصوت');
+  }
+}
+
+function dismissSplashAndPlay() {
+  splashDismissed = true;
+  if (clickToEnterOverlay) {
+    clickToEnterOverlay.classList.add('dismissed');
+  }
+  void startProfileAudio();
+}
+
+if (clickToEnterOverlay) {
+  clickToEnterOverlay.addEventListener('click', dismissSplashAndPlay);
+  clickToEnterOverlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      dismissSplashAndPlay();
+    }
+  });
+}
+
+if (glassProfileCard) {
+  glassProfileCard.addEventListener('mousemove', (e) => {
+    const rect = glassProfileCard.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const normX = (e.clientX - rect.left) / rect.width - 0.5;
+    const normY = (e.clientY - rect.top) / rect.height - 0.5;
+    const rotateX = (-normY * 14).toFixed(3);
+    const rotateY = (normX * 14).toFixed(3);
+    glassProfileCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1, 1, 1)`;
+  });
+  glassProfileCard.addEventListener('mouseleave', () => {
+    glassProfileCard.style.transform =
+      'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+  });
+}
+
+audioToggleBtn.addEventListener('click', async () => {
+  if (!audioPlaying) {
+    await startProfileAudio();
+  } else {
+    bgAudioPlayer.pause();
+    audioPlaying = false;
+    syncAudioButtonUi();
+  }
+});
+
 function setupAudioControl(audioUrl, showControl) {
   const safeAudio = sanitizeUrl(audioUrl || '');
   if (!safeAudio) {
     audioToggleBtn.classList.add('hidden');
+    if (clickToEnterOverlay) clickToEnterOverlay.classList.add('hidden');
     bgAudioPlayer.removeAttribute('src');
     return;
   }
 
-  bgAudioPlayer.src = safeAudio;
+  if (bgAudioPlayer.src !== safeAudio) {
+    bgAudioPlayer.src = safeAudio;
+  }
   if (showControl !== false) {
     audioToggleBtn.classList.remove('hidden');
   }
-
-  let playing = false;
-  audioToggleBtn.addEventListener('click', async () => {
-    if (!playing) {
-      try {
-        await bgAudioPlayer.play();
-        playing = true;
-        audioIcon.textContent = '⏸️';
-        audioLabel.textContent = 'إيقاف الصوت';
-      } catch {
-        showToast('اضغط مرة أخرى لتشغيل الصوت');
-      }
-    } else {
-      bgAudioPlayer.pause();
-      playing = false;
-      audioIcon.textContent = '🔊';
-      audioLabel.textContent = 'تشغيل الصوت';
-    }
-  });
+  if (clickToEnterOverlay && !splashDismissed) {
+    clickToEnterOverlay.classList.remove('hidden', 'dismissed');
+  }
 }
 
 function renderProfile(profile, links) {

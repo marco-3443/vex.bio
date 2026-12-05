@@ -218,6 +218,16 @@
 
     <!-- ==================== PUBLIC PROFILE VIEW (1:1 guns.lol style ?u=username) ==================== -->
     <div id="profileView" class="hidden min-h-screen relative flex flex-col">
+      <!-- Click to Enter Splash Overlay (shown when audio is configured) -->
+      <div id="clickToEnterOverlay" class="hidden guns-click-overlay" role="button" tabindex="0">
+        <span
+          id="clickToEnterText"
+          class="w-[calc(100%-40px)] max-w-[1200px] px-[10px] text-center font-bold text-[30px] text-[#fafafa] break-words"
+        >
+          انقر للدخول
+        </span>
+      </div>
+
       <!-- Fullscreen Background Media Layer (112% overscan + bottom gradient like guns.lol) -->
       <div id="bgMediaLayer" class="fixed inset-0 w-screen h-screen z-0 pointer-events-none overflow-hidden">
         <img id="bgMediaImg" src="" alt="" class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover" />
