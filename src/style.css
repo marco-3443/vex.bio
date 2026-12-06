@@ -285,14 +285,14 @@ input[type='color']::-webkit-color-swatch {
 }
 
 .bento-glass {
-  background-color: rgba(13, 13, 17, 0.84);
+  background-color: rgba(13, 13, 17, 0.88);
   border: 1px solid var(--border-9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-radius: 12px;
 }
 
-/* Form Controls (8px radius, crisp focus ring) */
+/* Form Controls */
 .field-control {
   width: 100%;
   border-radius: 8px;
@@ -316,7 +316,7 @@ input[type='color']::-webkit-color-swatch {
   box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.14);
 }
 
-/* Primary & Secondary Actions (8px radius) */
+/* Primary & Secondary Actions */
 .action-primary {
   display: inline-flex;
   align-items: center;
@@ -650,8 +650,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   position: absolute;
   inset: -14px;
   border-radius: 18px;
-  background: radial-gradient(circle at 50% 60%, rgba(244, 63, 94, 0.2) 0%, rgba(244, 63, 94, 0.05) 48%, transparent 72%);
-  filter: blur(18px);
+  background: radial-gradient(circle at 50% 60%, rgba(244, 63, 94, 0.16) 0%, rgba(244, 63, 94, 0.04) 48%, transparent 72%);
   pointer-events: none;
 }
 
@@ -666,7 +665,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   border-radius: 12px;
   padding: 24px 26px;
   text-align: right;
-  box-shadow: 0 0 24px var(--accent-crimson-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   transition: border-color 180ms ease;
 }
 
@@ -729,7 +728,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   height: calc(100% + 240px);
   pointer-events: none;
   z-index: 0;
-  opacity: 0.5;
+  opacity: 0.45;
   transform: translateZ(0);
   backface-visibility: hidden;
   contain: layout style paint;
@@ -878,7 +877,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
 }
 
 /* =========================================================
-   PUBLIC PROFILE VIEW (GPU-ISOLATED OBSIDIAN GLASS CARD)
+   PUBLIC PROFILE VIEW (ZERO-LAG OBSIDIAN GLASS CARD)
    ========================================================= */
 
 @keyframes typewriterCaret {
@@ -901,16 +900,15 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   max-width: 40rem;
   border-radius: 16px;
   padding: 38px 22px 46px;
-  background: rgba(13, 13, 17, var(--profile-opacity, 0.62));
+  background: rgba(13, 13, 17, var(--profile-opacity, 0.78));
   backdrop-filter: blur(min(var(--profile-blur, 10px), 12px));
   -webkit-backdrop-filter: blur(min(var(--profile-blur, 10px), 12px));
   border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.5);
-  transform: translateZ(0) perspective(1000px) rotateX(0deg) rotateY(0deg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: translateZ(0);
   backface-visibility: hidden;
   contain: layout style;
-  will-change: transform;
-  transition: transform 420ms cubic-bezier(0.03, 0.98, 0.52, 0.99);
+  transition: transform 360ms cubic-bezier(0.03, 0.98, 0.52, 0.99);
 }
 
 .guns-click-overlay {
@@ -924,12 +922,12 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   justify-content: center;
   align-items: center;
   gap: 14px;
-  background-color: rgba(7, 7, 9, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(7, 7, 9, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 9999;
   user-select: none;
-  transition: opacity 0.55s ease;
+  transition: opacity 0.45s ease;
   cursor: pointer;
 }
 
@@ -1021,13 +1019,68 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   transform: translateX(-50%) translateY(0);
 }
 
+/* =========================================================
+   PURE-CSS GPU BACKGROUND EFFECTS (ZERO 60FPS CANVAS LOOP)
+   ========================================================= */
+
+@keyframes vexCssRainFall {
+  0% {
+    transform: translate3d(0, -120px, 0);
+  }
+  100% {
+    transform: translate3d(-16px, 0, 0);
+  }
+}
+
+@keyframes vexCssSnowDrift {
+  0% {
+    transform: translate3d(0, -140px, 0);
+  }
+  100% {
+    transform: translate3d(18px, 0, 0);
+  }
+}
+
+.vex-css-effect-layer {
+  position: fixed;
+  top: 0;
+  left: -24px;
+  right: -24px;
+  height: calc(100vh + 160px);
+  pointer-events: none;
+  z-index: 1;
+  backface-visibility: hidden;
+  contain: layout style paint;
+  will-change: transform;
+  opacity: 0.38;
+}
+
+.vex-css-effect-layer.vex-effect-rain {
+  background-image:
+    radial-gradient(1px 16px at 22px 28px, var(--vex-effect-color, #f43f5e), transparent),
+    radial-gradient(1px 14px at 84px 74px, var(--vex-effect-color, #f43f5e), transparent),
+    radial-gradient(1px 18px at 146px 42px, var(--vex-effect-color, #f43f5e), transparent),
+    radial-gradient(1px 12px at 194px 104px, var(--vex-effect-color, #f43f5e), transparent);
+  background-size: 220px 120px;
+  animation: vexCssRainFall 0.9s linear infinite;
+}
+
+.vex-css-effect-layer.vex-effect-snow,
+.vex-css-effect-layer.vex-effect-particles {
+  background-image:
+    radial-gradient(2px 2px at 30px 30px, var(--vex-effect-color, #e4e4e7), transparent),
+    radial-gradient(1.5px 1.5px at 110px 80px, var(--vex-effect-color, #e4e4e7), transparent),
+    radial-gradient(2px 2px at 175px 45px, var(--vex-effect-color, #e4e4e7), transparent),
+    radial-gradient(1.5px 1.5px at 70px 120px, var(--vex-effect-color, #e4e4e7), transparent);
+  background-size: 220px 140px;
+  animation: vexCssSnowDrift 5.5s linear infinite;
+}
+
 /* Admin Mobile Drawer */
 .admin-sidebar-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(7, 7, 9, 0.72);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 50;
   opacity: 0;
   pointer-events: none;
@@ -1058,7 +1111,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
 }
 
 /* =========================================================
-   COMPOSITOR-ONLY GPU ANIMATIONS (ZERO REPAINT / ZERO FILTER)
+   COMPOSITOR-ONLY GPU ANIMATIONS (ZERO REPAINT / ZERO SMIL)
    ========================================================= */
 
 @keyframes vexDecorationSpin {
@@ -1072,7 +1125,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
 
 @keyframes vexDecorationOpacityPulse {
   0%, 100% {
-    opacity: 0.84;
+    opacity: 0.86;
   }
   50% {
     opacity: 1;
@@ -1091,7 +1144,6 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   contain: layout style paint;
   will-change: transform;
   border-radius: 9999px;
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.16);
 }
 
 .avatar-decoration-spin {
@@ -1107,7 +1159,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   backface-visibility: hidden;
   contain: layout style paint;
   will-change: transform;
-  animation: vexDecorationSpin 10s linear infinite !important;
+  animation: vexDecorationSpin 12s linear infinite !important;
 }
 
 .vex-decoration-pulse {
@@ -1115,13 +1167,7 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   backface-visibility: hidden;
   contain: layout style paint;
   will-change: opacity;
-  animation: vexDecorationOpacityPulse 3.2s ease-in-out infinite !important;
-}
-
-#bgEffectsCanvas {
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  contain: layout style paint;
+  animation: vexDecorationOpacityPulse 3.4s ease-in-out infinite !important;
 }
 
 html.vex-custom-cursor-active,
@@ -1192,8 +1238,33 @@ html.vex-custom-cursor-active [role='button'] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent !important;
-  text-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.42);
   animation: vex-rgb-flow 4.5s ease-in-out infinite;
+}
+
+/* =========================================================
+   MOBILE / TABLET / TOUCH HARDWARE PROTECTION (BRAVE ANDROID)
+   ========================================================= */
+@media (hover: none), (pointer: coarse), (max-width: 1024px) {
+  .guns-profile-card,
+  .guns-click-overlay,
+  .bento-glass,
+  .vex-navbar,
+  .vex-preview-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .guns-profile-card {
+    background: rgba(13, 13, 17, 0.88) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  .vex-css-effect-layer,
+  #bgEffectsCanvas,
+  .rain-backdrop {
+    display: none !important;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1221,11 +1292,7 @@ html.vex-custom-cursor-active [role='button'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vex-decoration-animated {
-    animation: vexDecorationSpin 10s linear infinite !important;
-  }
-
-  .vex-decoration-pulse {
-    animation: vexDecorationOpacityPulse 3.2s ease-in-out infinite !important;
+  .vex-css-effect-layer {
+    animation: none !important;
   }
 }

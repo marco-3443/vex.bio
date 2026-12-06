@@ -36,6 +36,7 @@ const leaderboardTableBody = document.getElementById('leaderboardTableBody');
 const landingTemplatesGrid = document.getElementById('landingTemplatesGrid');
 
 const profileBody = document.getElementById('profileBody');
+const bgMediaLayer = document.getElementById('bgMediaLayer');
 const bgMediaImg = document.getElementById('bgMediaImg');
 const bgMediaVideo = document.getElementById('bgMediaVideo');
 const bgEffectsCanvas = document.getElementById('bgEffectsCanvas');
@@ -65,10 +66,20 @@ let toastTimer = null;
 let typewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
-let canvasAnimFrame = 0;
-let canvasResizeHandler = null;
-let canvasVisibilityHandler = null;
 let splashDismissed = false;
+
+function isTouchDevice() {
+  if (typeof window === 'undefined' || !window.matchMedia) return true;
+  const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const noHover = window.matchMedia('(hover: none)').matches;
+  const touchTabletOrPhone = (navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 1024;
+  return coarsePointer || noHover || touchTabletOrPhone;
+}
+
+function isDesktopWithMouse() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(pointer: fine)').matches && !isTouchDevice();
+}
 
 function extractUsernameFromPath(rawPath) {
   const normalizedBase = BASE.endsWith('/') ? BASE : `${BASE}/`;
@@ -205,135 +216,39 @@ function startAnimatedTitle(targetHandle) {
   step();
 }
 
-function stopCanvasEffect() {
-  if (canvasAnimFrame) {
-    cancelAnimationFrame(canvasAnimFrame);
-    canvasAnimFrame = 0;
-  }
-  if (canvasResizeHandler) {
-    window.removeEventListener('resize', canvasResizeHandler);
-    canvasResizeHandler = null;
-  }
-  if (canvasVisibilityHandler) {
-    document.removeEventListener('visibilitychange', canvasVisibilityHandler);
-    canvasVisibilityHandler = null;
-  }
-}
-
-function startCanvasEffect(effectType, effectColor) {
-  stopCanvasEffect();
-  if (!bgEffectsCanvas) return;
-  if (!effectType || effectType === 'none') {
+// Pure-CSS GPU Background Effects (Zero 60fps Canvas Loop; Disabled on Touch/Mobile/Tablets)
+function applyBackgroundEffect(effectType, effectColor) {
+  if (bgEffectsCanvas) {
     bgEffectsCanvas.classList.add('hidden');
+  }
+
+  let cssLayer = document.getElementById('vexCssEffectsLayer');
+  const disabled = !effectType || effectType === 'none' || isTouchDevice();
+
+  if (disabled) {
+    if (cssLayer) cssLayer.remove();
     return;
   }
 
-  bgEffectsCanvas.classList.remove('hidden');
-  const ctx = bgEffectsCanvas.getContext('2d', { alpha: true });
-  if (!ctx) return;
-
-  let viewW = 0;
-  let viewH = 0;
-  let particles = [];
-
-  const isRain = effectType === 'rain';
-  const strokeOrFillColor = isRain ? effectColor || '#f43f5e' : effectColor || '#e4e4e7';
-
-  const initParticles = () => {
-    const isMobile = viewW < 768;
-    const count = isMobile ? 22 : 45;
-    particles = Array.from({ length: count }, () => ({
-      x: Math.random() * viewW,
-      y: Math.random() * viewH,
-      vx: isRain ? -0.6 : (Math.random() - 0.5) * 0.65,
-      vy: isRain ? 5.8 + Math.random() * 4.6 : 0.65 + Math.random() * 1.35,
-      size: isRain ? 12 + Math.random() * 9 : 1.5 + Math.random() * 2.2,
-    }));
-  };
-
-  const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
-    bgEffectsCanvas.style.width = `${viewW}px`;
-    bgEffectsCanvas.style.height = `${viewH}px`;
-    bgEffectsCanvas.width = Math.floor(viewW * dpr);
-    bgEffectsCanvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    initParticles();
-  };
-
-  resize();
-  canvasResizeHandler = resize;
-  window.addEventListener('resize', canvasResizeHandler, { passive: true });
-
-  const tick = () => {
-    if (document.hidden) {
-      canvasAnimFrame = 0;
-      return;
+  if (!cssLayer) {
+    cssLayer = document.createElement('div');
+    cssLayer.id = 'vexCssEffectsLayer';
+    cssLayer.setAttribute('aria-hidden', 'true');
+    if (bgMediaLayer && bgMediaLayer.parentNode) {
+      bgMediaLayer.parentNode.insertBefore(cssLayer, bgMediaLayer.nextSibling);
+    } else if (profileView) {
+      profileView.appendChild(cssLayer);
     }
-
-    ctx.clearRect(0, 0, viewW, viewH);
-    ctx.beginPath();
-
-    if (isRain) {
-      ctx.strokeStyle = strokeOrFillColor;
-      ctx.globalAlpha = 0.52;
-      ctx.lineWidth = 1.25;
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + p.vx * 2, p.y + p.size);
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y > viewH + 20) {
-          p.y = -15;
-          p.x = Math.random() * viewW;
-        }
-        if (p.x < -20) p.x = viewW + 10;
-        else if (p.x > viewW + 20) p.x = -10;
-      }
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = strokeOrFillColor;
-      ctx.globalAlpha = 0.52;
-      const tau = Math.PI * 2;
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-        ctx.moveTo(p.x + p.size, p.y);
-        ctx.arc(p.x, p.y, p.size, 0, tau);
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y > viewH + 20) {
-          p.y = -15;
-          p.x = Math.random() * viewW;
-        }
-        if (p.x < -20) p.x = viewW + 10;
-        else if (p.x > viewW + 20) p.x = -10;
-      }
-      ctx.fill();
-    }
-
-    canvasAnimFrame = requestAnimationFrame(tick);
-  };
-
-  canvasVisibilityHandler = () => {
-    if (document.hidden) {
-      if (canvasAnimFrame) {
-        cancelAnimationFrame(canvasAnimFrame);
-        canvasAnimFrame = 0;
-      }
-    } else if (!canvasAnimFrame) {
-      canvasAnimFrame = requestAnimationFrame(tick);
-    }
-  };
-
-  document.addEventListener('visibilitychange', canvasVisibilityHandler);
-  window.addEventListener('pagehide', stopCanvasEffect, { once: true });
-
-  if (!document.hidden) {
-    canvasAnimFrame = requestAnimationFrame(tick);
   }
+
+  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(effectColor || ''))
+    ? effectColor
+    : effectType === 'rain'
+      ? '#f43f5e'
+      : '#e4e4e7';
+
+  cssLayer.style.setProperty('--vex-effect-color', safeColor);
+  cssLayer.className = `vex-css-effect-layer vex-effect-${effectType}`;
 }
 
 function dismissSplash() {
@@ -353,15 +268,7 @@ if (clickToEnterOverlay) {
   });
 }
 
-function isDesktopWithMouse() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  const finePointer = window.matchMedia('(pointer: fine)').matches;
-  const isTouchPrimary = window.matchMedia('(hover: none)').matches;
-  const isMobileTouch = (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1024;
-  return finePointer && !isTouchPrimary && !isMobileTouch;
-}
-
-// Desktop-only Event-Driven 3D Card Tilt (strictly disabled on touch/mobile devices)
+// Desktop-only Event-Driven 3D Card Tilt (Strictly disabled on touch/mobile/tablets)
 if (glassProfileCard && isDesktopWithMouse()) {
   let tiltTicking = false;
   let tiltX = 0;
@@ -375,8 +282,8 @@ if (glassProfileCard && isDesktopWithMouse()) {
       if (!rect.width || !rect.height) return;
       const normX = (e.clientX - rect.left) / rect.width - 0.5;
       const normY = (e.clientY - rect.top) / rect.height - 0.5;
-      tiltX = -normY * 12;
-      tiltY = normX * 12;
+      tiltX = -normY * 10;
+      tiltY = normX * 10;
       if (!tiltTicking) {
         tiltTicking = true;
         requestAnimationFrame(() => {
@@ -389,7 +296,7 @@ if (glassProfileCard && isDesktopWithMouse()) {
   );
 
   glassProfileCard.addEventListener('mouseleave', () => {
-    glassProfileCard.style.transform = 'translateZ(0) perspective(1000px) rotateX(0deg) rotateY(0deg)';
+    glassProfileCard.style.transform = 'translateZ(0)';
   });
 }
 
@@ -410,6 +317,7 @@ function setupClickToEnter(profile, isFreshResponse = false) {
   }
 }
 
+// Strict static SVG allowlist: SMIL tags (<animate>, <animateTransform>, <animateMotion>, <set>) are permanently stripped
 const SAFE_SVG_TAGS = new Set([
   'path',
   'circle',
@@ -419,7 +327,6 @@ const SAFE_SVG_TAGS = new Set([
   'line',
   'ellipse',
   'g',
-  'animatetransform',
 ]);
 
 const SAFE_SVG_ATTRS = new Set([
@@ -449,14 +356,6 @@ const SAFE_SVG_ATTRS = new Set([
   'stroke-dasharray',
   'stroke-opacity',
   'transform',
-  'attributename',
-  'type',
-  'values',
-  'from',
-  'to',
-  'dur',
-  'repeatcount',
-  'additive',
 ]);
 
 function cloneSafeSvgChildren(sourceEl, targetEl) {
@@ -464,22 +363,41 @@ function cloneSafeSvgChildren(sourceEl, targetEl) {
   for (const child of Array.from(sourceEl.children || [])) {
     const tagLower = child.tagName ? child.tagName.toLowerCase() : '';
     if (!SAFE_SVG_TAGS.has(tagLower)) continue;
-    const canonicalTag = tagLower === 'animatetransform' ? 'animateTransform' : tagLower;
-    const safeChild = document.createElementNS(svgNs, canonicalTag);
+    const safeChild = document.createElementNS(svgNs, tagLower);
     for (const attr of Array.from(child.attributes || [])) {
       const attrLower = attr.name.toLowerCase();
       if (SAFE_SVG_ATTRS.has(attrLower)) {
-        const canonicalAttr =
-          attrLower === 'attributename'
-            ? 'attributeName'
-            : attrLower === 'repeatcount'
-              ? 'repeatCount'
-              : attr.name;
-        safeChild.setAttribute(canonicalAttr, attr.value);
+        safeChild.setAttribute(attr.name, attr.value);
       }
     }
     cloneSafeSvgChildren(child, safeChild);
     targetEl.appendChild(safeChild);
+  }
+}
+
+// Strip all SMIL <animateTransform> / <animate> tags from an SVG data URI and return a static rasterizable data URI for <img>
+function sanitizeStaticSvgDataUri(svgDataUri) {
+  try {
+    const commaIdx = svgDataUri.indexOf(',');
+    const payload = commaIdx >= 0 ? svgDataUri.slice(commaIdx + 1) : '';
+    const decoded = svgDataUri.toLowerCase().includes(';base64,')
+      ? atob(payload)
+      : decodeURIComponent(payload);
+    const parsed = new DOMParser().parseFromString(decoded, 'image/svg+xml');
+    const sourceSvg = parsed.querySelector('svg');
+    if (!sourceSvg) return svgDataUri;
+
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svgOut = document.createElementNS(svgNs, 'svg');
+    svgOut.setAttribute('xmlns', svgNs);
+    svgOut.setAttribute('viewBox', sourceSvg.getAttribute('viewBox') || '0 0 200 200');
+    cloneSafeSvgChildren(sourceSvg, svgOut);
+    if (svgOut.childNodes.length === 0) return svgDataUri;
+
+    const serialized = new XMLSerializer().serializeToString(svgOut);
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+  } catch {
+    return svgDataUri;
   }
 }
 
@@ -575,7 +493,7 @@ function cleanupCustomCursor() {
   }
 }
 
-// Event-Driven Custom Cursor (Zero CPU/GPU work when mouse is idle)
+// Event-Driven Custom Cursor (Desktop Mouse Only, 0% CPU when mouse is stationary)
 function initCustomCursor(cursorUrl) {
   cleanupCustomCursor();
   const safeCursor = sanitizeMediaAssetUrl(cursorUrl || '');
@@ -637,6 +555,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   const bgColor = profile.bg_color || resolvedTheme.bgMain;
   const iconColor = profile.icon_color || '#e4e4e7';
   const effectColor = profile.bg_effect_color || accent;
+  const touchMode = isTouchDevice();
 
   profileBody.style.backgroundColor = bgColor;
   profileBody.style.color = textColor;
@@ -665,18 +584,26 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     bgMediaVideo.classList.add('hidden');
   }
 
-  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 62) / 100));
-  const blurPx = Math.max(0, Math.min(MAX_CARD_BLUR_PX, Number(profile.profile_blur ?? 10)));
+  const opacityRatio = touchMode
+    ? 0.88
+    : Math.max(0.15, Math.min(1, Number(profile.profile_opacity ?? 72) / 100));
+  const blurPx = touchMode ? 0 : Math.max(0, Math.min(MAX_CARD_BLUR_PX, Number(profile.profile_blur ?? 10)));
   const cardBaseRgb = profile.swap_box_colors ? '9, 9, 13' : '13, 13, 17';
 
   glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
   glassProfileCard.style.setProperty('--profile-blur', `${blurPx}px`);
-  glassProfileCard.style.backdropFilter = `blur(${blurPx}px)`;
-  glassProfileCard.style.webkitBackdropFilter = `blur(${blurPx}px)`;
+  if (touchMode || blurPx === 0) {
+    glassProfileCard.style.backdropFilter = 'none';
+    glassProfileCard.style.webkitBackdropFilter = 'none';
+  } else {
+    glassProfileCard.style.backdropFilter = `blur(${blurPx}px)`;
+    glassProfileCard.style.webkitBackdropFilter = `blur(${blurPx}px)`;
+  }
+
   if (profile.enable_gradient) {
     glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
       accent,
-      opacityRatio * 0.28
+      touchMode ? 0.14 : opacityRatio * 0.24
     )}, rgba(${cardBaseRgb}, ${opacityRatio}))`;
   } else {
     glassProfileCard.style.background = '';
@@ -703,64 +630,38 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     avatarInner.appendChild(span);
   }
 
+  // Static <img> decoration (SMIL stripped) rotated ONLY via GPU compositor CSS transform on outer wrapper
   discordDecorationRing.replaceChildren();
   const safeDecoration = sanitizeMediaAssetUrl(profile.avatar_decoration || '');
   if (safeDecoration) {
     discordDecorationRing.style.borderStyle = 'none';
-    discordDecorationRing.classList.remove('animate-spin');
+    discordDecorationRing.classList.remove('animate-spin', 'avatar-decoration-spin');
+
+    const isSvgDataUri = safeDecoration.toLowerCase().startsWith('data:image/svg+xml');
+    const staticImgSrc = isSvgDataUri ? sanitizeStaticSvgDataUri(safeDecoration) : safeDecoration;
 
     const layer = document.createElement('div');
-    let injectedLiveSvg = false;
-    const isSvgDataUri = safeDecoration.toLowerCase().startsWith('data:image/svg+xml');
+    layer.className = isSvgDataUri
+      ? 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated'
+      : 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-pulse';
 
-    if (isSvgDataUri) {
-      try {
-        const commaIdx = safeDecoration.indexOf(',');
-        const payload = commaIdx >= 0 ? safeDecoration.slice(commaIdx + 1) : '';
-        const decoded = safeDecoration.toLowerCase().includes(';base64,')
-          ? atob(payload)
-          : decodeURIComponent(payload);
-        const parsed = new DOMParser().parseFromString(decoded, 'image/svg+xml');
-        const sourceSvg = parsed.querySelector('svg');
-        if (sourceSvg) {
-          const svgNs = 'http://www.w3.org/2000/svg';
-          const svgOut = document.createElementNS(svgNs, 'svg');
-          svgOut.setAttribute('viewBox', sourceSvg.getAttribute('viewBox') || '0 0 200 200');
-          svgOut.setAttribute('aria-hidden', 'true');
-          svgOut.setAttribute('class', 'w-full h-full pointer-events-none');
-          cloneSafeSvgChildren(sourceSvg, svgOut);
-          if (svgOut.childNodes.length > 0) {
-            layer.className = 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated';
-            layer.appendChild(svgOut);
-            injectedLiveSvg = true;
-          }
-        }
-      } catch {
-        injectedLiveSvg = false;
-      }
-    }
-
-    if (!injectedLiveSvg) {
-      layer.className = isSvgDataUri
-        ? 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated'
-        : 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-pulse';
-      const decImg = document.createElement('img');
-      decImg.src = safeDecoration;
-      decImg.alt = '';
-      decImg.decoding = 'async';
-      decImg.className = 'w-full h-full object-contain pointer-events-none';
-      layer.appendChild(decImg);
-    }
+    const decImg = document.createElement('img');
+    decImg.src = staticImgSrc;
+    decImg.alt = '';
+    decImg.decoding = 'async';
+    decImg.className = 'w-full h-full object-contain pointer-events-none select-none';
+    layer.appendChild(decImg);
 
     discordDecorationRing.appendChild(layer);
     discordDecorationRing.classList.remove('hidden');
   } else if (profile.use_discord_decoration) {
     discordDecorationRing.style.borderStyle = 'dashed';
     discordDecorationRing.style.borderColor = accent;
+    discordDecorationRing.classList.remove('animate-spin');
     discordDecorationRing.classList.add('avatar-decoration-spin');
     discordDecorationRing.classList.remove('hidden');
   } else {
-    discordDecorationRing.classList.remove('avatar-decoration-spin');
+    discordDecorationRing.classList.remove('animate-spin', 'avatar-decoration-spin');
     discordDecorationRing.classList.add('hidden');
   }
 
@@ -768,7 +669,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
-    profileDisplayName.style.textShadow = `0px 0px 14px ${hexToRgba(accent, 0.72)}`;
+    profileDisplayName.style.textShadow = `0 0 12px ${hexToRgba(accent, 0.65)}`;
   } else {
     profileDisplayName.style.textShadow = 'none';
   }
@@ -805,7 +706,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       item.setAttribute('aria-label', String(badgeDef.name || badgeId));
       const badgeColor = badgeDef.color || accent;
       if (profile.glow_badges) {
-        item.style.boxShadow = `0 0 8px ${hexToRgba(badgeColor, 0.45)}`;
+        item.style.boxShadow = `0 0 8px ${hexToRgba(badgeColor, 0.4)}`;
         item.style.borderRadius = '9999px';
       }
       item.appendChild(renderSafeBadgeSvg(badgeDef.icon_svg, badgeColor, 16));
@@ -848,7 +749,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     document.title = staticTitle;
   }
 
-  startCanvasEffect(profile.bg_effect, effectColor);
+  applyBackgroundEffect(profile.bg_effect, effectColor);
   setupClickToEnter(profile, isFreshResponse);
 
   socialIconsRow.replaceChildren();
@@ -871,7 +772,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     iconLink.title = String(link.title || '');
     iconLink.className = 'guns-social-icon';
     if (profile.glow_socials) {
-      iconLink.style.boxShadow = `0 0 10px ${hexToRgba(effectiveIconColor, 0.35)}`;
+      iconLink.style.boxShadow = `0 0 8px ${hexToRgba(effectiveIconColor, 0.32)}`;
     }
     iconLink.appendChild(
       createBioIconElement(
@@ -1269,7 +1170,9 @@ function initLandingInteractiveEffects() {
     });
   }
 
-  // Batched, DPR-capped Rain Backdrop behind Leaderboards
+  // Skip leaderboard canvas completely on touch/mobile/tablet devices
+  if (isTouchDevice()) return;
+
   const canvas = document.getElementById('rainCanvas');
   const section = document.getElementById('leaderboards');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1285,19 +1188,19 @@ function initLandingInteractiveEffects() {
   let rafId = 0;
 
   const initStreaks = () => {
-    const count = width < 768 ? 22 : 45;
+    const count = 40;
     streaks = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      len: 40 + Math.random() * 90,
-      speed: 0.35 + Math.random() * 0.75,
+      len: 40 + Math.random() * 85,
+      speed: 0.35 + Math.random() * 0.7,
     }));
   };
 
   const drawFrame = (advance) => {
     ctx.clearRect(0, 0, width, height);
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.16)';
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.14)';
     ctx.lineWidth = 1;
     for (let i = 0; i < streaks.length; i += 1) {
       const s = streaks[i];
