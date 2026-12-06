@@ -887,32 +887,83 @@ function renderAdminLinks() {
 
 // ---------------- Badges, Analytics, Image Host, Templates, Settings ----------------
 
+const SAFE_SVG_TAGS = new Set(['path', 'circle', 'rect', 'polygon', 'polyline', 'line', 'ellipse', 'g']);
+const SAFE_SVG_ATTRS = new Set([
+  'd',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'width',
+  'height',
+  'points',
+  'fill',
+  'fill-rule',
+  'clip-rule',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'transform',
+]);
+
+function cloneSafeSvgChildren(sourceEl, targetEl) {
+  const svgNs = 'http://www.w3.org/2000/svg';
+  for (const child of Array.from(sourceEl.children || [])) {
+    const tag = child.tagName ? child.tagName.toLowerCase() : '';
+    if (!SAFE_SVG_TAGS.has(tag)) continue;
+    const safeChild = document.createElementNS(svgNs, tag);
+    for (const attr of Array.from(child.attributes || [])) {
+      const attrName = attr.name.toLowerCase();
+      if (SAFE_SVG_ATTRS.has(attrName)) {
+        safeChild.setAttribute(attrName, attr.value);
+      }
+    }
+    cloneSafeSvgChildren(child, safeChild);
+    targetEl.appendChild(safeChild);
+  }
+}
+
 function parseBadgeIconNode(iconSvg, color, sizePx = 18) {
   const raw = String(iconSvg || '').trim();
   const safeColor = normalizeHex(color, '#f43f5e');
-  if (raw.startsWith('<svg')) {
+  if (raw.toLowerCase().includes('<svg')) {
     try {
-      const parsed = new DOMParser().parseFromString(raw, 'image/svg+xml');
-      const svgEl = parsed.documentElement;
-      if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
-        svgEl.removeAttribute('onload');
-        svgEl.removeAttribute('onerror');
-        svgEl.setAttribute('width', String(sizePx));
-        svgEl.setAttribute('height', String(sizePx));
-        svgEl.style.width = `${sizePx}px`;
-        svgEl.style.height = `${sizePx}px`;
-        svgEl.style.color = safeColor;
-        svgEl.style.display = 'block';
-        return document.importNode(svgEl, true);
+      const parsed = new DOMParser().parseFromString(raw, 'text/html');
+      const sourceSvg = parsed.querySelector('svg');
+      if (sourceSvg) {
+        const svgNs = 'http://www.w3.org/2000/svg';
+        const svgOut = document.createElementNS(svgNs, 'svg');
+        svgOut.setAttribute('viewBox', sourceSvg.getAttribute('viewBox') || '0 0 24 24');
+        svgOut.setAttribute('width', String(sizePx));
+        svgOut.setAttribute('height', String(sizePx));
+        svgOut.setAttribute('fill', sourceSvg.getAttribute('fill') || 'currentColor');
+        svgOut.setAttribute('aria-hidden', 'true');
+        svgOut.style.width = `${sizePx}px`;
+        svgOut.style.height = `${sizePx}px`;
+        svgOut.style.color = safeColor;
+        svgOut.style.display = 'block';
+        cloneSafeSvgChildren(sourceSvg, svgOut);
+        if (svgOut.childNodes.length > 0) {
+          return svgOut;
+        }
       }
     } catch {
-      // Fallback to text span
+      // Fallback below
     }
   }
   const span = document.createElement('span');
   span.className = 'text-sm leading-none';
   span.style.color = safeColor;
-  span.textContent = raw || '✦';
+  span.textContent = raw.toLowerCase().includes('<svg') ? '✦' : raw || '✦';
   return span;
 }
 

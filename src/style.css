@@ -294,11 +294,12 @@ input[type='color']::-webkit-color-swatch {
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  gap: 6px;
+  padding: 6px 10px;
+  margin: 8px auto 6px;
+  border-radius: 25px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.06);
 }
 
 .guns-badge-item {
@@ -306,8 +307,8 @@ input[type='color']::-webkit-color-swatch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   cursor: default;
   transition: transform 0.16s ease, filter 0.16s ease;
 }
@@ -319,15 +320,18 @@ input[type='color']::-webkit-color-swatch {
 .guns-badge-item[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
-  bottom: calc(100% + 7px);
+  bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%) translateY(3px);
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: rgba(9, 9, 11, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px 10px;
+  border-radius: 15px;
+  background: rgba(20, 20, 20, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 2px solid rgba(26, 26, 26, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   color: #fafafa;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
