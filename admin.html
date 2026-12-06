@@ -126,6 +126,10 @@
               <span>📐</span>
               <span>Templates</span>
             </button>
+            <button id="navFounderBtn" type="button" data-screen="founder" class="hidden sidebar-nav-item border border-amber-400/25 bg-amber-500/10 text-amber-200">
+              <span>👑</span>
+              <span>قسم المؤسس</span>
+            </button>
           </nav>
         </div>
 
@@ -711,12 +715,54 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- Screen: Founder Exclusive Sanctuary (fortnite136we@gmail.com ONLY) -->
+        <section id="screen-founder" class="hidden space-y-5">
+          <div class="bento-card rounded-3xl p-6 space-y-4 border border-amber-400/25">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-black text-amber-300">👑 قسم المؤسس الحصري</h1>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">مساحة خاصة لمؤسس ومطور المنصة فقط (غير مرئية لأي مستخدم آخر).</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-founder-jump="badges" class="action-secondary text-xs py-2 px-3">
+                  🎖️ صانع ومنح الشارات
+                </button>
+                <button type="button" data-founder-jump="store" class="action-secondary text-xs py-2 px-3">
+                  🛍️ إدارة المتجر
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Founder Exclusive Name Effects -->
+          <div class="bento-card rounded-3xl p-6 space-y-4">
+            <div>
+              <h2 class="text-lg font-black">✨ تأثيرات الاسم الحصرية للمؤسس</h2>
+              <p class="text-xs font-bold text-zinc-400 mt-0.5">اختر تأثيراً لتطبيقه مباشرة على اسمك في صفحتك العامة.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button type="button" data-founder-name-effect="rgb" class="rounded-2xl bg-[#09090b] border border-white/10 hover:border-amber-400/50 p-4 text-right space-y-2 transition cursor-pointer">
+                <div class="text-base font-black vex-name-rgb">RGB Chroma Flow</div>
+                <div class="text-[11px] font-bold text-zinc-400">توهج قوس قزح متدرج</div>
+              </button>
+              <button type="button" data-founder-name-effect="glitch" class="rounded-2xl bg-[#09090b] border border-white/10 hover:border-amber-400/50 p-4 text-right space-y-2 transition cursor-pointer">
+                <div class="text-base font-black text-white vex-name-glitch">Cyber Glitch</div>
+                <div class="text-[11px] font-bold text-zinc-400">تأثير الخلل الرقمي</div>
+              </button>
+              <button type="button" data-founder-name-effect="gold" class="rounded-2xl bg-[#09090b] border border-white/10 hover:border-amber-400/50 p-4 text-right space-y-2 transition cursor-pointer">
+                <div class="text-base font-black vex-name-gold">Royal Gold Aura</div>
+                <div class="text-[11px] font-bold text-zinc-400">هالة التاج الذهبي</div>
+              </button>
+            </div>
+          </div>
 
           <!-- Founder Control Center (fortnite136we@gmail.com only) -->
           <div id="founderControlCenter" class="hidden bento-card rounded-3xl p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-lg font-black text-[#f43f5e]">👑 مركز تحكم المؤسس (Founder Admin Panel)</h2>
+                <h2 class="text-lg font-black text-[#f43f5e]">🛠️ مركز تحكم المؤسس (Serials & Members)</h2>
                 <p class="text-xs font-bold text-zinc-400 mt-0.5">تخصيص الأرقام التسلسلية وإدارة الأعضاء المسجلين في المنصة.</p>
               </div>
               <button id="btnRefreshFounderMembers" type="button" class="action-secondary text-xs py-1.5 px-3">

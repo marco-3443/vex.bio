@@ -194,6 +194,8 @@ const badgeNewFile = document.getElementById('badgeNewFile');
 const badgePresetIconsGrid = document.getElementById('badgePresetIconsGrid');
 const badgeNewExclusive = document.getElementById('badgeNewExclusive');
 const founderNameEffectsGroup = document.getElementById('founderNameEffectsGroup');
+const navFounderBtn = document.getElementById('navFounderBtn');
+const screenFounder = document.getElementById('screen-founder');
 const founderControlCenter = document.getElementById('founderControlCenter');
 const btnRefreshFounderMembers = document.getElementById('btnRefreshFounderMembers');
 const founderSerialForm = document.getElementById('founderSerialForm');
@@ -289,6 +291,7 @@ function toggleMobileSidebar() {
 }
 
 function switchScreen(screenName) {
+  if (screenName === 'founder' && !isAdminUser(currentUser)) return;
   document.querySelectorAll('[id^="screen-"]').forEach((el) => {
     el.classList.toggle('hidden', el.id !== `screen-${screenName}`);
   });
@@ -1422,8 +1425,42 @@ if (founderSerialForm) {
   });
 }
 
+document.querySelectorAll('[data-founder-jump]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!isAdminUser(currentUser)) return;
+    const target = btn.getAttribute('data-founder-jump');
+    if (target) switchScreen(target);
+  });
+});
+
+document.querySelectorAll('[data-founder-name-effect]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!isAdminUser(currentUser) || !currentUser) return;
+    const effect = btn.getAttribute('data-founder-name-effect');
+    if (!effect) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ username_effect: effect, updated_at: new Date().toISOString() })
+      .eq('id', currentUser.id);
+    if (error) {
+      showToast(error.message || 'تعذر تطبيق التأثير', 'error');
+      return;
+    }
+    if (inputUsernameEffect) inputUsernameEffect.value = effect;
+    if (currentProfile) currentProfile.username_effect = effect;
+    invalidateProfileCache(currentProfile?.username);
+    showToast('تم تطبيق تأثير الاسم الحصري ✓');
+  });
+});
+
 function renderFounderBadgesManager() {
   const adminFlag = isAdminUser(currentUser);
+  if (navFounderBtn) {
+    navFounderBtn.classList.toggle('hidden', !adminFlag);
+  }
+  if (!adminFlag && screenFounder) {
+    screenFounder.classList.add('hidden');
+  }
   if (founderNameEffectsGroup) {
     founderNameEffectsGroup.classList.toggle('hidden', !adminFlag);
   }
