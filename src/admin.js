@@ -1746,6 +1746,142 @@ const STORE_CATEGORY_LABELS = {
   cursor: 'مؤشر مخصص',
 };
 
+const STORE_SECTIONS = [
+  { key: 'template', title: '🎨 القوالب الجاهزة (Templates)' },
+  { key: 'avatar', title: '👤 الأفاتارات (Avatars)' },
+  { key: 'background', title: '🖼️ الخلفيات والبنرات (Backgrounds)' },
+  { key: 'decoration', title: '✨ زينة الأفاتار (Avatar Decorations)' },
+  { key: 'cursor', title: '🖱️ المؤشرات المخصصة (Custom Cursors)' },
+];
+
+function buildStoreCard(item, adminFlag) {
+  const card = document.createElement('article');
+  card.className = 'rounded-2xl bg-[#09090b] border border-white/10 overflow-hidden flex flex-col justify-between';
+
+  const previewBox = document.createElement('div');
+  previewBox.className = 'relative h-36 bg-[#121215] border-b border-white/10 flex items-center justify-center overflow-hidden p-3';
+
+  const safePreview = sanitizeMediaAssetUrl(item.preview_url || '');
+  if (item.category === 'decoration' && safePreview) {
+    const holder = document.createElement('div');
+    holder.className = 'relative w-20 h-20 grid place-items-center';
+
+    const sampleAvatar = document.createElement('div');
+    sampleAvatar.className = 'w-20 h-20 rounded-full overflow-hidden bg-[#18181c] border border-white/15 grid place-items-center';
+    const userAvatar = sanitizeMediaAssetUrl(assetUrls.avatar || currentProfile?.avatar_url || '');
+    if (userAvatar) {
+      const avImg = document.createElement('img');
+      avImg.src = userAvatar;
+      avImg.alt = '';
+      avImg.className = 'w-full h-full object-cover';
+      sampleAvatar.appendChild(avImg);
+    } else {
+      const letter = document.createElement('span');
+      letter.className = 'text-xl font-black text-white';
+      letter.textContent = 'V';
+      sampleAvatar.appendChild(letter);
+    }
+
+    const ringImg = document.createElement('img');
+    ringImg.src = safePreview;
+    ringImg.alt = item.title || '';
+    ringImg.loading = 'lazy';
+    ringImg.decoding = 'async';
+    ringImg.className = 'absolute w-[120%] h-[120%] -left-[10%] -top-[10%] object-contain pointer-events-none animate-spin';
+    ringImg.style.animationDuration = '14s';
+
+    holder.appendChild(sampleAvatar);
+    holder.appendChild(ringImg);
+    previewBox.appendChild(holder);
+  } else if (safePreview) {
+    const img = document.createElement('img');
+    img.src = safePreview;
+    img.alt = item.title || '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    if (item.category === 'avatar') {
+      img.className = 'w-24 h-24 rounded-full object-cover border border-white/15';
+    } else if (item.category === 'cursor') {
+      img.className = 'w-12 h-12 object-contain';
+    } else {
+      img.className = 'w-full h-full object-cover rounded-xl';
+    }
+    previewBox.appendChild(img);
+  } else {
+    const fallback = document.createElement('span');
+    fallback.className = 'text-2xl';
+    fallback.textContent = '🛍️';
+    previewBox.appendChild(fallback);
+  }
+
+  const catBadge = document.createElement('span');
+  catBadge.className = 'absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-black text-zinc-200';
+  catBadge.textContent = STORE_CATEGORY_LABELS[item.category] || item.category;
+  previewBox.appendChild(catBadge);
+
+  const body = document.createElement('div');
+  body.className = 'p-4 space-y-3';
+
+  const headerRow = document.createElement('div');
+  headerRow.className = 'flex items-center justify-between gap-2';
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'text-sm font-black text-white truncate';
+  titleEl.textContent = item.title || 'عنصر';
+  headerRow.appendChild(titleEl);
+
+  if (item.category === 'template' && item.config_json && typeof item.config_json === 'object') {
+    const swatches = document.createElement('div');
+    swatches.className = 'flex items-center gap-1 shrink-0';
+    for (const c of [
+      item.config_json.bg_color,
+      item.config_json.accent_color,
+      item.config_json.icon_color,
+    ]) {
+      if (!c) continue;
+      const dot = document.createElement('span');
+      dot.className = 'w-3 h-3 rounded-full border border-white/20';
+      dot.style.backgroundColor = String(c);
+      swatches.appendChild(dot);
+    }
+    headerRow.appendChild(swatches);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'flex items-center gap-2';
+
+  const applyBtn = document.createElement('button');
+  applyBtn.type = 'button';
+  applyBtn.className = 'action-primary text-xs py-2 flex-1';
+  applyBtn.textContent = item.category === 'template' ? 'تطبيق وتخصيص' : 'تطبيق الآن';
+  applyBtn.addEventListener('click', () => void applyStoreItem(item, applyBtn));
+  actions.appendChild(applyBtn);
+
+  if (adminFlag) {
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 text-xs font-black cursor-pointer';
+    delBtn.textContent = 'حذف';
+    delBtn.addEventListener('click', async () => {
+      const { error } = await supabase.from('store_items').delete().eq('id', item.id);
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      await loadStoreItems();
+      showToast('تم حذف العنصر من المتجر ✓');
+    });
+    actions.appendChild(delBtn);
+  }
+
+  body.appendChild(headerRow);
+  body.appendChild(actions);
+
+  card.appendChild(previewBox);
+  card.appendChild(body);
+  return card;
+}
+
 function renderStoreItems() {
   if (!storeItemsGrid) return;
   storeItemsGrid.replaceChildren();
@@ -1756,94 +1892,57 @@ function renderStoreItems() {
   }
 
   const query = String(storeSearchInput?.value || '').trim().toLowerCase();
-  const filtered = storeItemsState.filter((item) => {
-    const matchesCat = activeStoreCategory === 'all' || item.category === activeStoreCategory;
-    const matchesQuery = !query || String(item.title || '').toLowerCase().includes(query);
-    return matchesCat && matchesQuery;
+  const sectionsToRender =
+    activeStoreCategory === 'all'
+      ? STORE_SECTIONS
+      : STORE_SECTIONS.filter((s) => s.key === activeStoreCategory);
+
+  let totalRendered = 0;
+
+  sectionsToRender.forEach((sec, idx) => {
+    const sectionItems = storeItemsState.filter((item) => {
+      const matchesCat = item.category === sec.key;
+      const matchesQuery = !query || String(item.title || '').toLowerCase().includes(query);
+      return matchesCat && matchesQuery;
+    });
+
+    if (sectionItems.length === 0) return;
+
+    const sectionWrap = document.createElement('div');
+    sectionWrap.className = idx === 0 || totalRendered === 0 ? 'pt-2 space-y-4' : 'border-t border-white/10 my-8 pt-6 space-y-4';
+
+    const sectionHeader = document.createElement('div');
+    sectionHeader.className = 'flex items-center justify-between gap-2';
+
+    const h2 = document.createElement('h2');
+    h2.className = 'text-base sm:text-lg font-black text-white';
+    h2.textContent = sec.title;
+
+    const countBadge = document.createElement('span');
+    countBadge.className = 'px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs font-black text-zinc-300';
+    countBadge.textContent = String(sectionItems.length);
+
+    sectionHeader.appendChild(h2);
+    sectionHeader.appendChild(countBadge);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+
+    for (const item of sectionItems) {
+      grid.appendChild(buildStoreCard(item, adminFlag));
+      totalRendered += 1;
+    }
+
+    sectionWrap.appendChild(sectionHeader);
+    sectionWrap.appendChild(grid);
+    storeItemsGrid.appendChild(sectionWrap);
   });
 
-  if (!filtered.length) {
+  if (totalRendered === 0) {
     const empty = document.createElement('div');
-    empty.className = 'col-span-full rounded-2xl bg-[#09090b] border border-white/10 p-8 text-center text-xs font-bold text-zinc-500';
+    empty.className = 'rounded-2xl bg-[#09090b] border border-white/10 p-8 text-center text-xs font-bold text-zinc-500';
     empty.textContent = 'لا توجد عناصر مطابقة في هذا القسم.';
     storeItemsGrid.appendChild(empty);
-    return;
-  }
-
-  for (const item of filtered) {
-    const card = document.createElement('article');
-    card.className = 'rounded-2xl bg-[#09090b] border border-white/10 overflow-hidden flex flex-col justify-between';
-
-    const previewBox = document.createElement('div');
-    previewBox.className = 'relative h-36 bg-[#121215] border-b border-white/10 flex items-center justify-center overflow-hidden p-3';
-
-    const safePreview = sanitizeMediaAssetUrl(item.preview_url || '');
-    if (safePreview) {
-      const img = document.createElement('img');
-      img.src = safePreview;
-      img.alt = item.title || '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      if (item.category === 'avatar' || item.category === 'decoration') {
-        img.className = 'w-24 h-24 rounded-full object-contain';
-      } else if (item.category === 'cursor') {
-        img.className = 'w-12 h-12 object-contain';
-      } else {
-        img.className = 'w-full h-full object-cover rounded-xl';
-      }
-      previewBox.appendChild(img);
-    } else {
-      const fallback = document.createElement('span');
-      fallback.className = 'text-2xl';
-      fallback.textContent = '🛍️';
-      previewBox.appendChild(fallback);
-    }
-
-    const catBadge = document.createElement('span');
-    catBadge.className = 'absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-black text-zinc-200';
-    catBadge.textContent = STORE_CATEGORY_LABELS[item.category] || item.category;
-    previewBox.appendChild(catBadge);
-
-    const body = document.createElement('div');
-    body.className = 'p-4 space-y-3';
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'text-sm font-black text-white truncate';
-    titleEl.textContent = item.title || 'عنصر';
-
-    const actions = document.createElement('div');
-    actions.className = 'flex items-center gap-2';
-
-    const applyBtn = document.createElement('button');
-    applyBtn.type = 'button';
-    applyBtn.className = 'action-primary text-xs py-2 flex-1';
-    applyBtn.textContent = 'تطبيق الآن';
-    applyBtn.addEventListener('click', () => void applyStoreItem(item, applyBtn));
-    actions.appendChild(applyBtn);
-
-    if (adminFlag) {
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 text-xs font-black cursor-pointer';
-      delBtn.textContent = 'حذف';
-      delBtn.addEventListener('click', async () => {
-        const { error } = await supabase.from('store_items').delete().eq('id', item.id);
-        if (error) {
-          showToast(error.message, 'error');
-          return;
-        }
-        await loadStoreItems();
-        showToast('تم حذف العنصر من المتجر ✓');
-      });
-      actions.appendChild(delBtn);
-    }
-
-    body.appendChild(titleEl);
-    body.appendChild(actions);
-
-    card.appendChild(previewBox);
-    card.appendChild(body);
-    storeItemsGrid.appendChild(card);
   }
 }
 
