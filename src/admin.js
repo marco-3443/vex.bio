@@ -193,6 +193,13 @@ const badgeNewIcon = document.getElementById('badgeNewIcon');
 const badgeNewFile = document.getElementById('badgeNewFile');
 const badgePresetIconsGrid = document.getElementById('badgePresetIconsGrid');
 const badgeNewExclusive = document.getElementById('badgeNewExclusive');
+const founderNameEffectsGroup = document.getElementById('founderNameEffectsGroup');
+const founderControlCenter = document.getElementById('founderControlCenter');
+const btnRefreshFounderMembers = document.getElementById('btnRefreshFounderMembers');
+const founderSerialForm = document.getElementById('founderSerialForm');
+const founderSerialUserSelect = document.getElementById('founderSerialUserSelect');
+const founderSerialInput = document.getElementById('founderSerialInput');
+const founderMembersList = document.getElementById('founderMembersList');
 const adminBadgesManageList = document.getElementById('adminBadgesManageList');
 const grantBadgeSearchForm = document.getElementById('grantBadgeSearchForm');
 const grantSearchUsername = document.getElementById('grantSearchUsername');
@@ -1316,9 +1323,118 @@ function renderBadgesGrid() {
   renderFounderBadgesManager();
 }
 
+function formatSerialCode(p) {
+  if (p?.serial_code) return String(p.serial_code);
+  return `VEX-${Number(p?.uid ?? 0)}`;
+}
+
+async function loadFounderMembers() {
+  if (!isAdminUser(currentUser) || !founderControlCenter) return;
+  const { data, error } = await supabase.rpc('admin_list_members');
+  if (error) {
+    showToast(error.message || 'تعذر تحميل قائمة الأعضاء', 'error');
+    return;
+  }
+  const members = Array.isArray(data) ? data : [];
+
+  if (founderSerialUserSelect) {
+    founderSerialUserSelect.replaceChildren();
+    for (const m of members) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.serial_code || 'VEX-0'} — @${m.username} (${m.email || ''})`;
+      founderSerialUserSelect.appendChild(opt);
+    }
+  }
+
+  if (founderMembersList) {
+    founderMembersList.replaceChildren();
+    for (const m of members) {
+      const row = document.createElement('div');
+      row.className = 'rounded-2xl bg-[#09090b] border border-white/10 p-3 flex flex-wrap items-center justify-between gap-3';
+
+      const left = document.createElement('div');
+      left.className = 'min-w-0 space-y-0.5';
+
+      const title = document.createElement('div');
+      title.className = 'flex items-center gap-2 text-xs font-black text-white';
+      const serialPill = document.createElement('span');
+      serialPill.dir = 'ltr';
+      serialPill.className = 'px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-200 text-[10px] font-black';
+      serialPill.textContent = m.serial_code || `VEX-${m.uid ?? 0}`;
+      const unameEl = document.createElement('span');
+      unameEl.dir = 'ltr';
+      unameEl.textContent = `@${m.username || ''}`;
+      title.appendChild(serialPill);
+      title.appendChild(unameEl);
+
+      const meta = document.createElement('div');
+      meta.className = 'text-[11px] font-bold text-zinc-400 flex flex-wrap items-center gap-2';
+      meta.textContent = `${m.email || '—'} • ${m.email_confirmed ? 'بريد مؤكد ✓' : 'غير مؤكد'} • ${Number(m.views_count || 0).toLocaleString('en-US')} زيارة`;
+
+      left.appendChild(title);
+      left.appendChild(meta);
+
+      const pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-black text-zinc-200 cursor-pointer';
+      pickBtn.textContent = 'تعديل الرقم';
+      pickBtn.addEventListener('click', () => {
+        if (founderSerialUserSelect) founderSerialUserSelect.value = m.id;
+        if (founderSerialInput) {
+          founderSerialInput.value = m.serial_code || '';
+          founderSerialInput.focus();
+        }
+      });
+
+      row.appendChild(left);
+      row.appendChild(pickBtn);
+      founderMembersList.appendChild(row);
+    }
+  }
+}
+
+if (btnRefreshFounderMembers) {
+  btnRefreshFounderMembers.addEventListener('click', () => void loadFounderMembers());
+}
+
+if (founderSerialForm) {
+  founderSerialForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isAdminUser(currentUser)) return;
+    const targetId = founderSerialUserSelect?.value;
+    const newCode = String(founderSerialInput?.value || '').trim().toUpperCase();
+    if (!targetId || !newCode) return;
+
+    const { data, error } = await supabase.rpc('admin_update_serial_code', {
+      p_target_user_id: targetId,
+      p_serial_code: newCode,
+    });
+    if (error) {
+      showToast(error.message || 'تعذر تحديث الرقم التسلسلي', 'error');
+      return;
+    }
+    showToast(`تم تحديث الرقم التسلسلي إلى ${data} ✓`);
+    await loadFounderMembers();
+    if (targetId === currentUser.id) {
+      await loadUserProfile();
+    }
+  });
+}
+
 function renderFounderBadgesManager() {
+  const adminFlag = isAdminUser(currentUser);
+  if (founderNameEffectsGroup) {
+    founderNameEffectsGroup.classList.toggle('hidden', !adminFlag);
+  }
+  if (founderControlCenter) {
+    founderControlCenter.classList.toggle('hidden', !adminFlag);
+    if (adminFlag) {
+      void loadFounderMembers();
+    }
+  }
   if (!founderBadgesSection) return;
-  if (!isAdminUser(currentUser)) {
+  if (!adminFlag) {
     founderBadgesSection.classList.add('hidden');
     return;
   }
@@ -1596,7 +1712,7 @@ btnSaveBadges.addEventListener('click', async () => {
 
 function renderAnalyticsAndOverview() {
   const totalClicks = linksState.reduce((s, l) => s + Number(l.click_count || 0), 0);
-  ovUid.textContent = `#${Number(currentProfile?.uid || 779895)}`;
+  ovUid.textContent = formatSerialCode(currentProfile);
   ovViews.textContent = String(Number(currentProfile?.views_count || 0));
   ovLinks.textContent = String(linksState.length);
   ovClicks.textContent = String(totalClicks);
@@ -1868,7 +1984,7 @@ function syncSidebarIdentity() {
     // Ignore storage error
   }
   sidebarDisplayName.textContent = currentProfile?.display_name || uname;
-  sidebarUidLabel.textContent = `UID #${Number(currentProfile?.uid || 779895)}`;
+  sidebarUidLabel.textContent = formatSerialCode(currentProfile);
   sidebarMyPageBtn.href = `${BASE}${encodeURIComponent(uname)}`;
 }
 

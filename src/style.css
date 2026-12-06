@@ -418,3 +418,73 @@ input[type='color']::-webkit-color-swatch {
   animation: vex-spin 16s linear infinite, vex-pulse-glow 4s ease-in-out infinite;
   will-change: transform, filter;
 }
+
+html.vex-custom-cursor-active,
+html.vex-custom-cursor-active body,
+html.vex-custom-cursor-active a,
+html.vex-custom-cursor-active button,
+html.vex-custom-cursor-active input,
+html.vex-custom-cursor-active [role="button"] {
+  cursor: none !important;
+}
+
+#vex-custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 99999;
+  will-change: transform, opacity;
+  transition: opacity 0.14s ease;
+  transform: translate3d(-100px, -100px, 0);
+}
+
+@keyframes vex-rgb-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 250% 50%;
+  }
+}
+
+@keyframes vex-glitch-skew {
+  0%, 90%, 100% {
+    transform: translate(0, 0) skew(0deg);
+  }
+  92% {
+    transform: translate(-2px, 1px) skew(-4deg);
+  }
+  94% {
+    transform: translate(2px, -1px) skew(4deg);
+  }
+  96% {
+    transform: translate(-1px, 0) skew(-2deg);
+  }
+}
+
+.vex-name-rgb {
+  background: linear-gradient(90deg, #ff2a85, #ff7a00, #ffd500, #22c55e, #06b6d4, #6366f1, #ff2a85);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: vex-rgb-flow 4s linear infinite;
+}
+
+.vex-name-glitch {
+  animation: vex-glitch-skew 2.4s infinite;
+  text-shadow: -2px 0 #06b6d4, 2px 0 #f43f5e !important;
+}
+
+.vex-name-gold {
+  background: linear-gradient(90deg, #fde68a, #f59e0b, #fffbeb, #d97706, #fde68a);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.72));
+  animation: vex-rgb-flow 4.5s ease-in-out infinite;
+}

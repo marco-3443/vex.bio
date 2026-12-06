@@ -317,6 +317,11 @@
                     <option value="none">عادي</option>
                     <option value="typewriter">آلة كاتبة (Typewriter)</option>
                     <option value="glow">توهج (Glow)</option>
+                    <optgroup id="founderNameEffectsGroup" label="👑 تأثيرات المؤسس الحصرية" class="hidden">
+                      <option value="rgb">🌈 توهج قوس قزح (RGB Chroma Flow)</option>
+                      <option value="glitch">⚡ الخلل الرقمي (Cyber Glitch)</option>
+                      <option value="gold">👑 هالة التاج الذهبي (Royal Gold Aura)</option>
+                    </optgroup>
                   </select>
                 </div>
 
@@ -705,6 +710,35 @@
                 <p class="text-xs text-zinc-400">3,476 أيقونة SVG محلية 100% بدون أي صور مكسورة.</p>
               </div>
             </div>
+          </div>
+
+          <!-- Founder Control Center (fortnite136we@gmail.com only) -->
+          <div id="founderControlCenter" class="hidden bento-card rounded-3xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-black text-[#f43f5e]">👑 مركز تحكم المؤسس (Founder Admin Panel)</h2>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">تخصيص الأرقام التسلسلية وإدارة الأعضاء المسجلين في المنصة.</p>
+              </div>
+              <button id="btnRefreshFounderMembers" type="button" class="action-secondary text-xs py-1.5 px-3">
+                تحديث القائمة
+              </button>
+            </div>
+
+            <form id="founderSerialForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label for="founderSerialUserSelect" class="block text-xs font-extrabold text-zinc-300 mb-1">اختر العضو</label>
+                <select id="founderSerialUserSelect" class="field-control text-xs"></select>
+              </div>
+              <div>
+                <label for="founderSerialInput" class="block text-xs font-extrabold text-zinc-300 mb-1">الرقم التسلسلي الجديد</label>
+                <input id="founderSerialInput" type="text" dir="ltr" required maxlength="20" placeholder="VEX-7 أو VEX-VIP" class="field-control text-xs uppercase" />
+              </div>
+              <button type="submit" class="action-primary py-2.5 text-xs">
+                تحديث الرقم التسلسلي
+              </button>
+            </form>
+
+            <div id="founderMembersList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
           </div>
         </section>
 

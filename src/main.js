@@ -53,7 +53,9 @@ const discordPresenceCard = document.getElementById('discordPresenceCard');
 const discordIdLabel = document.getElementById('discordIdLabel');
 const socialIconsRow = document.getElementById('socialIconsRow');
 const profileViewsCount = document.getElementById('profileViewsCount');
+const profileSerialBadge = document.getElementById('profileSerialBadge');
 const copyToast = document.getElementById('copyToast');
+const customCursorEl = document.getElementById('vex-custom-cursor');
 
 let toastTimer = null;
 let typewriterTimer = null;
@@ -412,6 +414,89 @@ function cleanText(raw) {
     .replace(/&#39;/g, "'");
 }
 
+function formatSerialCode(row) {
+  if (row?.serial_code) return String(row.serial_code);
+  return `VEX-${Number(row?.uid ?? 0)}`;
+}
+
+function isDesktopWithMouse() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+  const isMobileTouch = (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1024;
+  return finePointer && !isMobileTouch;
+}
+
+let cursorMoveHandler = null;
+let cursorLeaveHandler = null;
+let cursorEnterHandler = null;
+let cursorRafId = 0;
+
+function cleanupCustomCursor() {
+  document.documentElement.classList.remove('vex-custom-cursor-active');
+  if (customCursorEl) {
+    customCursorEl.classList.add('hidden');
+    customCursorEl.replaceChildren();
+  }
+  if (cursorMoveHandler) {
+    window.removeEventListener('mousemove', cursorMoveHandler);
+    cursorMoveHandler = null;
+  }
+  if (cursorLeaveHandler) {
+    document.removeEventListener('mouseleave', cursorLeaveHandler);
+    cursorLeaveHandler = null;
+  }
+  if (cursorEnterHandler) {
+    document.removeEventListener('mouseenter', cursorEnterHandler);
+    cursorEnterHandler = null;
+  }
+  if (cursorRafId) {
+    cancelAnimationFrame(cursorRafId);
+    cursorRafId = 0;
+  }
+}
+
+function initCustomCursor(cursorUrl) {
+  cleanupCustomCursor();
+  const safeCursor = sanitizeMediaAssetUrl(cursorUrl || '');
+  if (!safeCursor || !isDesktopWithMouse() || !customCursorEl) return;
+
+  const img = document.createElement('img');
+  img.src = safeCursor;
+  img.alt = '';
+  img.className = 'w-full h-full object-contain pointer-events-none select-none';
+  customCursorEl.replaceChildren(img);
+  customCursorEl.style.opacity = '0';
+  customCursorEl.classList.remove('hidden');
+  document.documentElement.classList.add('vex-custom-cursor-active');
+
+  let targetX = -100;
+  let targetY = -100;
+  let pending = false;
+
+  cursorMoveHandler = (e) => {
+    targetX = e.clientX;
+    targetY = e.clientY;
+    customCursorEl.style.opacity = '1';
+    if (!pending) {
+      pending = true;
+      cursorRafId = requestAnimationFrame(() => {
+        pending = false;
+        customCursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+      });
+    }
+  };
+  cursorLeaveHandler = () => {
+    customCursorEl.style.opacity = '0';
+  };
+  cursorEnterHandler = () => {
+    customCursorEl.style.opacity = '1';
+  };
+
+  window.addEventListener('mousemove', cursorMoveHandler, { passive: true });
+  document.addEventListener('mouseleave', cursorLeaveHandler);
+  document.addEventListener('mouseenter', cursorEnterHandler);
+}
+
 function renderProfile(profile, links, platformBadges = [], isFreshResponse = false) {
   const resolvedTheme = resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme);
   applyThemeToDocument(resolvedTheme, false);
@@ -425,9 +510,14 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   profileBody.style.backgroundColor = bgColor;
   profileBody.style.color = textColor;
 
-  // Custom Cursor
-  const safeCursor = sanitizeMediaAssetUrl(profile.cursor_url || '');
-  profileBody.style.cursor = safeCursor ? `url("${safeCursor}"), auto` : 'auto';
+  // Custom Cursor (Desktop Mouse Only, SVG/PNG/GIF Floating Layer)
+  initCustomCursor(profile.cursor_url || '');
+
+  // Serial Code Badge
+  if (profileSerialBadge) {
+    profileSerialBadge.textContent = formatSerialCode(profile);
+    profileSerialBadge.classList.remove('hidden');
+  }
 
   // Fullscreen Background Media
   const safeBgMedia = sanitizeMediaAssetUrl(profile.background_url || '');
@@ -508,6 +598,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
 
   // Display Name & Effects
   const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy63');
+  profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
     profileDisplayName.style.textShadow = `0px 0px 16.5px ${hexToRgba(accent, 0.85)}`;
@@ -515,10 +606,18 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     profileDisplayName.style.textShadow = 'none';
   }
 
-  if (profile.username_effect === 'typewriter') {
+  if (profile.username_effect === 'rgb') {
+    profileDisplayName.classList.add('vex-name-rgb');
+    profileDisplayName.textContent = displayName;
+  } else if (profile.username_effect === 'glitch') {
+    profileDisplayName.classList.add('vex-name-glitch');
+    profileDisplayName.textContent = displayName;
+  } else if (profile.username_effect === 'gold') {
+    profileDisplayName.classList.add('vex-name-gold');
+    profileDisplayName.textContent = displayName;
+  } else if (profile.username_effect === 'typewriter') {
     startTypewriterEffect(profileDisplayName, displayName);
   } else {
-    profileDisplayName.classList.remove('typewriter-active');
     profileDisplayName.textContent = displayName;
   }
 
@@ -741,8 +840,14 @@ function renderLeaderboardCards(rows, platformBadges = []) {
 
       const handleEl = document.createElement('div');
       handleEl.dir = 'ltr';
-      handleEl.className = 'text-xs font-bold text-zinc-400 text-right';
-      handleEl.textContent = `@${top.username || ''}`;
+      handleEl.className = 'text-xs font-bold text-zinc-400 text-right flex items-center justify-end gap-2';
+      const serialTag = document.createElement('span');
+      serialTag.className = 'px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-black text-zinc-200';
+      serialTag.textContent = formatSerialCode(top);
+      const handleText = document.createElement('span');
+      handleText.textContent = `@${top.username || ''}`;
+      handleEl.appendChild(serialTag);
+      handleEl.appendChild(handleText);
 
       info.appendChild(crownTag);
       info.appendChild(nameRow);
@@ -830,7 +935,7 @@ function renderLeaderboardCards(rows, platformBadges = []) {
     const handle = document.createElement('div');
     handle.dir = 'ltr';
     handle.className = 'text-[11px] font-bold text-zinc-400 truncate text-right';
-    handle.textContent = `@${row.username || ''}`;
+    handle.textContent = `${formatSerialCode(row)} • @${row.username || ''}`;
 
     info.appendChild(title);
     info.appendChild(handle);
@@ -939,7 +1044,7 @@ async function initLandingPage() {
       supabase.from('profiles').select('views_count'),
       supabase
         .from('profiles')
-        .select('username, display_name, avatar_url, badges, views_count')
+        .select('username, display_name, avatar_url, badges, views_count, serial_code, uid')
         .order('views_count', { ascending: false })
         .limit(10),
       supabase

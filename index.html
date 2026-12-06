@@ -405,7 +405,12 @@
             <div id="socialIconsRow" class="mt-[30px] mb-[7px] px-[15px] w-full flex flex-wrap items-center justify-center gap-x-[9px] gap-y-[11px]"></div>
           </div>
 
-          <!-- 7. Views Counter (bottom: 12px, left: 15px, 19px eye SVG + 14px count) -->
+          <!-- 7. Serial Code Badge (top-right) & Views Counter (bottom-left) -->
+          <span
+            id="profileSerialBadge"
+            dir="ltr"
+            class="hidden absolute top-[14px] right-[16px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-black tracking-wider text-zinc-200"
+          ></span>
           <div
             class="absolute bottom-[12px] left-[15px] inline-flex items-center text-[14px] font-bold opacity-85"
             title="عدد المشاهدات"
@@ -427,6 +432,7 @@
       class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-2xl bento-glass px-5 py-2.5 text-xs sm:text-sm font-black text-emerald-300 shadow-2xl whitespace-nowrap"
     ></div>
 
+    <div id="vex-custom-cursor" class="hidden" aria-hidden="true"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
