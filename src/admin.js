@@ -2829,19 +2829,21 @@ async function initAdminDashboard() {
   initEffectsLibraryBrowser();
 }
 
-// ---------------- 500 Screen Effects Paginated Browser (20 / page + Live Preview) ----------------
+// ---------------- 500 Screen Effects Unified Browser (12 / page + Live Preview) ----------------
+const effectsCategorySelect = document.getElementById('effectsCategorySelect');
 const effectsCategoryPills = document.getElementById('effectsCategoryPills');
 const effectsBrowserGrid = document.getElementById('effectsBrowserGrid');
 const effectsSearchInput = document.getElementById('effectsSearchInput');
 const effectsPrevPageBtn = document.getElementById('effectsPrevPageBtn');
 const effectsNextPageBtn = document.getElementById('effectsNextPageBtn');
+const effectsRandomBtn = document.getElementById('effectsRandomBtn');
 const effectsPageLabel = document.getElementById('effectsPageLabel');
 const effectLivePreviewCanvas = document.getElementById('effectLivePreviewCanvas');
 const effectPreviewLabel = document.getElementById('effectPreviewLabel');
 const selectedEffectBadge = document.getElementById('selectedEffectBadge');
 const btnDisableEffect = document.getElementById('btnDisableEffect');
 
-const EFFECTS_PER_PAGE = 20;
+const EFFECTS_PER_PAGE = 12;
 let activeEffectCategory = 'all';
 let effectsCurrentPage = 1;
 let stopAdminEffectPreview = null;
@@ -2849,19 +2851,26 @@ let stopAdminEffectPreview = null;
 function setBgEffectSelectValue(effectId) {
   if (!inputBgEffect) return;
   const val = String(effectId || 'none').trim() || 'none';
-  let opt = Array.from(inputBgEffect.options).find((o) => o.value === val);
-  if (!opt) {
-    const meta = getEffectById(val);
-    opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = meta ? meta.name : val;
-    inputBgEffect.appendChild(opt);
-  }
   inputBgEffect.value = val;
   if (selectedEffectBadge) {
     const meta = getEffectById(val);
-    selectedEffectBadge.textContent = meta ? meta.name : 'بدون تأثير';
+    selectedEffectBadge.textContent = meta ? `#${meta.num} ${meta.name}` : 'بدون تأثير';
   }
+}
+
+async function persistSelectedEffectToSupabase(effectId, toastLabel) {
+  if (!currentUser) return;
+  const { error } = await supabase
+    .from('profiles')
+    .update({ bg_effect: effectId, updated_at: new Date().toISOString() })
+    .eq('id', currentUser.id);
+  if (error) {
+    showToast(error.message || 'تعذر حفظ تأثير الخلفية', 'error');
+    return;
+  }
+  if (currentProfile) currentProfile.bg_effect = effectId;
+  invalidateProfileCache(currentProfile?.username);
+  if (toastLabel) showToast(toastLabel);
 }
 
 function runAdminEffectPreview(effectId) {
@@ -2871,13 +2880,47 @@ function runAdminEffectPreview(effectId) {
   }
   const meta = getEffectById(effectId);
   if (!effectLivePreviewCanvas || !meta) {
+    if (effectLivePreviewCanvas) {
+      const ctx = effectLivePreviewCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, effectLivePreviewCanvas.width, effectLivePreviewCanvas.height);
+    }
     if (effectPreviewLabel) effectPreviewLabel.textContent = 'بدون تأثير نشط';
     return;
   }
-  if (effectPreviewLabel) effectPreviewLabel.textContent = `معاينة حية: ${meta.name}`;
+  if (effectPreviewLabel) effectPreviewLabel.textContent = `معاينة حية: #${meta.num} ${meta.name}`;
   stopAdminEffectPreview = startScreenEffect(effectLivePreviewCanvas, effectId, colEffectHex?.value || '', {
     isPreview: true,
   });
+}
+
+function syncCategoryFilterUi() {
+  if (effectsCategorySelect) {
+    effectsCategorySelect.value = activeEffectCategory;
+  }
+  if (effectsCategoryPills) {
+    effectsCategoryPills.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-cat-id') === activeEffectCategory);
+    });
+  }
+}
+
+function buildMiniEffectPreviewNode(eff) {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative h-10 rounded-md overflow-hidden border border-white/[0.06] bg-[#070709]';
+  const c = eff.color || '#f43f5e';
+  if (eff.category === 'rain' || eff.category === 'matrix') {
+    wrap.style.backgroundImage = `repeating-linear-gradient(108deg, transparent 0 11px, ${c}55 11px 12.5px, transparent 12.5px 22px), radial-gradient(circle at 80% 25%, ${c}30, transparent 70%)`;
+  } else if (eff.category === 'waves' || eff.category === 'geo') {
+    wrap.style.backgroundImage = `linear-gradient(135deg, ${c}33 0%, transparent 55%, ${c}26 100%), repeating-linear-gradient(0deg, transparent 0 7px, ${c}22 7px 8px)`;
+  } else {
+    wrap.style.backgroundImage = `radial-gradient(circle at 20% 35%, ${c}cc 0 2px, transparent 3px), radial-gradient(circle at 52% 68%, ${c}99 0 2.5px, transparent 4px), radial-gradient(circle at 78% 30%, ${c}dd 0 2px, transparent 3px), radial-gradient(circle at 50% 50%, ${c}24, transparent 72%)`;
+  }
+
+  const numTag = document.createElement('span');
+  numTag.className = 'mono absolute top-1 left-1.5 text-[9.5px] px-1.5 py-0.5 rounded bg-[#070709]/80 text-[#d4d4d8] border border-white/[0.08]';
+  numTag.textContent = `#${eff.num}`;
+  wrap.appendChild(numTag);
+  return wrap;
 }
 
 function getFilteredScreenEffects() {
@@ -2923,35 +2966,25 @@ function renderEffectsBrowserPage() {
   for (const eff of slice) {
     const isActive = currentSelected === eff.id;
     const card = document.createElement('div');
-    card.className = `rounded-lg bg-[#0b0b0f] border p-3 flex flex-col justify-between gap-2.5 transition ${
-      isActive ? 'border-[#f43f5e] bg-[#14141a]' : 'border-white/[0.07] hover:border-white/[0.15]'
+    card.className = `rounded-lg bg-[#0d0d11] border p-2.5 flex flex-col justify-between gap-2 transition ${
+      isActive ? 'border-[#f43f5e] bg-[#14141a]' : 'border-white/[0.07] hover:border-white/[0.16]'
     }`;
 
-    const top = document.createElement('div');
-    top.className = 'flex items-center justify-between gap-2';
-
-    const dot = document.createElement('span');
-    dot.className = 'w-3 h-3 rounded-full shrink-0 border border-white/20';
-    dot.style.backgroundColor = eff.color;
-
-    const numTag = document.createElement('span');
-    numTag.className = 'mono text-[10px] text-[#8e8e9a]';
-    numTag.textContent = `#${eff.num}`;
-
-    top.appendChild(dot);
-    top.appendChild(numTag);
+    const previewStrip = buildMiniEffectPreviewNode(eff);
 
     const title = document.createElement('div');
-    title.className = 'text-[11.5px] font-medium text-[#fafafa] leading-snug line-clamp-2';
+    title.className = 'text-[11px] font-medium text-[#fafafa] leading-snug line-clamp-1';
+    title.title = eff.name;
     title.textContent = eff.name;
 
     const btns = document.createElement('div');
-    btns.className = 'grid grid-cols-2 gap-1.5 pt-1';
+    btns.className = 'grid grid-cols-2 gap-1.5';
 
     const tryBtn = document.createElement('button');
     tryBtn.type = 'button';
-    tryBtn.className = 'action-secondary text-[10.5px] py-1 px-2';
+    tryBtn.className = 'action-secondary text-[10px] py-1 px-1.5';
     tryBtn.textContent = 'تجربة';
+    tryBtn.title = 'تجربة في المعاينة الحية';
     tryBtn.addEventListener('click', () => {
       runAdminEffectPreview(eff.id);
     });
@@ -2959,20 +2992,20 @@ function renderEffectsBrowserPage() {
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = isActive
-      ? 'action-primary text-[10.5px] py-1 px-2'
-      : 'action-secondary text-[10.5px] py-1 px-2';
-    applyBtn.textContent = isActive ? 'مُختار ✓' : 'اختيار';
-    applyBtn.addEventListener('click', () => {
+      ? 'action-primary text-[10px] py-1 px-1.5'
+      : 'action-secondary text-[10px] py-1 px-1.5';
+    applyBtn.textContent = isActive ? 'مُطبّق ✓' : 'تطبيق';
+    applyBtn.addEventListener('click', async () => {
       setBgEffectSelectValue(eff.id);
       runAdminEffectPreview(eff.id);
       renderEffectsBrowserPage();
-      showToast(`تم اختيار "${eff.name}" — اضغط حفظ التغييرات لتطبيقه ✓`);
+      await persistSelectedEffectToSupabase(eff.id, `تم تطبيق وحفظ تأثير "${eff.name}" (#${eff.num}) ✓`);
     });
 
     btns.appendChild(tryBtn);
     btns.appendChild(applyBtn);
 
-    card.appendChild(top);
+    card.appendChild(previewStrip);
     card.appendChild(title);
     card.appendChild(btns);
     effectsBrowserGrid.appendChild(card);
@@ -2980,21 +3013,39 @@ function renderEffectsBrowserPage() {
 }
 
 function initEffectsLibraryBrowser() {
-  if (!effectsCategoryPills) return;
-  effectsCategoryPills.replaceChildren();
-  for (const cat of EFFECT_CATEGORIES) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = cat.id === activeEffectCategory ? 'mode-chip active' : 'mode-chip';
-    chip.textContent = cat.label;
-    chip.addEventListener('click', () => {
-      activeEffectCategory = cat.id;
+  if (effectsCategorySelect) {
+    effectsCategorySelect.replaceChildren();
+    for (const cat of EFFECT_CATEGORIES) {
+      const opt = document.createElement('option');
+      opt.value = cat.id;
+      opt.textContent = cat.id === 'all' ? `${cat.label} (500 تأثير)` : `${cat.label} (50)`;
+      effectsCategorySelect.appendChild(opt);
+    }
+    effectsCategorySelect.value = activeEffectCategory;
+    effectsCategorySelect.addEventListener('change', () => {
+      activeEffectCategory = effectsCategorySelect.value || 'all';
       effectsCurrentPage = 1;
-      effectsCategoryPills.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
-      chip.classList.add('active');
+      syncCategoryFilterUi();
       renderEffectsBrowserPage();
     });
-    effectsCategoryPills.appendChild(chip);
+  }
+
+  if (effectsCategoryPills) {
+    effectsCategoryPills.replaceChildren();
+    for (const cat of EFFECT_CATEGORIES) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('data-cat-id', cat.id);
+      chip.className = cat.id === activeEffectCategory ? 'mode-chip active' : 'mode-chip';
+      chip.textContent = cat.label;
+      chip.addEventListener('click', () => {
+        activeEffectCategory = cat.id;
+        effectsCurrentPage = 1;
+        syncCategoryFilterUi();
+        renderEffectsBrowserPage();
+      });
+      effectsCategoryPills.appendChild(chip);
+    }
   }
 
   if (effectsSearchInput) {
@@ -3017,19 +3068,40 @@ function initEffectsLibraryBrowser() {
       renderEffectsBrowserPage();
     });
   }
+  if (effectsRandomBtn) {
+    effectsRandomBtn.addEventListener('click', () => {
+      const pool = getFilteredScreenEffects();
+      const source = pool.length ? pool : ALL_SCREEN_EFFECTS;
+      const randomIdx = Math.floor(Math.random() * source.length);
+      const picked = source[randomIdx];
+      if (!picked) return;
+      effectsCurrentPage = Math.floor(randomIdx / EFFECTS_PER_PAGE) + 1;
+      setBgEffectSelectValue(picked.id);
+      runAdminEffectPreview(picked.id);
+      renderEffectsBrowserPage();
+      void persistSelectedEffectToSupabase(picked.id, `🎲 تم اختيار وتطبيق "${picked.name}" (#${picked.num}) ✓`);
+    });
+  }
   if (btnDisableEffect) {
-    btnDisableEffect.addEventListener('click', () => {
+    btnDisableEffect.addEventListener('click', async () => {
       setBgEffectSelectValue('none');
       runAdminEffectPreview('none');
       renderEffectsBrowserPage();
-      showToast('تم إيقاف تأثير الخلفية');
+      await persistSelectedEffectToSupabase('none', 'تم إيقاف تأثير الخلفية ✓');
     });
   }
-  if (inputBgEffect) {
-    inputBgEffect.addEventListener('change', () => {
-      setBgEffectSelectValue(inputBgEffect.value);
-      runAdminEffectPreview(inputBgEffect.value);
-      renderEffectsBrowserPage();
+  if (colEffectHex) {
+    colEffectHex.addEventListener('input', () => {
+      if (inputBgEffect?.value && inputBgEffect.value !== 'none') {
+        runAdminEffectPreview(inputBgEffect.value);
+      }
+    });
+  }
+  if (colEffectPicker) {
+    colEffectPicker.addEventListener('input', () => {
+      if (inputBgEffect?.value && inputBgEffect.value !== 'none') {
+        runAdminEffectPreview(inputBgEffect.value);
+      }
     });
   }
 
