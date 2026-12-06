@@ -19,6 +19,10 @@ import {
   sanitizeMediaAssetUrl,
   sanitizeUrl,
 } from './securityShield.js';
+import {
+  getProceduralStorePage,
+  getRandomProceduralItem,
+} from './storeEngine.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
@@ -77,6 +81,8 @@ const btnSaveCustomizeBottom = document.getElementById('btnSaveCustomizeBottom')
 const fileBackground = document.getElementById('fileBackground');
 const fileAvatar = document.getElementById('fileAvatar');
 const fileCursor = document.getElementById('fileCursor');
+const fileDecoration = document.getElementById('fileDecoration');
+const inputDecorationUrl = document.getElementById('inputDecorationUrl');
 const previewBackgroundImg = document.getElementById('previewBackgroundImg');
 const previewBackgroundVideo = document.getElementById('previewBackgroundVideo');
 const emptyBackgroundState = document.getElementById('emptyBackgroundState');
@@ -86,6 +92,9 @@ const emptyAvatarState = document.getElementById('emptyAvatarState');
 const previewCursorWrap = document.getElementById('previewCursorWrap');
 const previewCursorImg = document.getElementById('previewCursorImg');
 const emptyCursorState = document.getElementById('emptyCursorState');
+const previewDecorationWrap = document.getElementById('previewDecorationWrap');
+const previewDecorationImg = document.getElementById('previewDecorationImg');
+const emptyDecorationState = document.getElementById('emptyDecorationState');
 
 const inputDisplayName = document.getElementById('inputDisplayName');
 const inputUsername = document.getElementById('inputUsername');
@@ -178,6 +187,8 @@ const createBadgeForm = document.getElementById('createBadgeForm');
 const badgeNewName = document.getElementById('badgeNewName');
 const badgeNewColor = document.getElementById('badgeNewColor');
 const badgeNewIcon = document.getElementById('badgeNewIcon');
+const badgeNewFile = document.getElementById('badgeNewFile');
+const badgePresetIconsGrid = document.getElementById('badgePresetIconsGrid');
 const badgeNewExclusive = document.getElementById('badgeNewExclusive');
 const adminBadgesManageList = document.getElementById('adminBadgesManageList');
 const grantBadgeSearchForm = document.getElementById('grantBadgeSearchForm');
@@ -361,6 +372,15 @@ const assetUrls = {
   background: '',
   avatar: '',
   cursor: '',
+  decoration: '',
+};
+
+const storePages = {
+  template: 1,
+  avatar: 1,
+  background: 1,
+  decoration: 1,
+  cursor: 1,
 };
 
 const btnToggleAdminStoreForm = document.getElementById('btnToggleAdminStoreForm');
@@ -425,6 +445,24 @@ function renderAssetPreviews() {
     emptyCursorState.classList.remove('hidden');
     if (clearCursorBtn) clearCursorBtn.classList.add('hidden');
   }
+
+  const clearDecorationBtn = document.querySelector('[data-clear-asset="decoration"]');
+  const safeDecoration = sanitizeMediaAssetUrl(assetUrls.decoration);
+  if (previewDecorationWrap && previewDecorationImg && emptyDecorationState) {
+    if (safeDecoration) {
+      previewDecorationImg.src = safeDecoration;
+      previewDecorationWrap.classList.remove('hidden');
+      emptyDecorationState.classList.add('hidden');
+      if (clearDecorationBtn) clearDecorationBtn.classList.remove('hidden');
+    } else {
+      previewDecorationWrap.classList.add('hidden');
+      emptyDecorationState.classList.remove('hidden');
+      if (clearDecorationBtn) clearDecorationBtn.classList.add('hidden');
+    }
+  }
+  if (inputDecorationUrl && document.activeElement !== inputDecorationUrl) {
+    inputDecorationUrl.value = safeDecoration || '';
+  }
 }
 
 function bindAssetUpload(fileInput, kind, columnName, folder, label) {
@@ -455,6 +493,47 @@ function bindAssetUpload(fileInput, kind, columnName, folder, label) {
 bindAssetUpload(fileBackground, 'background', 'background_url', 'backgrounds', 'الخلفية');
 bindAssetUpload(fileAvatar, 'avatar', 'avatar_url', 'avatars', 'الأفاتار');
 bindAssetUpload(fileCursor, 'cursor', 'cursor_url', 'cursors', 'المؤشر المخصص');
+if (fileDecoration) {
+  bindAssetUpload(fileDecoration, 'decoration', 'avatar_decoration', 'decorations', 'زينة الأفاتار');
+}
+
+if (inputDecorationUrl) {
+  const applyDecorationUrlInput = async () => {
+    const raw = inputDecorationUrl.value.trim();
+    if (!raw) {
+      assetUrls.decoration = '';
+      renderAssetPreviews();
+      return;
+    }
+    const safeUrl = sanitizeMediaAssetUrl(raw);
+    if (!safeUrl) {
+      showToast('رابط زينة الأفاتار غير صالح أو غير آمن (يجب أن يبدأ بـ https://)', 'error');
+      return;
+    }
+    assetUrls.decoration = safeUrl;
+    renderAssetPreviews();
+    if (currentUser) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          avatar_decoration: safeUrl,
+          use_discord_decoration: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', currentUser.id);
+      if (!error) {
+        if (currentProfile) {
+          currentProfile.avatar_decoration = safeUrl;
+          currentProfile.use_discord_decoration = true;
+        }
+        chkUseDiscordDecoration.checked = true;
+        invalidateProfileCache(currentProfile?.username);
+        showToast('تم حفظ رابط زينة الأفاتار بنجاح ✓');
+      }
+    }
+  };
+  inputDecorationUrl.addEventListener('change', () => void applyDecorationUrlInput());
+}
 
 document.querySelectorAll('[data-clear-asset]').forEach((btn) => {
   btn.addEventListener('click', async () => {
@@ -463,17 +542,29 @@ document.querySelectorAll('[data-clear-asset]').forEach((btn) => {
       background: 'background_url',
       avatar: 'avatar_url',
       cursor: 'cursor_url',
+      decoration: 'avatar_decoration',
     };
     const col = colMap[kind];
     if (!col) return;
     assetUrls[kind] = '';
+    if (kind === 'decoration' && inputDecorationUrl) {
+      inputDecorationUrl.value = '';
+    }
     renderAssetPreviews();
+    const updatePatch = { [col]: null, updated_at: new Date().toISOString() };
+    if (kind === 'decoration') {
+      updatePatch.use_discord_decoration = false;
+      chkUseDiscordDecoration.checked = false;
+    }
     const { error } = await supabase
       .from('profiles')
-      .update({ [col]: null, updated_at: new Date().toISOString() })
+      .update(updatePatch)
       .eq('id', currentUser.id);
     if (!error) {
-      if (currentProfile) currentProfile[col] = null;
+      if (currentProfile) {
+        currentProfile[col] = null;
+        if (kind === 'decoration') currentProfile.use_discord_decoration = false;
+      }
       invalidateProfileCache(currentProfile?.username);
       showToast('تمت الإزالة ✓');
     }
@@ -565,6 +656,13 @@ async function saveCustomizeProfile() {
     return safe;
   };
 
+  const decorationInputRaw = inputDecorationUrl ? inputDecorationUrl.value.trim() : '';
+  const resolvedDecoration =
+    sanitizeMediaAssetUrl(decorationInputRaw || assetUrls.decoration) || null;
+  if (decorationInputRaw && !resolvedDecoration) {
+    throw new Error('رابط زينة الأفاتار غير آمن أو غير صالح');
+  }
+
   const payload = {
     id: currentUser.id,
     username: cleanUsername,
@@ -574,6 +672,7 @@ async function saveCustomizeProfile() {
     avatar_url: sanitizeMediaAssetUrl(assetUrls.avatar) || null,
     background_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
     cursor_url: sanitizeMediaAssetUrl(assetUrls.cursor) || null,
+    avatar_decoration: resolvedDecoration,
     bg_effect: inputBgEffect.value,
     username_effect: inputUsernameEffect.value,
     profile_opacity: Number(inputProfileOpacity.value),
@@ -591,7 +690,7 @@ async function saveCustomizeProfile() {
     animated_title: chkAnimatedTitle.checked,
     swap_box_colors: chkSwapBoxColors.checked,
     use_discord_avatar: chkUseDiscordAvatar.checked,
-    use_discord_decoration: chkUseDiscordDecoration.checked,
+    use_discord_decoration: chkUseDiscordDecoration.checked || Boolean(resolvedDecoration),
     enable_click_to_enter: Boolean(chkClickToEnter && chkClickToEnter.checked),
     click_to_enter_text:
       String((inputClickToEnterText && inputClickToEnterText.value) || '').trim() || 'انقر للدخول',
@@ -1057,6 +1156,18 @@ function cloneSafeSvgChildren(sourceEl, targetEl) {
 function parseBadgeIconNode(iconSvg, color, sizePx = 18) {
   const raw = String(iconSvg || '').trim();
   const safeColor = normalizeHex(color, '#f43f5e');
+  const safeImgUrl = !raw.toLowerCase().includes('<svg') ? sanitizeMediaAssetUrl(raw) : '';
+  if (safeImgUrl) {
+    const img = document.createElement('img');
+    img.src = safeImgUrl;
+    img.alt = '';
+    img.width = sizePx;
+    img.height = sizePx;
+    img.className = 'object-contain rounded-sm shrink-0';
+    img.style.width = `${sizePx}px`;
+    img.style.height = `${sizePx}px`;
+    return img;
+  }
   if (raw.toLowerCase().includes('<svg')) {
     try {
       const parsed = new DOMParser().parseFromString(raw, 'text/html');
@@ -1253,12 +1364,90 @@ function renderGrantUserBadgesGrid() {
   }
 }
 
+const BADGE_PRESET_ICONS = [
+  { label: 'تاج', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z"/></svg>' },
+  { label: 'موثق', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.7 1.6-1.1 2.9 1.1 2.9-2.7 1.6-.8 3-3.1-.3L12 22l-2.4-2.1-3.1.3-.8-3L3 15.6l1.1-2.9L3 9.8l2.7-1.6.8-3 3.1.3L12 2zm-1.2 13.2l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>' },
+  { label: 'نجمة', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>' },
+  { label: 'برق', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>' },
+  { label: 'نار', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2s.5 3.5-2 6c-2 2-1.5 4.5-.5 5.5 0-2 1.5-3.5 3-4.5 2 2 4 4.5 4 7.5A6 6 0 0 1 6 16.5C6 12 9 8.5 11 6.5 12.2 5.3 13.5 2 13.5 2z"/></svg>' },
+  { label: 'ألماس', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12l4 6-10 12L2 9l4-6zm3.2 2L6.8 9h3.9l-.5-4zm5.6 0l-.5 4h3.9L15.8 5zm-3.6 0l-.5 4h2.6l-.5-4h-1.6zM4.9 11L11 18.4 8.5 11H4.9zm5.8 0l1.3 6.8 1.3-6.8h-2.6zm4.8 0L13 18.4 19.1 11h-3.6z"/></svg>' },
+  { label: 'درع', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6.1c0 5.1 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3zm-1 14l-3.5-3.5 1.4-1.4L11 13.2l4.6-4.6 1.4 1.4L11 16z"/></svg>' },
+  { label: 'صاروخ', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2c4.4 0 8 3.6 8 8-2.5 2.5-5.7 4-9 4l-3 3v3l-3-3-3-3h3l3-3c0-3.3 1.5-6.5 4-9zm2 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4 20l3-3 1.5 1.5L5.5 21.5 4 20z"/></svg>' },
+  { label: 'برمجة', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.7 16.3L4.4 12l4.3-4.3-1.4-1.4L1.6 12l5.7 5.7 1.4-1.4zm6.6 0l4.3-4.3-4.3-4.3 1.4-1.4L22.4 12l-5.7 5.7-1.4-1.4z"/></svg>' },
+  { label: 'قلب', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.4l-1.4-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.6L12 21.4z"/></svg>' },
+  { label: 'كأس', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 4V2H6v2H2v4c0 2.2 1.8 4 4 4h.6c.8 2 2.6 3.5 4.9 3.9V19H8v2h8v-2h-3.5v-3.1c2.3-.4 4.1-1.9 4.9-3.9H18c2.2 0 4-1.8 4-4V4h-4zM6 10c-1.1 0-2-.9-2-2V6h2v4zm14-2c0 1.1-.9 2-2 2V6h2v2z"/></svg>' },
+  { label: 'ميدالية', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM8 2h8l-2 5h-4L8 2z"/></svg>' },
+  { label: 'بريق', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg>' },
+  { label: 'موسيقى', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.5A4 4 0 1 0 14 17V7h5V3h-7z"/></svg>' },
+  { label: 'ألعاب', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 7h12a4 4 0 0 1 3.9 4.8l-.8 4A3 3 0 0 1 18.2 18c-1.1 0-2.1-.6-2.6-1.5L14.5 14h-5l-1.1 2.5A3 3 0 0 1 5.8 18a3 3 0 0 1-2.9-2.2l-.8-4A4 4 0 0 1 6 7zm1 3v2H5v2h2v2h2v-2h2v-2H9v-2H7zm9.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>' },
+  { label: 'كاميرا', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4L7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>' },
+  { label: 'عالم', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15 15 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.9 1.2 1.6 2.6 2 4h-4c.4-1.4 1.1-2.8 2-4zM4.3 14a8 8 0 0 1 0-4h3.4a16 16 0 0 0 0 4H4.3zm.8 2h3a15 15 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16zM8.1 8h-3A8 8 0 0 1 9.5 4.4 15 15 0 0 0 8.1 8zm3.9 12c-.9-1.2-1.6-2.6-2-4h4c-.4 1.4-1.1 2.8-2 4zm2.4-6H9.6a14 14 0 0 1 0-4h4.8a14 14 0 0 1 0 4zm.1 5.6A15 15 0 0 0 15.9 16h3a8 8 0 0 1-4.4 3.6zM16.3 14a16 16 0 0 0 0-4h3.4a8 8 0 0 1 0 4h-3.4z"/></svg>' },
+  { label: 'قفل', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/></svg>' },
+  { label: 'مفتاح', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 14a5 5 0 1 1 4.6-7H22v4h-3v3h-3v-3h-4.4A5 5 0 0 1 7 14zm0-7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>' },
+  { label: 'عين', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C6.5 5 2 9.5 1 12c1 2.5 5.5 7 11 7s10-4.5 11-7c-1-2.5-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>' },
+  { label: 'شبح', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8v11l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V10a8 8 0 0 0-8-8zm-3 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>' },
+  { label: 'جمجمة', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a9 9 0 0 0-9 9c0 3.2 1.7 6 4.2 7.6V21a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1v-2.4C19.3 17 21 14.2 21 11a9 9 0 0 0-9-9zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>' },
+  { label: 'سيف', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3l-8 1-7 7-3 3 2 2-2 2 2 2 2-2 2 2 3-3 7-7 1-8z"/></svg>' },
+  { label: 'طرفية', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2.5 5.5L9 13l-3.5 3.5 1.4 1.4 4.9-4.9-4.9-4.9-1.4 1.4zM12 16h6v-2h-6v2z"/></svg>' },
+  { label: 'ألوان', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.4 0-1.1.9-2 2-2h2.2c2.5 0 4.5-2 4.5-4.5C22 5.4 17.5 2 12 2zm-5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>' },
+  { label: 'معالج', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2v2H7a2 2 0 0 0-2 2v2H3v2h2v4H3v2h2v2a2 2 0 0 0 2 2h2v2h2v-2h2v2h2v-2h2a2 2 0 0 0 2-2v-2h2v-2h-2v-4h2V8h-2V6a2 2 0 0 0-2-2h-2V2h-2v2h-2V2H9zm0 6h6v8H9V8z"/></svg>' },
+  { label: 'بوصلة', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.6 6.4l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"/></svg>' },
+  { label: 'قمر', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>' },
+  { label: 'شمس', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v3h0V2zm0 17v3h0v-3zM2 12h3-3zm17 0h3-3zM4.9 4.9l2.1 2.1-2.1-2.1zm12 12l2.1 2.1-2.1-2.1zm0-12l-2.1 2.1 2.1-2.1zm-12 12l-2.1 2.1 2.1-2.1z"/></svg>' },
+  { label: 'وسام', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8L12 2zm-3 16l3-1.5 3 1.5v4l-3-1.5L9 22v-4z"/></svg>' },
+];
+
+if (badgePresetIconsGrid && badgeNewIcon) {
+  badgePresetIconsGrid.replaceChildren();
+  for (const preset of BADGE_PRESET_ICONS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = preset.label;
+    btn.className = 'w-9 h-9 rounded-lg bg-[#121215] border border-white/10 hover:border-red-500/60 hover:bg-white/10 grid place-items-center transition-colors cursor-pointer';
+    btn.appendChild(parseBadgeIconNode(preset.svg, badgeNewColor?.value || '#f43f5e', 18));
+    btn.addEventListener('click', () => {
+      badgeNewIcon.value = preset.svg;
+      badgePresetIconsGrid.querySelectorAll('button').forEach((b) => {
+        b.classList.remove('border-red-500', 'bg-red-500/20');
+      });
+      btn.classList.add('border-red-500', 'bg-red-500/20');
+      showToast(`تم اختيار أيقونة "${preset.label}" ✓`);
+    });
+    badgePresetIconsGrid.appendChild(btn);
+  }
+}
+
+if (badgeNewFile && badgeNewIcon) {
+  badgeNewFile.addEventListener('change', async () => {
+    const file = badgeNewFile.files?.[0];
+    if (!file) return;
+    try {
+      showToast('جاري رفع أيقونة الشارة...');
+      const { publicUrl } = await uploadToBioAssets(file, 'badges');
+      badgeNewIcon.value = publicUrl;
+      showToast('تم رفع أيقونة الشارة بنجاح ✓');
+    } catch (err) {
+      showToast(err.message || 'فشل رفع أيقونة الشارة', 'error');
+    } finally {
+      badgeNewFile.value = '';
+    }
+  });
+}
+
 if (createBadgeForm) {
   createBadgeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!isAdminUser(currentUser)) return;
     const name = badgeNewName.value.trim();
-    const iconSvg = badgeNewIcon.value.trim();
+    let iconSvg = badgeNewIcon.value.trim();
+    if (!iconSvg && badgeNewFile?.files?.[0]) {
+      const uploaded = await uploadToBioAssets(badgeNewFile.files[0], 'badges');
+      iconSvg = uploaded.publicUrl;
+    }
+    if (!name || !iconSvg) {
+      showToast('أدخل اسم الشارة واختر أيقونة أو ارفع صورة أو كود SVG', 'error');
+      return;
+    }
     const color = normalizeHex(badgeNewColor.value, '#f43f5e');
     const isExclusive = Boolean(badgeNewExclusive.checked);
     const slugBase = name
@@ -1665,6 +1854,7 @@ async function loadUserProfile() {
   assetUrls.background = p.background_url || '';
   assetUrls.avatar = p.avatar_url || '';
   assetUrls.cursor = p.cursor_url || '';
+  assetUrls.decoration = p.avatar_decoration || '';
   renderAssetPreviews();
   inputBgEffect.value = p.bg_effect || 'none';
   inputUsernameEffect.value = p.username_effect || 'none';
@@ -1857,7 +2047,7 @@ function buildStoreCard(item, adminFlag) {
   applyBtn.addEventListener('click', () => void applyStoreItem(item, applyBtn));
   actions.appendChild(applyBtn);
 
-  if (adminFlag) {
+  if (adminFlag && !item.is_procedural) {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 text-xs font-black cursor-pointer';
@@ -1882,6 +2072,108 @@ function buildStoreCard(item, adminFlag) {
   return card;
 }
 
+function buildStorePaginationBar(secKey, currentPage, totalPages) {
+  const bar = document.createElement('div');
+  bar.className = 'flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10';
+
+  const navGroup = document.createElement('div');
+  navGroup.className = 'flex flex-wrap items-center gap-1.5';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs font-black text-zinc-200 border border-white/10 cursor-pointer';
+  prevBtn.textContent = 'السابق';
+  prevBtn.disabled = currentPage <= 1;
+  prevBtn.addEventListener('click', () => {
+    storePages[secKey] = Math.max(1, currentPage - 1);
+    renderStoreItems();
+  });
+  navGroup.appendChild(prevBtn);
+
+  const pageCandidates = new Set([1, totalPages]);
+  for (let p = Math.max(1, currentPage - 2); p <= Math.min(totalPages, currentPage + 2); p += 1) {
+    pageCandidates.add(p);
+  }
+  const sortedPages = [...pageCandidates].sort((a, b) => a - b);
+  let lastP = 0;
+  for (const p of sortedPages) {
+    if (p - lastP > 1) {
+      const dots = document.createElement('span');
+      dots.className = 'px-1.5 text-xs text-zinc-500 font-bold';
+      dots.textContent = '...';
+      navGroup.appendChild(dots);
+    }
+    const pBtn = document.createElement('button');
+    pBtn.type = 'button';
+    pBtn.className = p === currentPage
+      ? 'px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-black border border-red-500 cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold border border-white/10 cursor-pointer';
+    pBtn.textContent = String(p);
+    pBtn.addEventListener('click', () => {
+      storePages[secKey] = p;
+      renderStoreItems();
+    });
+    navGroup.appendChild(pBtn);
+    lastP = p;
+  }
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs font-black text-zinc-200 border border-white/10 cursor-pointer';
+  nextBtn.textContent = 'التالي';
+  nextBtn.disabled = currentPage >= totalPages;
+  nextBtn.addEventListener('click', () => {
+    storePages[secKey] = Math.min(totalPages, currentPage + 1);
+    renderStoreItems();
+  });
+  navGroup.appendChild(nextBtn);
+
+  const jumpGroup = document.createElement('div');
+  jumpGroup.className = 'flex items-center gap-2';
+
+  const jumpInput = document.createElement('input');
+  jumpInput.type = 'number';
+  jumpInput.min = '1';
+  jumpInput.max = String(totalPages);
+  jumpInput.value = String(currentPage);
+  jumpInput.placeholder = 'صفحة';
+  jumpInput.className = 'w-20 px-2.5 py-1.5 rounded-lg bg-[#09090b] border border-white/10 text-xs font-bold text-white text-center';
+
+  const jumpBtn = document.createElement('button');
+  jumpBtn.type = 'button';
+  jumpBtn.className = 'px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-black text-zinc-200 border border-white/10 cursor-pointer';
+  jumpBtn.textContent = 'انتقال';
+  const doJump = () => {
+    const target = Math.max(1, Math.min(totalPages, Math.floor(Number(jumpInput.value) || 1)));
+    storePages[secKey] = target;
+    renderStoreItems();
+  };
+  jumpBtn.addEventListener('click', doJump);
+  jumpInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      doJump();
+    }
+  });
+
+  const randBtn = document.createElement('button');
+  randBtn.type = 'button';
+  randBtn.className = 'px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-200 border border-red-500/40 text-xs font-black cursor-pointer';
+  randBtn.textContent = 'شكل عشوائي 🎲';
+  randBtn.addEventListener('click', () => {
+    const randomItem = getRandomProceduralItem(secKey);
+    void applyStoreItem(randomItem, randBtn);
+  });
+
+  jumpGroup.appendChild(jumpInput);
+  jumpGroup.appendChild(jumpBtn);
+  jumpGroup.appendChild(randBtn);
+
+  bar.appendChild(navGroup);
+  bar.appendChild(jumpGroup);
+  return bar;
+}
+
 function renderStoreItems() {
   if (!storeItemsGrid) return;
   storeItemsGrid.replaceChildren();
@@ -1900,13 +2192,20 @@ function renderStoreItems() {
   let totalRendered = 0;
 
   sectionsToRender.forEach((sec, idx) => {
-    const sectionItems = storeItemsState.filter((item) => {
+    const customItems = storeItemsState.filter((item) => {
       const matchesCat = item.category === sec.key;
       const matchesQuery = !query || String(item.title || '').toLowerCase().includes(query);
       return matchesCat && matchesQuery;
     });
 
-    if (sectionItems.length === 0) return;
+    const pageNum = storePages[sec.key] || 1;
+    const proc = getProceduralStorePage(sec.key, pageNum, query);
+    storePages[sec.key] = proc.currentPage;
+
+    const pageItems = proc.currentPage === 1 ? [...customItems, ...proc.items].slice(0, 24) : proc.items;
+    const totalSectionCount = customItems.length + proc.totalCount;
+
+    if (pageItems.length === 0) return;
 
     const sectionWrap = document.createElement('div');
     sectionWrap.className = idx === 0 || totalRendered === 0 ? 'pt-2 space-y-4' : 'border-t border-white/10 my-8 pt-6 space-y-4';
@@ -1920,21 +2219,24 @@ function renderStoreItems() {
 
     const countBadge = document.createElement('span');
     countBadge.className = 'px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs font-black text-zinc-300';
-    countBadge.textContent = String(sectionItems.length);
+    countBadge.textContent = `${totalSectionCount.toLocaleString('en-US')} • صفحة ${proc.currentPage} / ${proc.totalPages}`;
 
     sectionHeader.appendChild(h2);
     sectionHeader.appendChild(countBadge);
 
     const grid = document.createElement('div');
-    grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+    grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
 
-    for (const item of sectionItems) {
+    for (const item of pageItems) {
       grid.appendChild(buildStoreCard(item, adminFlag));
       totalRendered += 1;
     }
 
     sectionWrap.appendChild(sectionHeader);
     sectionWrap.appendChild(grid);
+    if (proc.totalPages > 1) {
+      sectionWrap.appendChild(buildStorePaginationBar(sec.key, proc.currentPage, proc.totalPages));
+    }
     storeItemsGrid.appendChild(sectionWrap);
   });
 
@@ -2025,6 +2327,9 @@ if (storeCategoryFilters) {
   storeCategoryFilters.querySelectorAll('[data-store-cat]').forEach((chip) => {
     chip.addEventListener('click', () => {
       activeStoreCategory = chip.getAttribute('data-store-cat') || 'all';
+      Object.keys(storePages).forEach((k) => {
+        storePages[k] = 1;
+      });
       storeCategoryFilters.querySelectorAll('[data-store-cat]').forEach((c) => {
         c.classList.toggle('active', c === chip);
       });
@@ -2034,7 +2339,12 @@ if (storeCategoryFilters) {
 }
 
 if (storeSearchInput) {
-  storeSearchInput.addEventListener('input', renderStoreItems);
+  storeSearchInput.addEventListener('input', () => {
+    Object.keys(storePages).forEach((k) => {
+      storePages[k] = 1;
+    });
+    renderStoreItems();
+  });
 }
 
 if (btnToggleAdminStoreForm && adminAddStorePanel) {

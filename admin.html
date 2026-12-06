@@ -182,10 +182,10 @@
           </div>
 
           <form id="customizeForm" class="space-y-6">
-            <!-- 3 Interactive Visual Upload Dropzones -->
+            <!-- 4 Interactive Visual Upload Dropzones -->
             <div class="bento-card rounded-3xl p-5 space-y-4">
               <h2 class="text-base font-black">📦 أداة رفع الموارد (Bio Assets)</h2>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <!-- Background Dropzone -->
                 <div class="relative rounded-2xl bg-[#09090b] border border-white/10 hover:border-[#f43f5e]/50 p-4 space-y-3 transition">
                   <div class="flex items-center justify-between">
@@ -249,6 +249,32 @@
                     </div>
                   </label>
                   <input id="fileCursor" type="file" accept="image/png,image/webp,image/x-icon" class="sr-only" />
+                </div>
+
+                <!-- Avatar Decoration Dropzone + Direct Discord URL -->
+                <div class="relative rounded-2xl bg-[#09090b] border border-white/10 hover:border-[#f43f5e]/50 p-4 space-y-2.5 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-black">✨ زينة الأفاتار</span>
+                    <button type="button" data-clear-asset="decoration" class="hidden text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
+                  </div>
+                  <label for="fileDecoration" class="relative block h-28 rounded-xl bg-[#121215] border border-dashed border-white/15 hover:border-[#f43f5e]/60 overflow-hidden cursor-pointer transition">
+                    <div id="previewDecorationWrap" class="hidden w-full h-full flex items-center justify-center bg-black/30">
+                      <div class="relative w-16 h-16 grid place-items-center">
+                        <span class="w-16 h-16 rounded-full bg-[#18181c] border border-white/15 grid place-items-center text-lg font-black text-white">V</span>
+                        <img id="previewDecorationImg" src="" alt="معاينة الزينة" class="absolute -inset-[14%] w-[128%] h-[128%] object-contain pointer-events-none" />
+                      </div>
+                    </div>
+                    <div id="emptyDecorationState" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-center px-3">
+                      <svg viewBox="0 0 24 24" class="w-6 h-6 text-zinc-400 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      <span class="text-[11px] font-extrabold text-zinc-400">رفع إطار PNG / GIF / SVG</span>
+                    </div>
+                  </label>
+                  <input id="fileDecoration" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="sr-only" />
+                  <input id="inputDecorationUrl" type="url" dir="ltr" placeholder="أو رابط إطار Discord (https://...)" class="field-control text-[11px] py-1.5" />
                 </div>
               </div>
             </div>
@@ -578,7 +604,7 @@
             <div class="bento-card rounded-3xl p-6 space-y-4">
               <div>
                 <h2 class="text-lg font-black text-[#f43f5e]">👑 صانع الشارات المخصصة (المؤسس)</h2>
-                <p class="text-xs font-bold text-zinc-400 mt-0.5">أنشئ شارات جديدة بأيقونات SVG مخصصة أو احذف الشارات الحالية.</p>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">ارفع صورة أيقونة، الصق رابطاً أو SVG، أو اختر من 30 أيقونة جاهزة بنقرة واحدة.</p>
               </div>
               <form id="createBadgeForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
@@ -589,9 +615,17 @@
                   <label for="badgeNewColor" class="block text-xs font-extrabold text-zinc-300 mb-1">لون الشارة</label>
                   <input id="badgeNewColor" type="color" value="#f43f5e" class="w-full h-10 rounded-xl bg-[#09090b] border border-white/10 p-1 cursor-pointer" />
                 </div>
-                <div class="sm:col-span-2">
-                  <label for="badgeNewIcon" class="block text-xs font-extrabold text-zinc-300 mb-1">كود SVG أو رمز الشارة</label>
-                  <input id="badgeNewIcon" type="text" required dir="ltr" placeholder='<svg viewBox="0 0 24 24" fill="currentColor"><path d="..."/></svg>' class="field-control text-xs" />
+                <div>
+                  <label for="badgeNewFile" class="block text-xs font-extrabold text-zinc-300 mb-1">رفع صورة (PNG / SVG / GIF)</label>
+                  <input id="badgeNewFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#f43f5e] file:text-white cursor-pointer" />
+                </div>
+                <div>
+                  <label for="badgeNewIcon" class="block text-xs font-extrabold text-zinc-300 mb-1">أو رابط صورة / كود SVG</label>
+                  <input id="badgeNewIcon" type="text" required dir="ltr" placeholder="https://... أو <svg>...</svg>" class="field-control text-xs" />
+                </div>
+                <div class="sm:col-span-2 lg:col-span-4 space-y-1.5">
+                  <div class="text-[11px] font-extrabold text-zinc-400">أو اختر من 30 أيقونة جاهزة:</div>
+                  <div id="badgePresetIconsGrid" class="grid grid-cols-6 sm:grid-cols-10 lg:grid-cols-15 gap-1.5"></div>
                 </div>
                 <label class="sm:col-span-2 flex items-center justify-between gap-2 rounded-2xl bg-[#09090b] border border-white/10 px-4 py-2.5 text-xs font-extrabold cursor-pointer">
                   <span>شارة حصرية (تُمنح من الإدارة فقط)</span>

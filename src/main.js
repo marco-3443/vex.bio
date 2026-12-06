@@ -355,6 +355,18 @@ function cloneSafeSvgChildren(sourceEl, targetEl) {
 function renderSafeBadgeSvg(iconSvg, color, sizePx = 16) {
   const raw = String(iconSvg || '').trim();
   const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(color || '')) ? color : '#f43f5e';
+  const safeImg = sanitizeMediaAssetUrl(raw);
+  if (safeImg) {
+    const img = document.createElement('img');
+    img.src = safeImg;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.style.width = `${sizePx}px`;
+    img.style.height = `${sizePx}px`;
+    img.className = 'object-contain block';
+    return img;
+  }
   if (raw.toLowerCase().includes('<svg')) {
     try {
       const parsed = new DOMParser().parseFromString(raw, 'text/html');
@@ -477,6 +489,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   const safeDecoration = sanitizeMediaAssetUrl(profile.avatar_decoration || '');
   if (safeDecoration) {
     discordDecorationRing.style.borderStyle = 'none';
+    discordDecorationRing.classList.remove('animate-spin');
     const decImg = document.createElement('img');
     decImg.src = safeDecoration;
     decImg.alt = '';
@@ -486,6 +499,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   } else if (profile.use_discord_decoration) {
     discordDecorationRing.style.borderStyle = 'dashed';
     discordDecorationRing.style.borderColor = accent;
+    discordDecorationRing.classList.add('animate-spin');
     discordDecorationRing.classList.remove('hidden');
   } else {
     discordDecorationRing.classList.add('hidden');
