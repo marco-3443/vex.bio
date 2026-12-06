@@ -9,15 +9,15 @@
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <title>vex.bio | أنشئ، خصّص وشارك عالمك الرقمي</title>
+    <title>vex.bio — هوية رقمية. روابط لا تُنسى.</title>
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-    <meta name="description" content="منصة الملفات الشخصية والروابط الرسمية" />
+    <meta name="description" content="منصة vex.bio لإنشاء وتخصيص صفحتك الرقمية وروابطك بتصميم Obsidian Matte فائق السرعة." />
     <link rel="preconnect" href="https://zggsutzcdmaixthxgpih.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://zggsutzcdmaixthxgpih.supabase.co" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
     <script>
@@ -39,285 +39,533 @@
       })();
     </script>
   </head>
-  <body id="profileBody" class="min-h-screen relative flex flex-col bg-[#09090b] text-[#fafafa] antialiased overflow-x-hidden">
-    <!-- ==================== LANDING PAGE VIEW (fakecrime.bio dark warm glow style) ==================== -->
-    <div id="landingView" class="hidden min-h-screen relative flex flex-col overflow-x-hidden bg-[#09090b]">
-      <!-- Warm Top-Right Ambient Glow (NO large graphic on right, soft glow only) -->
-      <div
-        aria-hidden="true"
-        class="pointer-events-none fixed -top-44 -left-28 w-[640px] h-[640px] rounded-full opacity-25 blur-[140px]"
-        style="background: radial-gradient(circle, rgba(244, 63, 94, 0.55) 0%, rgba(245, 158, 11, 0.25) 45%, transparent 75%);"
-      ></div>
-      <div
-        aria-hidden="true"
-        class="pointer-events-none fixed -top-36 -right-24 w-[700px] h-[700px] rounded-full opacity-35 blur-[150px]"
-        style="background: radial-gradient(circle, rgba(244, 63, 94, 0.65) 0%, rgba(251, 146, 60, 0.32) 48%, transparent 76%);"
-      ></div>
+  <body id="profileBody" class="min-h-screen relative flex flex-col bg-[#070709] text-[#fafafa] antialiased overflow-x-hidden">
+    <!-- ==================== LANDING PAGE VIEW ==================== -->
+    <div id="landingView" class="hidden min-h-screen relative flex flex-col overflow-x-hidden vex-dot-canvas">
+      <div class="hero-ambient-glow" aria-hidden="true"></div>
 
-      <!-- Floating Pill Navbar -->
-      <header class="relative z-30 w-full max-w-5xl mx-auto px-4 pt-6">
-        <nav class="rounded-full bg-[#121215]/80 backdrop-blur-xl border border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shadow-2xl">
-          <a href="./" class="flex items-center gap-2.5 shrink-0">
-            <img src="./logo.svg" alt="vex.bio" class="w-8 h-8 rounded-xl shadow-lg shadow-[#f43f5e]/20" />
-            <span class="text-sm sm:text-base font-black tracking-tight text-white" dir="ltr">vex<span class="text-[#f43f5e]">.</span>bio</span>
+      <!-- Floating Glass Navbar -->
+      <header class="vex-nav-wrap">
+        <nav class="vex-navbar" aria-label="التنقل الرئيسي">
+          <a href="./" class="vex-brand-logo" aria-label="vex.bio">
+            <svg width="24" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 4L10 20H13.5L6.5 4H3Z" fill="#f43f5e" />
+              <path d="M10.5 4L17.5 20H21L14 4H10.5Z" fill="#f43f5e" opacity="0.65" />
+            </svg>
+            <span><span class="vex">vex</span><span class="bio">.bio</span></span>
           </a>
 
-          <div class="hidden md:flex items-center gap-6 text-xs font-extrabold text-zinc-300">
-            <a href="#leaderboard" class="hover:text-white transition">المتصدرون</a>
-            <a href="#templates" class="hover:text-white transition">قوالب جاهزة</a>
-            <a href="#faq" class="hover:text-white transition">الأسئلة الشائعة</a>
-          </div>
+          <ul class="vex-nav-links">
+            <li><a href="#leaderboards">المتصدرون</a></li>
+            <li><a href="#templates">القوالب</a></li>
+            <li><a href="#security">الأمان والخصوصية</a></li>
+            <li><a href="#faq">الأسئلة الشائعة</a></li>
+          </ul>
 
           <div class="flex items-center gap-2 shrink-0">
-            <a
-              id="navLoginLink"
-              href="./login.html"
-              class="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-zinc-300 hover:text-white hover:bg-white/5 transition"
-            >
-              تسجيل الدخول
-            </a>
-            <a
-              id="navStartLink"
-              href="./register.html"
-              class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs font-black shadow-lg shadow-[#f43f5e]/25 transition"
-            >
-              <span id="navStartLabel">ابدأ الآن</span>
-              <span aria-hidden="true">›</span>
+            <a id="navLoginLink" href="./login.html" class="vex-btn-ghost">تسجيل الدخول</a>
+            <a id="navStartLink" href="./register.html" class="vex-btn-white">
+              <span id="navStartLabel">لوحة التحكم</span>
             </a>
           </div>
         </nav>
       </header>
 
-      <!-- Hero Section -->
-      <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 pt-14 pb-20 space-y-20">
-        <section class="max-w-3xl mx-auto text-center space-y-7 pt-4 sm:pt-8">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] sm:text-xs font-extrabold text-zinc-300">
-            <span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>
-            <span>منصة صفحات بايو عربية متكاملة</span>
+      <main class="relative z-10 flex-1">
+        <!-- Hero Section -->
+        <section class="vex-hero vex-container px-6" id="claim">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0d0d11] border border-white/[0.08] text-[11.5px] font-medium text-[#8e8e9a] mb-6">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+            <span>منصة الهوية الرقمية والروابط العربية</span>
+            <span class="mono text-[10.5px] text-[#fafafa] bg-white/[0.06] px-1.5 py-0.5 rounded">v2.0</span>
           </div>
 
-          <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.18]">
-            <span class="block text-white">أنشئ، خصّص وشارك</span>
-            <span class="block text-[#f43f5e] mt-1">عالمك الرقمي بالكامل</span>
+          <h1 class="vex-hero-headline">
+            هوية رقمية. روابط لا تُنسى.<br />
+            <span class="text-[#8e8e9a]">صفحة واحدة تجمع حضورك بدقة.</span>
           </h1>
 
-          <p class="text-sm sm:text-base font-bold text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            اجمع روابطك، هويتك البصرية، مؤشراتك المخصصة، تأثيرات الخلفية، واستضافة صورك في صفحة واحدة سريعة وأنيقة.
+          <p class="vex-hero-subline">
+            احجز رابطك الشخصي على <span class="mono text-[#fafafa]">vex.bio</span> خلال ثوانٍ — خصّص بطاقتك الزجاجية، شاراتك، مؤشرك المخصص، واستضف صورك مجاناً.
           </p>
 
-          <!-- Claim Username Bar -->
-          <form
-            id="claimUsernameForm"
-            class="max-w-xl mx-auto rounded-full bg-[#121215]/90 border border-white/15 p-1.5 flex items-center gap-2 shadow-2xl focus-within:border-[#f43f5e]/60 transition"
-          >
-            <div class="flex items-center gap-1.5 pr-3 sm:pr-4 pl-2 flex-1 min-w-0" dir="ltr">
-              <span class="text-xs sm:text-sm font-extrabold text-zinc-500 shrink-0 select-none">vex.bio/</span>
+          <!-- Direct Username Claim Bar -->
+          <form class="vex-claim-bar" id="claimUsernameForm" autocomplete="off">
+            <label class="vex-claim-input-wrap" for="claimUsernameInput">
+              <span class="vex-claim-prefix">vex.bio</span><span class="vex-claim-slash">/</span>
               <input
                 id="claimUsernameInput"
                 type="text"
-                autocomplete="off"
-                spellcheck="false"
+                class="vex-claim-input"
                 placeholder="username"
-                class="w-full bg-transparent text-white text-xs sm:text-sm font-extrabold placeholder:text-zinc-600 focus:outline-none"
+                aria-label="اسم المستخدم على vex.bio"
+                spellcheck="false"
+                maxlength="24"
               />
-            </div>
-            <button
-              type="submit"
-              class="shrink-0 inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-full bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs sm:text-sm font-black shadow-lg shadow-[#f43f5e]/25 transition cursor-pointer"
-            >
-              <span>احجز الآن</span>
-              <span aria-hidden="true">›</span>
-            </button>
+            </label>
+            <button type="submit" class="vex-btn-claim">احجز رابطك</button>
           </form>
 
-          <!-- Live Stats Bar -->
-          <div class="grid grid-cols-3 gap-3 max-w-xl mx-auto pt-4">
-            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
-              <div id="landingUsersCount" class="text-xl sm:text-2xl font-black text-white" dir="ltr">--</div>
-              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">مستخدم مسجل</div>
+          <!-- Compact Live Stats Strip -->
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-6 text-[12px] text-[#8e8e9a]">
+            <div class="inline-flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+              <span id="landingUsersCount" class="mono text-[#fafafa] font-semibold">--</span>
+              <span>مستخدم مسجل</span>
             </div>
-            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
-              <div id="landingViewsCount" class="text-xl sm:text-2xl font-black text-[#f43f5e]" dir="ltr">--</div>
-              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">إجمالي المشاهدات</div>
+            <span class="text-white/10">|</span>
+            <div class="inline-flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#f43f5e]"></span>
+              <span id="landingViewsCount" class="mono text-[#fafafa] font-semibold">--</span>
+              <span>زيارة حقيقية</span>
             </div>
-            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-3.5 text-center">
-              <div class="text-xl sm:text-2xl font-black text-amber-400" dir="ltr">+3,400</div>
-              <div class="text-[11px] font-bold text-zinc-400 mt-0.5">أيقونة محلية</div>
+            <span class="text-white/10">|</span>
+            <div class="inline-flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#38bdf8]"></span>
+              <span class="mono text-[#fafafa] font-semibold">+3,476</span>
+              <span>أيقونة SVG محلية</span>
+            </div>
+          </div>
+
+          <!-- Live Interactive Profile Preview Frame -->
+          <div class="vex-preview-frame">
+            <div class="vex-preview-card-wrap">
+              <div class="vex-preview-card-glow" aria-hidden="true"></div>
+              <article class="vex-preview-card" id="liveProfileCard">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="relative w-12 h-12 rounded-full p-[2px] shrink-0" style="background: linear-gradient(135deg, rgba(244, 63, 94, 0.8), rgba(56, 189, 248, 0.45));">
+                      <img
+                        src="./assets/juice/2.jpg"
+                        alt="معاينة أفاتار vex.bio"
+                        width="44"
+                        height="44"
+                        class="w-full h-full rounded-full object-cover block bg-[#0d0d11]"
+                      />
+                      <span class="absolute bottom-0 left-0 w-2.5 h-2.5 rounded-full bg-[#10b981] border-2 border-[#0b0b0e]" title="متصل الآن"></span>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span id="previewName" class="text-[16px] font-semibold text-[#fafafa] truncate">wessam alghamdy63</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="shrink-0" aria-label="حساب موثق">
+                          <circle cx="12" cy="12" r="10" fill="#38bdf8" />
+                          <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="#070709" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </div>
+                      <span id="previewHandle" class="mono text-[12px] text-[#8e8e9a] block mt-0.5">@wessam_alghamdy63</span>
+                    </div>
+                  </div>
+                  <span class="vex-serial-badge">VEX-0</span>
+                </div>
+
+                <p class="mt-4 text-[12.5px] leading-[1.65] text-[#8e8e9a]">
+                  مؤسس ومطور منصة vex.bio — واجهات داكنة فائقة السرعة، شارات موثّقة، وتخصيص كامل بدون قيود.
+                </p>
+
+                <div class="mt-5 pt-4 border-t border-white/[0.07] flex items-center justify-between gap-3 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 2L4 5.5V11.5C4 16.8 7.4 20.9 12 22C16.6 20.9 20 16.8 20 11.5V5.5L12 2Z" fill="#f43f5e" />
+                      <path d="M9 12.2L11 14.2L15.2 10" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span class="mono text-[12px] font-semibold text-[#fafafa]">عداد زيارات محمي</span>
+                  </div>
+                  <a href="./wessam_alghamdy63" class="inline-flex items-center gap-1.5 mono text-[12px] text-[#38bdf8] hover:underline">
+                    <span id="previewUrlText">vex.bio/wessam_alghamdy63</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+
+                <div class="mt-4 flex items-center gap-2" aria-label="روابط تواصل">
+                  <a href="./wessam_alghamdy63" class="w-8 h-8 rounded-lg border border-white/[0.09] bg-white/[0.02] hover:bg-[#1c1c22] hover:border-white/[0.15] inline-flex items-center justify-center text-[#f43f5e] transition" aria-label="X">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  </a>
+                  <a href="./wessam_alghamdy63" class="w-8 h-8 rounded-lg border border-white/[0.09] bg-white/[0.02] hover:bg-[#1c1c22] hover:border-white/[0.15] inline-flex items-center justify-center text-[#f43f5e] transition" aria-label="Discord">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="9" cy="12" r="1.2" fill="currentColor" />
+                      <circle cx="15" cy="12" r="1.2" fill="currentColor" />
+                      <path d="M7.5 7.5c3.5-1 5.5-1 9 0" />
+                      <path d="M7 16.5c3.5 1 6.5 1 10 0" />
+                      <path d="M15.5 17c0 1 1.5 3 2 3 1.5 0 2.833-1.667 3.5-3 .667-1.667.5-5.833-1.5-11.5-1.457-1.015-3-1.34-4.5-1.5l-1 2.5" />
+                      <path d="M8.5 17c0 1-1.5 3-2 3-1.5 0-2.833-1.667-3.5-3-.667-1.667-.5-5.833 1.5-11.5 1.457-1.015 3-1.34 4.5-1.5l1 2.5" />
+                    </svg>
+                  </a>
+                  <a href="./wessam_alghamdy63" class="w-8 h-8 rounded-lg border border-white/[0.09] bg-white/[0.02] hover:bg-[#1c1c22] hover:border-white/[0.15] inline-flex items-center justify-center text-[#f43f5e] transition" aria-label="GitHub">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+                    </svg>
+                  </a>
+                  <a href="./wessam_alghamdy63" class="mr-auto text-[11.5px] font-medium text-[#8e8e9a] hover:text-[#fafafa] transition">
+                    معاينة الملف الحي ›
+                  </a>
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
-        <!-- Dual Showcase Preview (guns.lol-style Dashboard + Profile Showcase) -->
-        <section aria-label="استعراض المنصة" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <!-- Dashboard Preview Card -->
-          <div class="lg:col-span-7 rounded-[26px] bg-[#121215]/90 border border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#f43f5e]"></span>
-                <span class="text-xs font-black text-white">لوحة تحكم vex.bio المتكاملة</span>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300 text-[10px] font-black" dir="ltr">
-                v2.0
-              </span>
-            </div>
-            <div class="grid grid-cols-3 gap-3">
-              <div class="rounded-2xl bg-[#09090b] border border-white/10 p-3 space-y-1">
-                <div class="text-[10px] font-bold text-zinc-400">تخصيص المظهر</div>
-                <div class="text-xs font-black text-white">25 ثيم + ألوان حرة</div>
-              </div>
-              <div class="rounded-2xl bg-[#09090b] border border-white/10 p-3 space-y-1">
-                <div class="text-[10px] font-bold text-zinc-400">الأيقونات المحلية</div>
-                <div class="text-xs font-black text-[#f43f5e]">+3,400 SVG</div>
-              </div>
-              <div class="rounded-2xl bg-[#09090b] border border-white/10 p-3 space-y-1">
-                <div class="text-[10px] font-bold text-zinc-400">استضافة الملفات</div>
-                <div class="text-xs font-black text-amber-400">Image Host</div>
-              </div>
-            </div>
-            <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="text-xs font-black text-white">تحكم لحظي بالشفافية والتمويه والمؤشرات</div>
-                <div class="text-[11px] font-bold text-zinc-400">شاشة "انقر للدخول"، عنوان تبويب متحرك، وتأثيرات 3D Tilt</div>
-              </div>
-              <a
-                href="./register.html"
-                class="px-3.5 py-2 rounded-xl bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs font-black transition"
-              >
-                جرّبها الآن ›
-              </a>
-            </div>
-          </div>
+        <!-- Leaderboards Section -->
+        <section class="vex-leaderboards-section" id="leaderboards">
+          <canvas class="rain-backdrop" id="rainCanvas" aria-hidden="true"></canvas>
 
-          <!-- Profile Glass Card Preview -->
-          <div class="lg:col-span-5 rounded-[26px] bg-gradient-to-br from-[#f43f5e]/15 via-[#121215] to-[#09090b] border border-white/10 p-6 shadow-2xl flex flex-col items-center justify-center text-center space-y-3">
-            <div class="w-16 h-16 rounded-full bg-[#18181c] border border-white/20 grid place-items-center text-xl font-black text-white shadow-xl">
-              V
+          <div class="relative z-10 max-w-[1080px] mx-auto space-y-6">
+            <div class="vex-section-head">
+              <h2 class="vex-section-title">المتصدرون</h2>
+              <p class="vex-section-intro">أكثر الملفات الشخصية زيارة على vex.bio — مرتّبة حسب الزيارات الحقيقية الموثّقة</p>
             </div>
-            <div class="text-lg font-black text-white">ملفك الزجاجي السريع</div>
-            <p class="text-xs font-bold text-zinc-400 max-w-xs">
-              أفاتار دائري، زخرفة Discord، وصف أنيق، موقعك الجغرافي، وأيقوناتك متجاورة مع عداد المشاهدات.
-            </p>
-            <a
-              href="./wessam_alghamdy63"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-black text-white transition"
-            >
-              <span>معاينة حية لملف وسام</span>
-              <span aria-hidden="true">›</span>
-            </a>
-          </div>
-        </section>
 
-        <!-- Leaderboard Section -->
-        <section id="leaderboard" class="space-y-6 scroll-mt-10">
-          <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 class="text-2xl sm:text-3xl font-black text-white">المتصدرون</h2>
-              <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">أكثر الملفات الشخصية مشاهدة على المنصة — زرها بنقرة واحدة.</p>
-            </div>
-            <a
-              href="./wessam_alghamdy63"
-              class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#f43f5e] hover:underline"
-            >
-              <span>استكشف ملف وسام الشخصي</span>
-              <span aria-hidden="true">›</span>
-            </a>
-          </div>
+            <!-- #1 Featured Top Visited Card -->
+            <div id="topVisitedSpotlight" class="hidden"></div>
 
-          <div id="topVisitedSpotlight" class="hidden"></div>
-
-          <div id="leaderboardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-5 text-xs font-bold text-zinc-500">
-              جارٍ تحميل المتصدرين...
+            <!-- Ranked Leaderboard Table -->
+            <div class="lb-card">
+              <table class="lb-table" aria-label="جدول المتصدرين">
+                <thead>
+                  <tr>
+                    <th class="col-rank">RANK</th>
+                    <th>PROFILE</th>
+                    <th class="col-badges">BADGES</th>
+                    <th class="col-views">VIEWS</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardTableBody">
+                  <tr class="lb-row">
+                    <td colspan="4" class="text-center text-xs text-[#8e8e9a] py-6">
+                      جارٍ تحميل قائمة المتصدرين...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
 
-        <!-- Templates Section -->
-        <section id="templates" class="space-y-6 scroll-mt-10">
-          <div>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">قوالب جاهزة</h2>
-            <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">اختر من بين 25 ثيماً داكناً وقوالب المجتمع الجاهزة للتطبيق الفوري.</p>
-          </div>
-          <div id="landingTemplatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="rounded-2xl bg-[#121215]/80 border border-white/10 p-5 text-xs font-bold text-zinc-500">
-              جارٍ تحميل القوالب...
+        <!-- Features Bento Grid -->
+        <section class="relative py-20 px-6" id="features">
+          <div class="vex-container">
+            <div class="vex-section-head">
+              <h2 class="vex-section-title">المميزات</h2>
+              <p class="vex-section-intro">أدوات دقيقة لإدارة هويتك الرقمية وتخصيص صفحتك بدون حشو أو تعقيد</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+              <!-- Row 1, Card 1 (span 3) -->
+              <article class="bento-card p-7 md:col-span-3 flex flex-col justify-between gap-6">
+                <div class="overflow-hidden rounded-lg border border-white/[0.07]">
+                  <img
+                    src="./assets/juice/0.jpg"
+                    alt="بطاقات ملفات شخصية داكنة"
+                    class="w-full h-32 object-cover transition duration-300 hover:scale-[1.03]"
+                    loading="lazy"
+                  />
+                </div>
+                <div>
+                  <h3 class="text-[17px] font-semibold text-[#fafafa]">بطاقة Obsidian Glass قابلة للتخصيص</h3>
+                  <p class="mt-2 text-[13px] leading-[1.6] text-[#8e8e9a]">
+                    تحكّم في الشفافية، التمويه (Blur)، خلفية الفيديو أو الصور، وتأثير 3D Tilt مع شاشة «انقر للدخول».
+                  </p>
+                </div>
+              </article>
+
+              <!-- Row 1, Card 2 (span 3) -->
+              <article class="bento-card p-7 md:col-span-3 flex flex-col justify-between gap-6">
+                <div class="flex items-center gap-4">
+                  <img
+                    src="./assets/juice/8.webp"
+                    alt="متجر الثيمات وزينة الأفاتار"
+                    class="w-14 h-14 rounded-[10px] object-cover border border-white/[0.08]"
+                    loading="lazy"
+                  />
+                  <img
+                    src="./assets/juice/1.webp"
+                    alt="قوالب وبطاقات المتجر"
+                    class="h-14 w-auto rounded-[10px] object-contain"
+                    loading="lazy"
+                  />
+                </div>
+                <div>
+                  <h3 class="text-[17px] font-semibold text-[#fafafa]">المتجر، زينة الأفاتار والمؤشرات المخصصة</h3>
+                  <p class="mt-2 text-[13px] leading-[1.6] text-[#8e8e9a]">
+                    اختر من 25 ثيماً داكناً، إطارات أفاتار متحركة، ومؤشر فأرة مخصص لسطح المكتب بنقرة واحدة.
+                  </p>
+                </div>
+              </article>
+
+              <!-- Row 2, Card 1 (span 2) -->
+              <article class="bento-card p-7 md:col-span-2 flex flex-col justify-between gap-6">
+                <img
+                  src="./assets/juice/9.jpg"
+                  alt="شارات التحقق والأرقام التسلسلية"
+                  class="w-12 h-12 rounded-[10px] object-cover border border-white/[0.08]"
+                  loading="lazy"
+                />
+                <div>
+                  <h3 class="text-[16px] font-semibold text-[#fafafa]">شارات موثّقة وأرقام VEX</h3>
+                  <p class="mt-2 text-[13px] leading-[1.6] text-[#8e8e9a]">
+                    رقم تسلسلي فريد (<span class="mono text-[#fafafa]">VEX-0</span>) مع كبسولة شارات مصغرة وتلميحات تفاعلية.
+                  </p>
+                </div>
+              </article>
+
+              <!-- Row 2, Card 2 (span 2) -->
+              <article class="bento-card p-7 md:col-span-2 flex flex-col justify-between gap-6">
+                <div class="w-12 h-12 rounded-[10px] bg-white/[0.03] border border-white/[0.08] grid place-items-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2L4 5.5V11.5C4 16.8 7.4 20.9 12 22C16.6 20.9 20 16.8 20 11.5V5.5L12 2Z" fill="#f43f5e" />
+                    <path d="M9 12.2L11 14.2L15.2 10" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-[16px] font-semibold text-[#fafafa]">حماية Rust WASM و RLS</h3>
+                  <p class="mt-2 text-[13px] leading-[1.6] text-[#8e8e9a]">
+                    فحص البريد الوهمي عبر MX Lookup وعداد زيارات محمي ضد البوتات والتكرار الوهمي.
+                  </p>
+                </div>
+              </article>
+
+              <!-- Row 2, Card 3 (span 2) -->
+              <article class="bento-card p-7 md:col-span-2 flex flex-col justify-between gap-6">
+                <div class="w-12 h-12 rounded-[10px] bg-white/[0.03] border border-white/[0.08] grid place-items-center text-[#38bdf8]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                    <circle cx="9" cy="9" r="2" />
+                    <path d="m21 15-5-5L5 21" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-[16px] font-semibold text-[#fafafa]">Image Host و 3,476 أيقونة</h3>
+                  <p class="mt-2 text-[13px] leading-[1.6] text-[#8e8e9a]">
+                    استضافة صور مباشرة على <span class="mono text-[#fafafa]">bio-assets</span> ومكتبة أيقونات محلية سريعة بدون روابط مكسورة.
+                  </p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
-        <!-- FAQ Section -->
-        <section id="faq" class="space-y-6 scroll-mt-10">
-          <div>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">الأسئلة الشائعة</h2>
-            <p class="text-xs sm:text-sm font-bold text-zinc-400 mt-1">كل ما تحتاج معرفته للبدء خلال ثوانٍ.</p>
+        <!-- Templates Showcase -->
+        <section class="py-16 px-6" id="templates">
+          <div class="vex-container space-y-8">
+            <div class="vex-section-head">
+              <h2 class="vex-section-title">القوالب الجاهزة</h2>
+              <p class="vex-section-intro">قوالب مجتمع vex.bio الجاهزة للتطبيق الفوري على ملفك الشخصي من لوحة التحكم</p>
+            </div>
+            <div id="landingTemplatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bento-card p-5 text-xs text-[#8e8e9a]">جارٍ تحميل القوالب...</div>
+            </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
-              <h3 class="text-sm font-black text-white">ما الذي توفره منصة vex.bio؟</h3>
-              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
-                توفر لك استضافة الصور، القوالب، المؤشرات المخصصة، تأثيرات الخلفية، وفيديو الخلفية للجميع بدون تعقيد.
-              </p>
-            </article>
-            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
-              <h3 class="text-sm font-black text-white">كيف يمكنني التسجيل وحجز اسمي؟</h3>
-              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
-                اكتب اسم المستخدم الذي تريده في شريط الحجز بالأعلى واضغط "احجز الآن"، ثم أكمل التسجيل عبر البريد الإلكتروني أو Google أو Discord.
-              </p>
-            </article>
-            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
-              <h3 class="text-sm font-black text-white">هل أحتاج إلى حساب Discord للتسجيل؟</h3>
-              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
-                لا على الإطلاق، يمكنك إنشاء حسابك بالبريد الإلكتروني وكلمة المرور أو عبر Google، كما يمكنك ربط Discord اختيارياً لاحقاً من الإعدادات.
-              </p>
-            </article>
-            <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
-              <h3 class="text-sm font-black text-white">ما عدد الأيقونات والمنصات المدعومة؟</h3>
-              <p class="text-xs font-bold text-zinc-400 leading-relaxed">
-                أكثر من 3,400 أيقونة SVG محلية عالية الدقة جاهزة بدون روابط خارجية مكسورة، مع إمكانية إضافة أي رابط مخصص.
-              </p>
-            </article>
+        </section>
+
+        <!-- Security & Privacy Section -->
+        <section class="py-20 px-6" id="security">
+          <div class="vex-container">
+            <div class="vex-section-head">
+              <h2 class="vex-section-title">الأمان والخصوصية</h2>
+              <p class="vex-section-intro">بنية أمنية صارمة لعزل البيانات ومنع الحسابات الوهمية وحماية زياراتك الحقيقية</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <article class="bento-card p-7 space-y-3">
+                <div class="h-6 inline-flex items-center">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2L4 5.5V11.5C4 16.8 7.4 20.9 12 22C16.6 20.9 20 16.8 20 11.5V5.5L12 2Z" fill="#f43f5e" />
+                    <path d="M9 12.2L11 14.2L15.2 10" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <h3 class="text-[16px] font-semibold text-[#fafafa]">عزل RLS وتشفير كامل</h3>
+                <p class="text-[13px] leading-[1.65] text-[#8e8e9a]">
+                  كل حساب معزول على مستوى صفوف قاعدة البيانات، ولا يمكن لأي طرف تعديل ملفك أو الوصول لبياناتك.
+                </p>
+              </article>
+
+              <article class="bento-card p-7 space-y-3">
+                <div class="h-6 inline-flex items-center gap-1.5" aria-hidden="true">
+                  <span class="w-2 h-2 rounded-full bg-[#f43f5e]"></span>
+                  <span class="w-2 h-2 rounded-full bg-[#38bdf8]"></span>
+                  <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
+                </div>
+                <h3 class="text-[16px] font-semibold text-[#fafafa]">تحقق MX ضد البريد الوهمي</h3>
+                <p class="text-[13px] leading-[1.65] text-[#8e8e9a]">
+                  فحص فوري لسجلات البريد قبل التسجيل لمنع الحسابات المؤقتة والحفاظ على أسماء المستخدمين النادرة.
+                </p>
+              </article>
+
+              <article class="bento-card p-7 space-y-3">
+                <div class="h-6 inline-flex items-center">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" fill="#38bdf8" />
+                    <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="#070709" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <h3 class="text-[16px] font-semibold text-[#fafafa]">أداء فائق وخصوصية مطلقة</h3>
+                <p class="text-[13px] leading-[1.65] text-[#8e8e9a]">
+                  تحميل فوري بدون متتبعات إعلانية مع درع Rust WASM للتحقق من سلامة الموارد وعداد زيارات مقاوم للبوتات.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- FAQ Accordion -->
+        <section class="py-20 px-6 pb-24" id="faq">
+          <div class="vex-container">
+            <div class="vex-section-head">
+              <h2 class="vex-section-title">الأسئلة الشائعة</h2>
+              <p class="vex-section-intro">إجابات مباشرة حول إنشاء حسابك وتخصيص صفحتك على vex.bio</p>
+            </div>
+
+            <div class="max-w-[680px] mx-auto space-y-2.5">
+              <div class="faq-item">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>ما الذي توفره منصة vex.bio؟</span>
+                  <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <div class="faq-panel">
+                  <div class="faq-panel-inner">
+                    <p class="faq-answer">
+                      توفر لك صفحة بايو زجاجية فائقة السرعة مع استضافة الصور، القوالب، زينة الأفاتار المتحركة، المؤشرات المخصصة، تأثيرات الخلفية، وأكثر من 3,476 أيقونة SVG محلية مجاناً.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="faq-item">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>كيف أحجز اسم المستخدم الخاص بي؟</span>
+                  <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <div class="faq-panel">
+                  <div class="faq-panel-inner">
+                    <p class="faq-answer">
+                      اكتب اسم المستخدم الذي تريده في شريط الحجز بالأعلى واضغط «احجز رابطك»، ثم أكمل التسجيل عبر البريد الإلكتروني أو Google أو Discord.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="faq-item">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>هل أحتاج إلى حساب Discord للتسجيل؟</span>
+                  <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <div class="faq-panel">
+                  <div class="faq-panel-inner">
+                    <p class="faq-answer">
+                      لا، يمكنك التسجيل بالبريد الإلكتروني وكلمة المرور أو عبر Google مباشرة، ويمكنك ربط Discord لاحقاً من صفحة الإعدادات لعرض حالتك وزخرفتك.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="faq-item">
+                <button type="button" class="faq-trigger" aria-expanded="false">
+                  <span>كيف يُحسب عداد الزيارات وترتيب المتصدرين؟</span>
+                  <svg class="faq-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <div class="faq-panel">
+                  <div class="faq-panel-inner">
+                    <p class="faq-answer">
+                      تُسجّل الزيارات عبر دالة تحقق محمية تمنع البوتات والزيارات المتكررة من نفس الجلسة، مما يضمن عدالة جدول المتصدرين ودقة الإحصائيات.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer class="relative z-10 border-t border-white/10 py-6 px-4">
-        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 text-xs font-bold text-zinc-500">
-          <div class="flex flex-wrap items-center gap-3">
-            <span>vex.bio — منصة الملفات الشخصية العربية</span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-extrabold">
-              🛡️ تشفير كامل للبيانات وحماية RLS ضد الحسابات الوهمية
-            </span>
+      <!-- Footer -->
+      <footer class="relative z-10 border-t border-white/[0.07] py-12 px-6">
+        <div class="vex-container">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
+            <div class="space-y-3">
+              <a href="./" class="vex-brand-logo text-[18px]" aria-label="vex.bio">
+                <svg width="22" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M3 4L10 20H13.5L6.5 4H3Z" fill="#f43f5e" />
+                  <path d="M10.5 4L17.5 20H21L14 4H10.5Z" fill="#f43f5e" opacity="0.65" />
+                </svg>
+                <span><span class="vex">vex</span><span class="bio">.bio</span></span>
+              </a>
+              <p class="text-[12.5px] leading-[1.6] text-[#8e8e9a]">
+                منصة الهوية الرقمية العربية بتصميم Obsidian Matte سريع وآمن.
+              </p>
+            </div>
+
+            <div>
+              <h4 class="text-[11.5px] font-medium text-[#92929b] mb-3">المنصة</h4>
+              <ul class="space-y-2 text-[12.5px] text-[#8b8b91]">
+                <li><a href="#leaderboards" class="hover:text-[#fafafa] transition">المتصدرون</a></li>
+                <li><a href="#templates" class="hover:text-[#fafafa] transition">القوالب</a></li>
+                <li><a href="#security" class="hover:text-[#fafafa] transition">الأمان والخصوصية</a></li>
+                <li><a href="#faq" class="hover:text-[#fafafa] transition">الأسئلة الشائعة</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 class="text-[11.5px] font-medium text-[#92929b] mb-3">الحساب</h4>
+              <ul class="space-y-2 text-[12.5px] text-[#8b8b91]">
+                <li><a href="./login.html" class="hover:text-[#fafafa] transition">تسجيل الدخول</a></li>
+                <li><a href="./register.html" class="hover:text-[#fafafa] transition">إنشاء حساب جديد</a></li>
+                <li><a href="./admin.html" class="hover:text-[#fafafa] transition">لوحة التحكم</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 class="text-[11.5px] font-medium text-[#92929b] mb-3">استكشاف</h4>
+              <ul class="space-y-2 text-[12.5px] text-[#8b8b91]">
+                <li><a href="./wessam_alghamdy63" class="hover:text-[#fafafa] transition">ملف المؤسس (VEX-0)</a></li>
+                <li><a href="#features" class="hover:text-[#fafafa] transition">المتجر والأيقونات</a></li>
+              </ul>
+            </div>
           </div>
-          <div class="flex items-center gap-4">
-            <a href="./wessam_alghamdy63" class="hover:text-white transition">ملف وسام</a>
-            <a href="./login.html" class="hover:text-white transition">تسجيل الدخول</a>
-            <a href="./register.html" class="hover:text-white transition">إنشاء حساب</a>
+
+          <div class="mt-10 pt-6 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#8e8e97]">
+            <span class="en">© 2026 vex.bio — All rights reserved</span>
+            <span class="inline-flex items-center gap-2 text-[11.5px] text-[#10b981]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+              <span>محمي بتشفير RLS ودرع Rust WASM</span>
+            </span>
           </div>
         </div>
       </footer>
     </div>
 
-    <!-- ==================== PUBLIC PROFILE VIEW (1:1 guns.lol style ?u=username) ==================== -->
-    <div id="profileView" class="hidden min-h-screen relative flex flex-col">
-      <!-- Click to Enter Splash Overlay (shown when enable_click_to_enter is true) -->
+    <!-- ==================== PUBLIC PROFILE VIEW (OBSIDIAN GLASS CARD) ==================== -->
+    <div id="profileView" class="hidden min-h-screen relative flex flex-col vex-dot-canvas">
+      <!-- Click to Enter Splash Overlay -->
       <div id="clickToEnterOverlay" class="hidden guns-click-overlay" role="button" tabindex="0">
         <span
           id="clickToEnterText"
-          class="w-[calc(100%-40px)] max-w-[1200px] px-[10px] text-center font-bold text-[30px] text-[#fafafa] break-words"
+          class="w-[calc(100%-40px)] max-w-[1200px] px-[10px] text-center font-semibold text-[28px] text-[#fafafa] break-words"
         >
           انقر للدخول
         </span>
       </div>
 
-      <!-- Fullscreen Background Media Layer (112% overscan + bottom gradient like guns.lol) -->
+      <!-- Fullscreen Background Media Layer -->
       <div id="bgMediaLayer" class="fixed inset-0 w-screen h-screen z-0 pointer-events-none overflow-hidden">
         <img id="bgMediaImg" src="" alt="" class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover" />
         <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover"></video>
-        <div id="bgDimOverlay" class="absolute inset-0 bg-black/35"></div>
+        <div id="bgDimOverlay" class="absolute inset-0 bg-[#070709]/45"></div>
         <div
           aria-hidden="true"
           class="pointer-events-none fixed left-0 right-0 bottom-0 h-[175px]"
-          style="background: linear-gradient(0deg, rgba(0, 0, 0, 0.87), rgba(0, 0, 0, 0.5) 70%, transparent);"
+          style="background: linear-gradient(0deg, rgba(7, 7, 9, 0.9), rgba(7, 7, 9, 0.52) 70%, transparent);"
         ></div>
       </div>
 
@@ -328,28 +576,28 @@
       <a
         id="topCtaBtn"
         href="./admin.html"
-        class="hidden fixed top-[18px] left-[18px] z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition"
+        class="hidden fixed top-[18px] left-[18px] z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0d0d11]/85 hover:bg-[#1c1c22] border border-white/[0.12] text-xs font-semibold text-[#fafafa] backdrop-blur-md transition"
       >
-        <span>✨</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#f43f5e]"></span>
         <span id="topCtaLabel">لوحة التحكم</span>
       </a>
 
-      <!-- Centered Glassmorphic Profile Card (640px / 20px radius / 35px 15px padding) -->
+      <!-- Centered Obsidian Glass Profile Card -->
       <main class="relative z-10 flex-1 min-h-screen flex items-center justify-center px-4 py-10">
         <section
           id="glassProfileCard"
           class="guns-profile-card relative transition-all duration-300"
-          style="--profile-opacity: 0.5; --profile-blur: 10px;"
+          style="--profile-opacity: 0.62; --profile-blur: 14px;"
         >
           <div class="flex flex-col items-center text-center">
-            <!-- 1. Circular Avatar (118px x 118px) + Optional Discord Decoration Ring (116%) -->
+            <!-- 1. Circular Avatar (118px x 118px) + Optional Decoration Ring -->
             <div id="avatarOuterWrap" class="relative w-[118px] h-[118px]">
               <div
                 id="avatarRing"
-                class="w-[118px] h-[118px] rounded-full bg-[#18181c] shadow-2xl overflow-hidden grid place-items-center"
+                class="w-[118px] h-[118px] rounded-full bg-[#0d0d11] border border-white/[0.14] shadow-2xl overflow-hidden grid place-items-center"
               >
                 <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
-                  <span class="text-3xl font-black text-white">W</span>
+                  <span class="text-3xl font-bold text-[#fafafa]">V</span>
                 </div>
               </div>
               <div
@@ -359,63 +607,63 @@
               ></div>
             </div>
 
-            <!-- 2. Display Name (39.5px) -->
+            <!-- 2. Display Name -->
             <h1
               id="profileDisplayName"
-              class="mt-[7px] max-w-[27rem] text-[32px] sm:text-[39.5px] leading-[1.35] font-black tracking-tight inline-block"
+              class="mt-[10px] max-w-[27rem] text-[30px] sm:text-[38px] leading-[1.3] font-bold tracking-tight inline-block"
             >
               wessam alghamdy63
             </h1>
 
-            <!-- 2b. Badges Pill (guns.lol style) -->
+            <!-- 2b. Compact Badges Capsule -->
             <div id="profileBadgesPill" class="hidden guns-badges-pill mt-[8px]" aria-label="الشارات"></div>
 
-            <!-- 3. Bio (19px) -->
+            <!-- 3. Bio -->
             <p
               id="profileBioText"
-              class="mt-[5px] max-w-[27rem] text-[17px] sm:text-[19px] font-bold leading-relaxed opacity-90"
+              class="mt-[6px] max-w-[27rem] text-[15px] sm:text-[17px] font-medium leading-relaxed opacity-90"
             ></p>
 
-            <!-- 4. Location (15px + 15px SVG Pin) -->
-            <div id="profileLocationRow" class="hidden mt-[20px] inline-flex items-center gap-[5px] text-[15px] font-bold opacity-85">
-              <svg viewBox="0 0 24 24" class="w-[15px] h-[15px] fill-current shrink-0" style="filter: drop-shadow(0 0 5px currentColor);" aria-hidden="true">
+            <!-- 4. Location -->
+            <div id="profileLocationRow" class="hidden mt-[16px] inline-flex items-center gap-[5px] text-[13.5px] font-medium opacity-80">
+              <svg viewBox="0 0 24 24" class="w-[15px] h-[15px] fill-current shrink-0" aria-hidden="true">
                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
               </svg>
               <span id="profileLocationText"></span>
             </div>
 
-            <!-- 5. Discord Presence Card (border-radius: 25px, padding: 15px) -->
+            <!-- 5. Discord Presence Card -->
             <div
               id="discordPresenceCard"
               class="hidden guns-discord-card flex items-center justify-between gap-3 text-right"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#10b981] shrink-0"></span>
                 <div class="min-w-0 space-y-0.5">
-                  <div class="text-[17px] font-black text-white truncate">Discord متصل</div>
-                  <div id="discordIdLabel" dir="ltr" class="text-[13.5px] font-bold text-zinc-300 truncate"></div>
+                  <div class="text-[14px] font-semibold text-[#fafafa] truncate">Discord متصل</div>
+                  <div id="discordIdLabel" dir="ltr" class="mono text-[12px] text-[#8e8e9a] truncate"></div>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-[#5865F2]/25 text-[#a5b4fc] text-[11px] font-black shrink-0">
+              <span class="px-2.5 py-1 rounded-md bg-[#5865F2]/20 border border-[#5865F2]/35 text-[#a5b4fc] text-[11px] font-semibold shrink-0 en">
                 Discord
               </span>
             </div>
 
-            <!-- 6. Social Icons Row (35px icons, 9px col gap, 11px row gap) -->
-            <div id="socialIconsRow" class="mt-[30px] mb-[7px] px-[15px] w-full flex flex-wrap items-center justify-center gap-x-[9px] gap-y-[11px]"></div>
+            <!-- 6. Social Icons Row -->
+            <div id="socialIconsRow" class="mt-[28px] mb-[8px] px-[15px] w-full flex flex-wrap items-center justify-center gap-x-[10px] gap-y-[12px]"></div>
           </div>
 
-          <!-- 7. Serial Code Badge (top-right) & Views Counter (bottom-left) -->
+          <!-- 7. Serial Code Badge (top-right) & Verified Views Counter (bottom-left) -->
           <span
             id="profileSerialBadge"
             dir="ltr"
-            class="hidden absolute top-[14px] right-[16px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-black tracking-wider text-zinc-200"
+            class="hidden vex-serial-badge absolute top-[14px] right-[16px]"
           ></span>
           <div
-            class="absolute bottom-[12px] left-[15px] inline-flex items-center text-[14px] font-bold opacity-85"
-            title="عدد المشاهدات"
+            class="absolute bottom-[13px] left-[16px] inline-flex items-center gap-1.5 text-[13px] font-medium opacity-80 mono"
+            title="عدد المشاهدات الحقيقية"
           >
-            <svg viewBox="0 0 24 24" class="w-[19px] h-[19px] mr-[5px] fill-none stroke-current" stroke-width="2" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="w-[16px] h-[16px] fill-none stroke-current" stroke-width="2" aria-hidden="true">
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
@@ -429,7 +677,7 @@
       id="copyToast"
       role="status"
       aria-live="polite"
-      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-2xl bento-glass px-5 py-2.5 text-xs sm:text-sm font-black text-emerald-300 shadow-2xl whitespace-nowrap"
+      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bento-glass px-4 py-2.5 text-xs font-semibold text-[#10b981] shadow-2xl whitespace-nowrap"
     ></div>
 
     <div id="vex-custom-cursor" class="hidden" aria-hidden="true"></div>

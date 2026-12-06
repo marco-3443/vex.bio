@@ -14,218 +14,216 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="min-h-screen bg-[#09090b] text-[#fafafa] antialiased overflow-x-hidden">
-    <main class="min-h-screen w-full max-w-6xl mx-auto px-4 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-      <!-- Column 1: Login Form -->
-      <section class="w-full max-w-md mx-auto space-y-6">
-        <a href="./" class="inline-flex items-center gap-2.5">
-          <img src="./logo.svg" alt="vex.bio" class="w-9 h-9 rounded-xl shadow-lg shadow-[#f43f5e]/20" />
-          <span class="text-base font-black tracking-tight text-white" dir="ltr">vex<span class="text-[#f43f5e]">.</span>bio</span>
-        </a>
+  <body class="min-h-screen vex-dot-canvas text-[#fafafa] antialiased overflow-x-hidden relative">
+    <div class="hero-ambient-glow" aria-hidden="true"></div>
 
-        <div class="space-y-1.5">
-          <h1 class="text-2xl sm:text-3xl font-black text-white">مرحباً بعودتك</h1>
-          <p class="text-xs sm:text-sm font-bold text-zinc-400">سجّل الدخول لإدارة ملفك الشخصي</p>
-        </div>
-
-        <div
-          id="loginAlert"
-          role="alert"
-          class="hidden rounded-2xl border px-4 py-3 text-xs sm:text-sm font-extrabold"
-        ></div>
-
-        <form id="loginForm" class="space-y-4">
-          <div class="space-y-1.5">
-            <label for="loginEmail" class="block text-xs font-extrabold text-zinc-300">
-              البريد الإلكتروني
-            </label>
-            <div class="relative flex items-center">
-              <span class="absolute right-3.5 text-zinc-500 pointer-events-none">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <path d="m3 7 9 6 9-6" />
-                </svg>
-              </span>
-              <input
-                id="loginEmail"
-                type="email"
-                required
-                dir="ltr"
-                autocomplete="email"
-                placeholder="name@example.com"
-                class="w-full rounded-2xl bg-[#121215] border border-white/10 focus:border-[#f43f5e] pr-10 pl-4 py-3 text-sm font-bold text-white placeholder:text-zinc-600 focus:outline-none transition"
-              />
-            </div>
+    <main class="relative z-10 min-h-screen w-full max-w-[1124px] mx-auto px-5 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <!-- Column 1: Clean Obsidian Auth Form -->
+      <section class="lg:col-span-5 w-full max-w-md mx-auto">
+        <div class="bento-card p-7 sm:p-8 space-y-6">
+          <div class="flex items-center justify-between">
+            <a href="./" class="vex-brand-logo" aria-label="vex.bio">
+              <svg width="24" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 4L10 20H13.5L6.5 4H3Z" fill="#f43f5e" />
+                <path d="M10.5 4L17.5 20H21L14 4H10.5Z" fill="#f43f5e" opacity="0.65" />
+              </svg>
+              <span><span class="vex">vex</span><span class="bio">.bio</span></span>
+            </a>
+            <a href="./" class="text-[12px] font-medium text-[#8e8e9a] hover:text-[#fafafa] transition">
+              العودة للرئيسية ›
+            </a>
           </div>
 
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <label for="loginPassword" class="block text-xs font-extrabold text-zinc-300">
-                كلمة المرور
+            <h1 class="text-2xl font-semibold tracking-tight text-[#fafafa]">مرحباً بعودتك</h1>
+            <p class="text-[13px] text-[#8e8e9a]">سجّل الدخول لإدارة صفحتك وروابطك على vex.bio</p>
+          </div>
+
+          <div
+            id="loginAlert"
+            role="alert"
+            class="hidden rounded-lg border px-3.5 py-2.5 text-xs font-medium leading-relaxed"
+          ></div>
+
+          <form id="loginForm" class="space-y-4">
+            <div class="space-y-1.5">
+              <label for="loginEmail" class="block text-[12px] font-medium text-[#fafafa]">
+                البريد الإلكتروني
               </label>
-              <button
-                id="forgotPasswordBtn"
-                type="button"
-                class="text-[11px] font-extrabold text-[#f43f5e] hover:underline cursor-pointer"
-              >
-                نسيت كلمة المرور؟
-              </button>
+              <div class="relative flex items-center">
+                <span class="absolute right-3 text-[#8e8e9a] pointer-events-none">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  </svg>
+                </span>
+                <input
+                  id="loginEmail"
+                  type="email"
+                  required
+                  dir="ltr"
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  class="field-control pr-9 pl-3.5 py-2.5 text-left"
+                />
+              </div>
             </div>
-            <div class="relative flex items-center">
-              <span class="absolute right-3.5 text-zinc-500 pointer-events-none">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
-              </span>
-              <input
-                id="loginPassword"
-                type="password"
-                required
-                dir="ltr"
-                autocomplete="current-password"
-                placeholder="••••••••"
-                class="w-full rounded-2xl bg-[#121215] border border-white/10 focus:border-[#f43f5e] pr-10 pl-11 py-3 text-sm font-bold text-white placeholder:text-zinc-600 focus:outline-none transition"
-              />
-              <button
-                id="togglePasswordBtn"
-                type="button"
-                aria-label="إظهار أو إخفاء كلمة المرور"
-                class="absolute left-3 text-zinc-400 hover:text-white p-1 cursor-pointer transition"
-              >
-                <svg id="eyeIcon" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="loginPassword" class="block text-[12px] font-medium text-[#fafafa]">
+                  كلمة المرور
+                </label>
+                <button
+                  id="forgotPasswordBtn"
+                  type="button"
+                  class="text-[11.5px] font-medium text-[#f43f5e] hover:underline cursor-pointer"
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              </div>
+              <div class="relative flex items-center">
+                <span class="absolute right-3 text-[#8e8e9a] pointer-events-none">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="loginPassword"
+                  type="password"
+                  required
+                  dir="ltr"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  class="field-control pr-9 pl-10 py-2.5 text-left"
+                />
+                <button
+                  id="togglePasswordBtn"
+                  type="button"
+                  aria-label="إظهار أو إخفاء كلمة المرور"
+                  class="absolute left-2.5 text-[#8e8e9a] hover:text-[#fafafa] p-1 cursor-pointer transition"
+                >
+                  <svg id="eyeIcon" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
             </div>
+
+            <button id="loginSubmitBtn" type="submit" class="action-primary w-full py-2.5">
+              تسجيل الدخول
+            </button>
+          </form>
+
+          <div class="flex items-center gap-3 text-[11.5px] text-[#8e8e9a]">
+            <span class="flex-1 h-px bg-white/[0.07]"></span>
+            <span>أو المتابعة عبر</span>
+            <span class="flex-1 h-px bg-white/[0.07]"></span>
           </div>
 
-          <button
-            id="loginSubmitBtn"
-            type="submit"
-            class="w-full rounded-2xl bg-[#f43f5e] hover:bg-[#e11d48] text-white font-black text-sm py-3.5 shadow-lg shadow-[#f43f5e]/25 transition cursor-pointer"
-          >
-            تسجيل الدخول
-          </button>
-        </form>
+          <!-- Unified OAuth Buttons (Google & Discord) -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="btnGoogleAuth"
+              type="button"
+              class="action-secondary w-full py-2.5 px-3 justify-center gap-2 text-xs font-medium"
+            >
+              <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" aria-hidden="true">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.05 3.02l3.31 2.57c1.93-1.78 3.04-4.4 3.04-7.5 0-.72-.06-1.41-.19-2.08H12z" />
+                <path fill="#34A853" d="M12 22c2.7 0 4.97-.89 6.62-2.42l-3.31-2.57c-.92.62-2.1.99-3.31.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.64A10 10 0 0 0 12 22z" />
+                <path fill="#4A90E2" d="M6.52 13.96A5.98 5.98 0 0 1 6.2 12c0-.68.12-1.34.32-1.96V7.4H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.6l3.42-2.64z" />
+                <path fill="#FBBC05" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 3.01 14.7 2 12 2A10 10 0 0 0 3.1 7.4l3.42 2.64C7.29 7.72 9.45 6 12 6z" />
+              </svg>
+              <span class="en">Google</span>
+            </button>
 
-        <div class="flex items-center gap-3 text-xs font-bold text-zinc-500">
-          <span class="flex-1 h-px bg-white/10"></span>
-          <span>أو</span>
-          <span class="flex-1 h-px bg-white/10"></span>
+            <button
+              id="btnDiscordAuth"
+              type="button"
+              class="action-secondary w-full py-2.5 px-3 justify-center gap-2 text-xs font-medium"
+            >
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-[#5865F2] shrink-0" aria-hidden="true">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+              </svg>
+              <span class="en">Discord</span>
+            </button>
+          </div>
+
+          <p class="text-center text-[12.5px] text-[#8e8e9a]">
+            ليس لديك حساب بعد؟
+            <a href="./register.html" class="text-[#f43f5e] font-semibold hover:underline mr-1">
+              إنشاء حساب
+            </a>
+          </p>
         </div>
-
-        <div class="space-y-3">
-          <button
-            id="btnDiscordAuth"
-            type="button"
-            class="w-full rounded-2xl bg-[#5865F2] hover:bg-[#4752c4] text-white font-black text-sm py-3 px-4 flex items-center justify-center gap-2.5 transition cursor-pointer shadow-lg shadow-[#5865F2]/20"
-          >
-            <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white" aria-hidden="true">
-              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-            </svg>
-            <span>الدخول عبر Discord</span>
-          </button>
-
-          <button
-            id="btnGoogleAuth"
-            type="button"
-            class="w-full rounded-2xl bg-[#121215] hover:bg-[#18181c] border border-white/10 text-white font-black text-sm py-3 px-4 flex items-center justify-center gap-2.5 transition cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true">
-              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.05 3.02l3.31 2.57c1.93-1.78 3.04-4.4 3.04-7.5 0-.72-.06-1.41-.19-2.08H12z" />
-              <path fill="#34A853" d="M12 22c2.7 0 4.97-.89 6.62-2.42l-3.31-2.57c-.92.62-2.1.99-3.31.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.64A10 10 0 0 0 12 22z" />
-              <path fill="#4A90E2" d="M6.52 13.96A5.98 5.98 0 0 1 6.2 12c0-.68.12-1.34.32-1.96V7.4H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.6l3.42-2.64z" />
-              <path fill="#FBBC05" d="M12 6c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 3.01 14.7 2 12 2A10 10 0 0 0 3.1 7.4l3.42 2.64C7.29 7.72 9.45 6 12 6z" />
-            </svg>
-            <span>الدخول عبر Google</span>
-          </button>
-        </div>
-
-        <p class="text-center text-xs font-bold text-zinc-400">
-          ليس لديك حساب بعد؟
-          <a href="./register.html" class="text-[#f43f5e] font-black hover:underline mr-1">
-            إنشاء حساب
-          </a>
-        </p>
       </section>
 
-      <!-- Column 2: Platform Showcase Card -->
-      <section class="relative rounded-3xl bg-[#121215] border border-white/10 p-7 sm:p-10 overflow-hidden shadow-2xl space-y-8">
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute -top-28 -left-24 w-80 h-80 rounded-full opacity-35 blur-[100px]"
-          style="background: radial-gradient(circle, rgba(244, 63, 94, 0.7) 0%, rgba(245, 158, 11, 0.35) 50%, transparent 75%);"
-        ></div>
-
-        <div class="relative z-10 space-y-3">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-black text-[#f43f5e]">
-            <span>منصة vex.bio</span>
+      <!-- Column 2: Live Card Preview & Security Panel -->
+      <section class="lg:col-span-7 bento-card p-7 sm:p-9 space-y-7 relative overflow-hidden">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.08] text-[11px] font-medium text-[#8e8e9a]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+            <span>نظام أمان RLS + فحص MX Lookup</span>
           </div>
-          <h2 class="text-2xl sm:text-3xl font-black text-white leading-snug">
-            هويتك الرقمية في صفحة واحدة فائقة الأناقة
+          <h2 class="text-2xl sm:text-[26px] font-semibold text-[#fafafa] leading-snug">
+            هويتك الرقمية في بطاقة Obsidian Glass مصقولة
           </h2>
-          <p class="text-xs sm:text-sm font-bold text-zinc-400 leading-relaxed">
-            تحكّم كامل بالألوان، المؤشرات المخصصة، المؤثرات البصرية، واستضافة الصور بدون أي رسوم أو قيود.
+          <p class="text-[13px] text-[#8e8e9a] leading-relaxed">
+            تحكّم في الخلفية، الشفافية، زينة الأفاتار المتحركة، المؤشر المخصص، وأكثر من 3,476 أيقونة SVG محلية.
           </p>
         </div>
 
-        <div class="relative z-10 space-y-3">
-          <div class="rounded-2xl bg-[#09090b]/85 border border-white/10 p-4 flex items-center gap-3.5">
-            <span class="w-10 h-10 rounded-xl bg-[#f43f5e]/15 border border-[#f43f5e]/30 text-[#f43f5e] grid place-items-center shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-              </svg>
-            </span>
-            <span class="text-xs sm:text-sm font-black text-zinc-100">ألوان، خطوط ومؤشرات مخصصة</span>
+        <!-- Mini Live Profile Preview -->
+        <div class="rounded-xl bg-[#070709] border border-white/[0.08] p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-full p-[2px] shrink-0" style="background: linear-gradient(135deg, rgba(244, 63, 94, 0.8), rgba(56, 189, 248, 0.45));">
+                <img src="./assets/juice/2.jpg" alt="معاينة vex.bio" class="w-full h-full rounded-full object-cover" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-semibold text-[#fafafa] truncate">wessam alghamdy63</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" fill="#38bdf8" />
+                    <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="#070709" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <span class="mono text-[11.5px] text-[#8e8e9a]">vex.bio/wessam_alghamdy63</span>
+              </div>
+            </div>
+            <span class="vex-serial-badge">VEX-0</span>
           </div>
-
-          <div class="rounded-2xl bg-[#09090b]/85 border border-white/10 p-4 flex items-center gap-3.5">
-            <span class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-400 grid place-items-center shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11.5px] text-[#8e8e9a]">
+            <span class="inline-flex items-center gap-1.5 text-[#10b981]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+              <span>عداد زيارات محمي ضد البوتات</span>
             </span>
-            <span class="text-xs sm:text-sm font-black text-zinc-100">تأثيرات خلفية تفاعلية ومؤشرات مخصصة لصفحتك</span>
-          </div>
-
-          <div class="rounded-2xl bg-[#09090b]/85 border border-white/10 p-4 flex items-center gap-3.5">
-            <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 grid place-items-center shrink-0">
-              <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current" stroke-width="2" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="3" />
-                <circle cx="9" cy="9" r="2" />
-                <path d="m21 15-5-5L5 21" />
-              </svg>
-            </span>
-            <span class="text-xs sm:text-sm font-black text-zinc-100">أكثر من 3,400 منصة تواصل واستضافة صور</span>
-          </div>
-          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-4 space-y-1">
-            <div class="text-xs font-black text-emerald-300">🛡️ تشفير كامل للبيانات وحماية RLS ضد الحسابات الوهمية</div>
-            <p class="text-[11px] font-bold text-zinc-400 leading-relaxed">
-              بياناتك وبريدك الإلكتروني محمية بالكامل بسياسات عزل صارمة ولا تُشارك مع أي طرف ثالث.
-            </p>
+            <a href="./wessam_alghamdy63" class="text-[#fafafa] hover:text-[#f43f5e] font-medium transition">
+              معاينة حية ›
+            </a>
           </div>
         </div>
 
-        <div class="relative z-10 pt-2">
-          <a
-            href="./wessam_alghamdy63"
-            class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 py-3 px-4 text-xs sm:text-sm font-black text-white transition"
-          >
-            <span>استكشف ملف وسام الشخصي</span>
-            <span aria-hidden="true">›</span>
-          </a>
+        <!-- Compact Security Highlights -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-lg bg-[#0b0b0f] border border-white/[0.07] p-4 space-y-1">
+            <div class="text-[12.5px] font-semibold text-[#fafafa]">عزل بيانات RLS</div>
+            <p class="text-[11.5px] text-[#8e8e9a] leading-relaxed">
+              تشفير كامل وسياسات عزل صارمة تمنع أي وصول غير مصرح به لبياناتك.
+            </p>
+          </div>
+          <div class="rounded-lg bg-[#0b0b0f] border border-white/[0.07] p-4 space-y-1">
+            <div class="text-[12.5px] font-semibold text-[#fafafa]">درع Rust WASM</div>
+            <p class="text-[11.5px] text-[#8e8e9a] leading-relaxed">
+              تحقق فوري من سلامة الملفات وحماية ضد الحسابات المؤقتة والوهمية.
+            </p>
+          </div>
         </div>
       </section>
     </main>

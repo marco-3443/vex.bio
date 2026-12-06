@@ -58,18 +58,18 @@ function setStep(stepNumber) {
     step1Form.classList.remove('hidden');
     step2Panel.classList.add('hidden');
     step1Tab.className =
-      'rounded-2xl border border-[#f43f5e] bg-[#f43f5e]/15 px-3 py-2.5 text-xs font-black text-white text-right transition cursor-pointer';
+      'rounded-lg border border-[#f43f5e]/55 bg-[#f43f5e]/12 px-3 py-2 text-xs font-semibold text-[#fafafa] text-right transition cursor-pointer';
     step2Tab.className =
-      'rounded-2xl border border-white/10 bg-[#121215] px-3 py-2.5 text-xs font-black text-zinc-400 text-right transition cursor-pointer';
+      'rounded-lg border border-white/[0.07] bg-[#0b0b0f] px-3 py-2 text-xs font-medium text-[#8e8e9a] text-right transition cursor-pointer';
   } else {
     if (!validatedUsername) return;
     chosenUsernameLabel.textContent = `@${validatedUsername}`;
     step1Form.classList.add('hidden');
     step2Panel.classList.remove('hidden');
     step1Tab.className =
-      'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs font-black text-emerald-300 text-right transition cursor-pointer';
+      'rounded-lg border border-[#10b981]/40 bg-[#10b981]/10 px-3 py-2 text-xs font-semibold text-[#10b981] text-right transition cursor-pointer';
     step2Tab.className =
-      'rounded-2xl border border-[#f43f5e] bg-[#f43f5e]/15 px-3 py-2.5 text-xs font-black text-white text-right transition cursor-pointer';
+      'rounded-lg border border-[#f43f5e]/55 bg-[#f43f5e]/12 px-3 py-2 text-xs font-semibold text-[#fafafa] text-right transition cursor-pointer';
   }
 }
 
@@ -83,12 +83,12 @@ async function checkUsernameAvailability(raw) {
   if (cleaned.length < 3) {
     validatedUsername = '';
     step1NextBtn.disabled = true;
-    usernameStatusText.className = 'text-zinc-400';
+    usernameStatusText.className = 'text-[#8e8e9a]';
     usernameStatusText.textContent = 'أحرف إنجليزية صغيرة، أرقام، أو _ (3 أحرف على الأقل)';
     return;
   }
 
-  usernameStatusText.className = 'text-zinc-400';
+  usernameStatusText.className = 'text-[#8e8e9a]';
   usernameStatusText.textContent = 'جارٍ التحقق من توفر الاسم...';
   step1NextBtn.disabled = true;
 
@@ -100,7 +100,7 @@ async function checkUsernameAvailability(raw) {
 
   if (error) {
     validatedUsername = '';
-    usernameStatusText.className = 'text-rose-400';
+    usernameStatusText.className = 'text-[#f43f5e]';
     usernameStatusText.textContent = 'تعذر التحقق الآن، حاول مرة أخرى.';
     return;
   }
@@ -108,14 +108,14 @@ async function checkUsernameAvailability(raw) {
   if (data) {
     validatedUsername = '';
     step1NextBtn.disabled = true;
-    usernameStatusText.className = 'text-rose-400';
+    usernameStatusText.className = 'text-[#f43f5e]';
     usernameStatusText.textContent = 'هذا الاسم محجوز بالفعل ✕';
     return;
   }
 
   validatedUsername = cleaned;
   step1NextBtn.disabled = false;
-  usernameStatusText.className = 'text-emerald-400';
+  usernameStatusText.className = 'text-[#10b981]';
   usernameStatusText.textContent = 'الاسم متاح للحجز ✓';
 }
 

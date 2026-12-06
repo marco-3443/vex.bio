@@ -25,10 +25,12 @@ const navStartLink = document.getElementById('navStartLink');
 const navStartLabel = document.getElementById('navStartLabel');
 const claimUsernameForm = document.getElementById('claimUsernameForm');
 const claimUsernameInput = document.getElementById('claimUsernameInput');
+const previewHandle = document.getElementById('previewHandle');
+const previewUrlText = document.getElementById('previewUrlText');
 const landingUsersCount = document.getElementById('landingUsersCount');
 const landingViewsCount = document.getElementById('landingViewsCount');
 const topVisitedSpotlight = document.getElementById('topVisitedSpotlight');
-const leaderboardGrid = document.getElementById('leaderboardGrid');
+const leaderboardTableBody = document.getElementById('leaderboardTableBody');
 const landingTemplatesGrid = document.getElementById('landingTemplatesGrid');
 
 const profileBody = document.getElementById('profileBody');
@@ -115,6 +117,7 @@ function resolveTargetUsername() {
 }
 
 function showToast(msg) {
+  if (!copyToast) return;
   copyToast.textContent = msg;
   copyToast.classList.remove('hidden');
   if (toastTimer) clearTimeout(toastTimer);
@@ -200,6 +203,7 @@ function startAnimatedTitle(targetHandle) {
 
 function startCanvasEffect(effectType, effectColor) {
   if (canvasAnimFrame) cancelAnimationFrame(canvasAnimFrame);
+  if (!bgEffectsCanvas) return;
   if (!effectType || effectType === 'none') {
     bgEffectsCanvas.classList.add('hidden');
     return;
@@ -232,7 +236,7 @@ function startCanvasEffect(effectType, effectColor) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
       if (effectType === 'rain') {
-        ctx.strokeStyle = effectColor || '#dc2626';
+        ctx.strokeStyle = effectColor || '#f43f5e';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
@@ -321,6 +325,7 @@ const SAFE_SVG_TAGS = new Set([
   'g',
   'animatetransform',
 ]);
+
 const SAFE_SVG_ATTRS = new Set([
   'd',
   'cx',
@@ -431,7 +436,6 @@ function renderSafeBadgeSvg(iconSvg, color, sizePx = 16) {
 
 function cleanText(raw) {
   const str = String(raw || '');
-  // escapeHtml neutralizes any HTML/script markers before safe text rendering
   const escaped = escapeHtml(str);
   return escaped
     .replace(/&lt;/g, '')
@@ -537,16 +541,13 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   profileBody.style.backgroundColor = bgColor;
   profileBody.style.color = textColor;
 
-  // Custom Cursor (Desktop Mouse Only, SVG/PNG/GIF Floating Layer)
   initCustomCursor(profile.cursor_url || '');
 
-  // Serial Code Badge
   if (profileSerialBadge) {
     profileSerialBadge.textContent = formatSerialCode(profile);
     profileSerialBadge.classList.remove('hidden');
   }
 
-  // Fullscreen Background Media
   const safeBgMedia = sanitizeMediaAssetUrl(profile.background_url || '');
   if (safeBgMedia) {
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBgMedia);
@@ -564,10 +565,9 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     bgMediaVideo.classList.add('hidden');
   }
 
-  // Card Opacity, Blur & Gradient (guns.lol defaults: 50% opacity, 10px blur)
-  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 50) / 100));
-  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 10)));
-  const cardBaseRgb = profile.swap_box_colors ? '12, 14, 18' : '20, 22, 28';
+  const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 62) / 100));
+  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 14)));
+  const cardBaseRgb = profile.swap_box_colors ? '9, 9, 13' : '13, 13, 17';
 
   glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
   glassProfileCard.style.setProperty('--profile-blur', `${blurPx}px`);
@@ -575,16 +575,15 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   if (profile.enable_gradient) {
     glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
       accent,
-      opacityRatio * 0.32
+      opacityRatio * 0.28
     )}, rgba(${cardBaseRgb}, ${opacityRatio}))`;
   } else {
     glassProfileCard.style.background = '';
     glassProfileCard.style.backgroundColor = `rgba(${cardBaseRgb}, ${opacityRatio})`;
   }
-  glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+  glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
 
-  // Avatar & Discord Decoration
-  avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.18)';
+  avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.14)';
   avatarInner.replaceChildren();
   const safeAvatar = sanitizeMediaAssetUrl(profile.avatar_url || '');
   if (safeAvatar) {
@@ -598,8 +597,8 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     avatarInner.appendChild(img);
   } else {
     const span = document.createElement('span');
-    span.className = 'text-3xl font-black text-white';
-    span.textContent = (String(profile.display_name || profile.username || 'W')[0] || 'W').toUpperCase();
+    span.className = 'text-3xl font-bold text-[#fafafa]';
+    span.textContent = (String(profile.display_name || profile.username || 'V')[0] || 'V').toUpperCase();
     avatarInner.appendChild(span);
   }
 
@@ -662,7 +661,6 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     discordDecorationRing.classList.add('hidden');
   }
 
-  // Display Name & Effects
   const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy63');
   profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
   profileDisplayName.style.color = textColor;
@@ -687,7 +685,6 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     profileDisplayName.textContent = displayName;
   }
 
-  // Badges Pill
   if (profileBadgesPill) {
     profileBadgesPill.replaceChildren();
     const userBadgeIds = Array.isArray(profile.badges) ? profile.badges : [];
@@ -719,7 +716,6 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     }
   }
 
-  // Bio & Location
   profileBioText.textContent = cleanText(profile.bio || '');
   if (profile.location) {
     profileLocationText.textContent = cleanText(profile.location);
@@ -728,7 +724,6 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     profileLocationRow.classList.add('hidden');
   }
 
-  // Discord Presence Card
   if (profile.discord_id) {
     discordIdLabel.textContent = cleanText(profile.discord_id);
     discordPresenceCard.classList.remove('hidden');
@@ -739,10 +734,8 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     discordPresenceCard.classList.add('hidden');
   }
 
-  // Views Counter
   profileViewsCount.textContent = Number(profile.views_count || 0).toLocaleString('en-US');
 
-  // Animated Tab Title
   const staticTitle = `${displayName} (@${profile.username}) — vex.bio`;
   if (profile.animated_title) {
     startAnimatedTitle(`@${profile.username}`);
@@ -751,11 +744,9 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     document.title = staticTitle;
   }
 
-  // Canvas & Click-to-Enter
   startCanvasEffect(profile.bg_effect, effectColor);
   setupClickToEnter(profile, isFreshResponse);
 
-  // Links: Clean Social Icons Row Only
   socialIconsRow.replaceChildren();
   let visibleLinkIndex = 0;
 
@@ -784,7 +775,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
         link.icon_value || link.platform_slug || 'link',
         effectiveIconColor,
         link.title,
-        'w-[35px] h-[35px]'
+        'w-[34px] h-[34px]'
       )
     );
     iconLink.addEventListener('click', () => {
@@ -843,26 +834,48 @@ async function syncLandingNavbar() {
       if (navStartLabel) {
         navStartLabel.textContent = 'لوحة التحكم';
       }
+    } else {
+      if (navLoginLink) {
+        navLoginLink.href = `${BASE}login.html`;
+        navLoginLink.textContent = 'تسجيل الدخول';
+      }
+      if (navStartLink) {
+        navStartLink.href = `${BASE}register.html`;
+      }
+      if (navStartLabel) {
+        navStartLabel.textContent = 'ابدأ الآن';
+      }
     }
   } catch {
-    // Keep guest links
+    // Keep default links
   }
 }
 
 function renderLeaderboardCards(rows, platformBadges = []) {
+  const badgeMap = new Map(platformBadges.map((b) => [b.id, b]));
+
   if (topVisitedSpotlight) {
     topVisitedSpotlight.replaceChildren();
     if (rows.length > 0) {
       const top = rows[0];
       const topCard = document.createElement('div');
       topCard.className =
-        'relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#f43f5e]/15 via-[#121215]/95 to-[#121215]/95 border border-amber-400/35 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xl';
+        'bento-card p-5 sm:p-6 border-amber-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+      topCard.style.background =
+        'linear-gradient(120deg, rgba(245, 158, 11, 0.08) 0%, rgba(13, 13, 17, 0.96) 55%)';
 
       const left = document.createElement('div');
       left.className = 'flex items-center gap-4 min-w-0';
 
+      const crownBadge = document.createElement('div');
+      crownBadge.className =
+        'w-10 h-10 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 grid place-items-center shrink-0';
+      crownBadge.innerHTML =
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L5 8L9.5 12L12 6L14.5 12L19 8L21 17H3Z"/></svg>';
+
       const avWrap = document.createElement('div');
-      avWrap.className = 'w-16 h-16 rounded-full overflow-hidden bg-[#09090b] border-2 border-amber-400/60 shrink-0 grid place-items-center';
+      avWrap.className =
+        'w-14 h-14 rounded-full overflow-hidden bg-[#070709] border border-amber-400/50 shrink-0 grid place-items-center';
       const safeAv = sanitizeUrl(top.avatar_url || '');
       if (safeAv) {
         const avImg = document.createElement('img');
@@ -872,7 +885,7 @@ function renderLeaderboardCards(rows, platformBadges = []) {
         avWrap.appendChild(avImg);
       } else {
         const init = document.createElement('span');
-        init.className = 'text-xl font-black text-white';
+        init.className = 'text-lg font-semibold text-[#fafafa]';
         init.textContent = (top.display_name || top.username || 'V').slice(0, 1).toUpperCase();
         avWrap.appendChild(init);
       }
@@ -881,43 +894,42 @@ function renderLeaderboardCards(rows, platformBadges = []) {
       info.className = 'min-w-0 space-y-1';
 
       const crownTag = document.createElement('div');
-      crownTag.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black';
-      crownTag.textContent = '👑 الأكثر زيارة على المنصة (#1 Top Visited)';
+      crownTag.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300';
+      crownTag.textContent = '#1 المتصدر الأول على vex.bio';
 
       const nameRow = document.createElement('div');
       nameRow.className = 'flex flex-wrap items-center gap-2';
       const nameEl = document.createElement('span');
-      nameEl.className = 'text-lg sm:text-xl font-black text-white truncate';
+      nameEl.className = 'text-base sm:text-lg font-semibold text-[#fafafa] truncate';
       nameEl.textContent = top.display_name || top.username || 'مستخدم';
       nameRow.appendChild(nameEl);
 
-      const badgeMap = new Map(platformBadges.map((b) => [b.id, b]));
+      const serialTag = document.createElement('span');
+      serialTag.className = 'vex-serial-badge';
+      serialTag.textContent = formatSerialCode(top);
+      nameRow.appendChild(serialTag);
+
       const userBadges = Array.isArray(top.badges) ? top.badges : [];
       if (userBadges.length > 0 && badgeMap.size > 0) {
         const badgesPill = document.createElement('span');
-        badgesPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10';
+        badgesPill.className =
+          'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]';
         for (const bid of userBadges.slice(0, 6)) {
           const def = badgeMap.get(bid);
           if (!def) continue;
-          badgesPill.appendChild(renderSafeBadgeSvg(def.icon_svg, def.color, 14));
+          badgesPill.appendChild(renderSafeBadgeSvg(def.icon_svg, def.color, 13));
         }
         if (badgesPill.childNodes.length > 0) nameRow.appendChild(badgesPill);
       }
 
       const handleEl = document.createElement('div');
-      handleEl.dir = 'ltr';
-      handleEl.className = 'text-xs font-bold text-zinc-400 text-right flex items-center justify-end gap-2';
-      const serialTag = document.createElement('span');
-      serialTag.className = 'px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-black text-zinc-200';
-      serialTag.textContent = formatSerialCode(top);
-      const handleText = document.createElement('span');
-      handleText.textContent = `@${top.username || ''}`;
-      handleEl.appendChild(serialTag);
-      handleEl.appendChild(handleText);
+      handleEl.className = 'mono text-[11.5px] text-[#8e8e9a] text-right';
+      handleEl.textContent = `vex.bio/${top.username || ''}`;
 
       info.appendChild(crownTag);
       info.appendChild(nameRow);
       info.appendChild(handleEl);
+      left.appendChild(crownBadge);
       left.appendChild(avWrap);
       left.appendChild(info);
 
@@ -925,13 +937,12 @@ function renderLeaderboardCards(rows, platformBadges = []) {
       right.className = 'flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0';
 
       const viewsEl = document.createElement('div');
-      viewsEl.dir = 'ltr';
-      viewsEl.className = 'text-base font-black text-amber-300';
-      viewsEl.textContent = `${Number(top.views_count || 0).toLocaleString('en-US')} 👁️`;
+      viewsEl.className = 'mono text-sm font-semibold text-amber-300';
+      viewsEl.textContent = `${Number(top.views_count || 0).toLocaleString('en-US')} Views`;
 
       const visitBtn = document.createElement('a');
       visitBtn.href = `${BASE}${encodeURIComponent(top.username || DEFAULT_PUBLIC_USERNAME)}`;
-      visitBtn.className = 'px-4 py-2 rounded-xl bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs font-black transition';
+      visitBtn.className = 'action-primary text-xs py-2 px-4';
       visitBtn.textContent = 'زيارة الملف الشخصي';
 
       right.appendChild(viewsEl);
@@ -946,35 +957,45 @@ function renderLeaderboardCards(rows, platformBadges = []) {
     }
   }
 
-  if (!leaderboardGrid) return;
-  leaderboardGrid.replaceChildren();
+  if (!leaderboardTableBody) return;
+  leaderboardTableBody.replaceChildren();
 
   if (!rows.length) {
-    const empty = document.createElement('div');
-    empty.className = 'col-span-full rounded-2xl bg-[#121215]/80 border border-white/10 p-6 text-center text-xs font-bold text-zinc-500';
-    empty.textContent = 'لا توجد ملفات عامة بعد.';
-    leaderboardGrid.appendChild(empty);
+    const emptyTr = document.createElement('tr');
+    emptyTr.className = 'lb-row';
+    const emptyTd = document.createElement('td');
+    emptyTd.colSpan = 4;
+    emptyTd.className = 'text-center text-xs text-[#8e8e9a] py-8';
+    emptyTd.textContent = 'لا توجد ملفات عامة بعد.';
+    emptyTr.appendChild(emptyTd);
+    leaderboardTableBody.appendChild(emptyTr);
     return;
   }
 
   rows.forEach((row, index) => {
-    const card = document.createElement('a');
-    card.href = `${BASE}${encodeURIComponent(row.username || DEFAULT_PUBLIC_USERNAME)}`;
-    card.className =
-      'group rounded-2xl bg-[#121215]/85 hover:bg-[#18181c] border border-white/10 hover:border-[#f43f5e]/45 p-4 flex items-center justify-between gap-3 transition shadow-lg';
+    const targetHref = `${BASE}${encodeURIComponent(row.username || DEFAULT_PUBLIC_USERNAME)}`;
+    const tr = document.createElement('tr');
+    tr.className = 'lb-row';
+    tr.addEventListener('click', () => {
+      window.location.assign(targetHref);
+    });
 
-    const left = document.createElement('div');
-    left.className = 'flex items-center gap-3 min-w-0';
+    // Rank cell
+    const tdRank = document.createElement('td');
+    tdRank.className = 'text-center';
+    const rankDisc = document.createElement('span');
+    rankDisc.className = index === 0 ? 'rank-disc top-1' : 'rank-disc';
+    rankDisc.textContent = `#${index + 1}`;
+    tdRank.appendChild(rankDisc);
 
-    const rankBadge = document.createElement('span');
-    rankBadge.className =
-      index === 0
-        ? 'w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black grid place-items-center shrink-0'
-        : 'w-7 h-7 rounded-full bg-white/5 border border-white/10 text-zinc-400 text-xs font-black grid place-items-center shrink-0';
-    rankBadge.textContent = String(index + 1);
+    // Profile cell
+    const tdProfile = document.createElement('td');
+    const profWrap = document.createElement('div');
+    profWrap.className = 'flex items-center gap-3 min-w-0';
 
     const avatarWrap = document.createElement('div');
-    avatarWrap.className = 'w-11 h-11 rounded-full overflow-hidden bg-[#09090b] border border-white/15 shrink-0 grid place-items-center';
+    avatarWrap.className =
+      'w-9 h-9 rounded-full overflow-hidden bg-[#070709] border border-white/[0.1] shrink-0 grid place-items-center';
     const safeAvatar = sanitizeUrl(row.avatar_url || '');
     if (safeAvatar) {
       const img = document.createElement('img');
@@ -986,47 +1007,76 @@ function renderLeaderboardCards(rows, platformBadges = []) {
       avatarWrap.appendChild(img);
     } else {
       const initial = document.createElement('span');
-      initial.className = 'text-sm font-black text-white';
-      initial.textContent = (row.display_name || row.username || 'W').slice(0, 1).toUpperCase();
+      initial.className = 'text-xs font-semibold text-[#fafafa]';
+      initial.textContent = (row.display_name || row.username || 'V').slice(0, 1).toUpperCase();
       avatarWrap.appendChild(initial);
     }
 
     const info = document.createElement('div');
     info.className = 'min-w-0';
 
-    const title = document.createElement('div');
-    title.className = 'text-sm font-black text-white truncate group-hover:text-[#f43f5e] transition';
-    title.textContent = row.display_name || row.username || 'مستخدم';
+    const nameLine = document.createElement('div');
+    nameLine.className = 'flex items-center gap-2 flex-wrap';
+
+    const nameLink = document.createElement('a');
+    nameLink.href = targetHref;
+    nameLink.className = 'text-[13px] font-medium text-[#fafafa] hover:text-[#f43f5e] transition truncate';
+    nameLink.textContent = row.display_name || row.username || 'مستخدم';
+    nameLink.addEventListener('click', (e) => e.stopPropagation());
+
+    const serialBadge = document.createElement('span');
+    serialBadge.className = 'vex-serial-badge text-[10px] py-0.5 px-1.5';
+    serialBadge.textContent = formatSerialCode(row);
+
+    nameLine.appendChild(nameLink);
+    nameLine.appendChild(serialBadge);
 
     const handle = document.createElement('div');
-    handle.dir = 'ltr';
-    handle.className = 'text-[11px] font-bold text-zinc-400 truncate text-right';
-    handle.textContent = `${formatSerialCode(row)} • @${row.username || ''}`;
+    handle.className = 'mono text-[11px] text-[#8e8e9a] text-right mt-0.5';
+    handle.textContent = `vex.bio/${row.username || ''}`;
 
-    info.appendChild(title);
+    info.appendChild(nameLine);
     info.appendChild(handle);
-    left.appendChild(rankBadge);
-    left.appendChild(avatarWrap);
-    left.appendChild(info);
+    profWrap.appendChild(avatarWrap);
+    profWrap.appendChild(info);
+    tdProfile.appendChild(profWrap);
 
-    const right = document.createElement('div');
-    right.className = 'shrink-0 text-left space-y-0.5';
+    // Badges cell
+    const tdBadges = document.createElement('td');
+    tdBadges.className = 'lb-badges-cell text-center';
+    const userBadges = Array.isArray(row.badges) ? row.badges : [];
+    const cluster = document.createElement('span');
+    cluster.className = 'inline-flex items-center justify-center gap-1.5';
+    for (const bid of userBadges.slice(0, 5)) {
+      const def = badgeMap.get(bid);
+      if (!def) continue;
+      cluster.appendChild(renderSafeBadgeSvg(def.icon_svg, def.color, 14));
+    }
+    if (cluster.childNodes.length === 0) {
+      const dash = document.createElement('span');
+      dash.className = 'text-[11px] text-[#5e5e6b]';
+      dash.textContent = '—';
+      cluster.appendChild(dash);
+    }
+    tdBadges.appendChild(cluster);
 
-    const views = document.createElement('div');
-    views.dir = 'ltr';
-    views.className = 'text-xs font-black text-zinc-200';
-    views.textContent = `${Number(row.views_count || 0).toLocaleString('en-US')} 👁️`;
+    // Views cell
+    const tdViews = document.createElement('td');
+    tdViews.className = 'text-left';
+    const viewsNum = document.createElement('div');
+    viewsNum.className = 'mono text-[12.5px] font-medium text-[#fafafa]';
+    viewsNum.textContent = Number(row.views_count || 0).toLocaleString('en-US');
+    const viewsSub = document.createElement('div');
+    viewsSub.className = 'en text-[10.5px] text-[#8e8e9a]';
+    viewsSub.textContent = 'Views';
+    tdViews.appendChild(viewsNum);
+    tdViews.appendChild(viewsSub);
 
-    const visit = document.createElement('div');
-    visit.className = 'text-[10px] font-extrabold text-[#f43f5e]';
-    visit.textContent = 'زيارة ›';
-
-    right.appendChild(views);
-    right.appendChild(visit);
-
-    card.appendChild(left);
-    card.appendChild(right);
-    leaderboardGrid.appendChild(card);
+    tr.appendChild(tdRank);
+    tr.appendChild(tdProfile);
+    tr.appendChild(tdBadges);
+    tr.appendChild(tdViews);
+    leaderboardTableBody.appendChild(tr);
   });
 }
 
@@ -1036,7 +1086,7 @@ function renderLandingTemplates(rows) {
 
   if (!rows.length) {
     const empty = document.createElement('div');
-    empty.className = 'col-span-full rounded-2xl bg-[#121215]/80 border border-white/10 p-6 text-center text-xs font-bold text-zinc-500';
+    empty.className = 'col-span-full bento-card p-6 text-center text-xs text-[#8e8e9a]';
     empty.textContent = 'لا توجد قوالب منشورة حالياً.';
     landingTemplatesGrid.appendChild(empty);
     return;
@@ -1045,37 +1095,39 @@ function renderLandingTemplates(rows) {
   for (const tpl of rows) {
     const card = document.createElement('a');
     card.href = `${BASE}register.html`;
-    card.className =
-      'rounded-2xl bg-[#121215]/85 hover:bg-[#18181c] border border-white/10 hover:border-[#f43f5e]/45 p-4 flex flex-col justify-between gap-3 transition';
+    card.className = 'bento-card p-5 flex flex-col justify-between gap-4 hover:border-[#f43f5e]/40 transition';
 
     const top = document.createElement('div');
-    top.className = 'space-y-1.5';
+    top.className = 'space-y-2';
 
     const badge = document.createElement('span');
-    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-[#f43f5e]/15 text-[#f43f5e] text-[10px] font-black';
+    badge.className =
+      'inline-block px-2 py-0.5 rounded-md bg-[#f43f5e]/12 border border-[#f43f5e]/25 text-[#f43f5e] text-[10.5px] font-semibold';
     badge.textContent = 'قالب جاهز';
 
     const name = document.createElement('h3');
-    name.className = 'text-sm font-black text-white truncate';
+    name.className = 'text-sm font-semibold text-[#fafafa] truncate';
     name.textContent = tpl.name || 'قالب مخصص';
 
     const desc = document.createElement('p');
-    desc.className = 'text-[11px] font-bold text-zinc-400 line-clamp-2';
-    desc.textContent = tpl.description || 'تصميم داكن جاهز للتطبيق بنقرة واحدة.';
+    desc.className = 'text-[12px] text-[#8e8e9a] line-clamp-2 leading-relaxed';
+    desc.textContent = tpl.description || 'تصميم Obsidian Matte جاهز للتطبيق الفوري.';
 
     top.appendChild(badge);
     top.appendChild(name);
     top.appendChild(desc);
 
     const footer = document.createElement('div');
-    footer.className = 'pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-extrabold text-zinc-400';
+    footer.className =
+      'pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11.5px] text-[#8e8e9a]';
 
     const uses = document.createElement('span');
-    uses.textContent = `${Number(tpl.uses_count || 0)} استخدام`;
+    uses.className = 'mono';
+    uses.textContent = `${Number(tpl.uses_count || 0)} uses`;
 
     const cta = document.createElement('span');
-    cta.className = 'text-[#f43f5e]';
-    cta.textContent = 'تطبيق القالب ›';
+    cta.className = 'text-[#fafafa] font-medium';
+    cta.textContent = 'تطبيق ›';
 
     footer.appendChild(uses);
     footer.appendChild(cta);
@@ -1086,10 +1138,144 @@ function renderLandingTemplates(rows) {
   }
 }
 
+function initLandingInteractiveEffects() {
+  // FAQ Accordion
+  document.querySelectorAll('.faq-trigger').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      if (!item) return;
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach((openItem) => {
+        openItem.classList.remove('open');
+        const openBtn = openItem.querySelector('.faq-trigger');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+
+  // Live preview update when typing in claim bar
+  if (claimUsernameInput && previewHandle && previewUrlText) {
+    claimUsernameInput.addEventListener('input', () => {
+      const clean = sanitizeUsernameInput(claimUsernameInput.value);
+      if (clean.length > 0) {
+        previewHandle.textContent = `@${clean}`;
+        previewUrlText.textContent = `vex.bio/${clean}`;
+      } else {
+        previewHandle.textContent = '@wessam_alghamdy63';
+        previewUrlText.textContent = 'vex.bio/wessam_alghamdy63';
+      }
+    });
+  }
+
+  // Subtle rain-streak backdrop behind Leaderboards
+  const canvas = document.getElementById('rainCanvas');
+  const section = document.getElementById('leaderboards');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!canvas || !section || !canvas.getContext) return;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let streaks = [];
+  let inView = false;
+  let rafId = null;
+
+  const initStreaks = () => {
+    const count = width < 720 ? 40 : 85;
+    streaks = Array.from({ length: count }, () => {
+      const xRatio = Math.random();
+      return {
+        x: xRatio * width,
+        y: Math.random() * height,
+        len: 40 + Math.random() * 100,
+        speed: 0.3 + Math.random() * 0.75,
+        alpha: 0.06 + Math.random() * 0.18,
+        xRatio,
+      };
+    });
+  };
+
+  const drawFrame = (advance) => {
+    ctx.clearRect(0, 0, width, height);
+    const bgGrad = ctx.createLinearGradient(0, height, width, 0);
+    bgGrad.addColorStop(0, 'rgba(244, 63, 94, 0.08)');
+    bgGrad.addColorStop(0.5, 'rgba(99, 102, 241, 0.03)');
+    bgGrad.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    for (const s of streaks) {
+      if (advance && !reducedMotion) {
+        s.y += s.speed;
+        if (s.y - s.len > height) s.y = -s.len;
+      }
+      const grad = ctx.createLinearGradient(s.x, s.y - s.len, s.x, s.y);
+      const rgb = s.xRatio < 0.55 ? '244, 63, 94' : '56, 189, 248';
+      grad.addColorStop(0, `rgba(${rgb}, 0)`);
+      grad.addColorStop(1, `rgba(${rgb}, ${s.alpha})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y - s.len);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+    }
+  };
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    width = rect.width || window.innerWidth;
+    height = rect.height || 720;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initStreaks();
+    drawFrame(false);
+  };
+
+  const loop = () => {
+    if (!inView || document.hidden) {
+      rafId = null;
+      return;
+    }
+    drawFrame(true);
+    rafId = requestAnimationFrame(loop);
+  };
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resize).observe(canvas);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  resize();
+
+  if (!reducedMotion && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        if (inView && !rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(section);
+  }
+}
+
 async function initLandingPage() {
   if (landingView) landingView.classList.remove('hidden');
   if (profileView) profileView.classList.add('hidden');
-  document.title = 'vex.bio | أنشئ، خصّص وشارك عالمك الرقمي';
+  document.title = 'vex.bio — هوية رقمية. روابط لا تُنسى.';
+
+  initLandingInteractiveEffects();
 
   if (claimUsernameForm) {
     claimUsernameForm.addEventListener('submit', (e) => {
