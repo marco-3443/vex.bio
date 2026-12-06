@@ -488,3 +488,48 @@ html.vex-custom-cursor-active [role="button"] {
   filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.72));
   animation: vex-rgb-flow 4.5s ease-in-out infinite;
 }
+
+@keyframes vexDecorationSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes vexDecorationPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.5)) brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 15px rgba(244, 63, 94, 0.9)) brightness(1.14);
+    transform: scale(1.035);
+  }
+}
+
+.vex-decoration-animated {
+  animation: vexDecorationSpin 9s linear infinite !important;
+  will-change: transform;
+}
+
+.vex-decoration-pulse {
+  animation: vexDecorationPulse 3.2s ease-in-out infinite !important;
+  will-change: transform, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vex-decoration-animated {
+    animation: vexDecorationSpin 9s linear infinite !important;
+  }
+  .vex-decoration-pulse {
+    animation: vexDecorationPulse 3.2s ease-in-out infinite !important;
+  }
+  .avatar-decoration-layer {
+    animation: vex-pulse-glow 3.6s ease-in-out infinite, vex-float 4.8s ease-in-out infinite !important;
+  }
+}

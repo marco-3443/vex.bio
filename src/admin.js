@@ -2170,7 +2170,7 @@ function buildStoreCard(item, adminFlag) {
     ringImg.alt = item.title || '';
     ringImg.loading = 'lazy';
     ringImg.decoding = 'async';
-    ringImg.className = 'absolute -inset-[14%] w-[128%] h-[128%] object-contain pointer-events-none avatar-decoration-layer';
+    ringImg.className = 'absolute -inset-[14%] w-[128%] h-[128%] object-contain pointer-events-none avatar-decoration-layer vex-decoration-animated';
 
     holder.appendChild(sampleAvatar);
     holder.appendChild(ringImg);

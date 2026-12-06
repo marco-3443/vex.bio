@@ -310,7 +310,17 @@ function setupClickToEnter(profile, isFreshResponse = false) {
   }
 }
 
-const SAFE_SVG_TAGS = new Set(['path', 'circle', 'rect', 'polygon', 'polyline', 'line', 'ellipse', 'g']);
+const SAFE_SVG_TAGS = new Set([
+  'path',
+  'circle',
+  'rect',
+  'polygon',
+  'polyline',
+  'line',
+  'ellipse',
+  'g',
+  'animatetransform',
+]);
 const SAFE_SVG_ATTRS = new Set([
   'd',
   'cx',
@@ -335,19 +345,36 @@ const SAFE_SVG_ATTRS = new Set([
   'stroke-width',
   'stroke-linecap',
   'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-opacity',
   'transform',
+  'attributename',
+  'type',
+  'values',
+  'from',
+  'to',
+  'dur',
+  'repeatcount',
+  'additive',
 ]);
 
 function cloneSafeSvgChildren(sourceEl, targetEl) {
   const svgNs = 'http://www.w3.org/2000/svg';
   for (const child of Array.from(sourceEl.children || [])) {
-    const tag = child.tagName ? child.tagName.toLowerCase() : '';
-    if (!SAFE_SVG_TAGS.has(tag)) continue;
-    const safeChild = document.createElementNS(svgNs, tag);
+    const tagLower = child.tagName ? child.tagName.toLowerCase() : '';
+    if (!SAFE_SVG_TAGS.has(tagLower)) continue;
+    const canonicalTag = tagLower === 'animatetransform' ? 'animateTransform' : tagLower;
+    const safeChild = document.createElementNS(svgNs, canonicalTag);
     for (const attr of Array.from(child.attributes || [])) {
-      const attrName = attr.name.toLowerCase();
-      if (SAFE_SVG_ATTRS.has(attrName)) {
-        safeChild.setAttribute(attrName, attr.value);
+      const attrLower = attr.name.toLowerCase();
+      if (SAFE_SVG_ATTRS.has(attrLower)) {
+        const canonicalAttr =
+          attrLower === 'attributename'
+            ? 'attributeName'
+            : attrLower === 'repeatcount'
+              ? 'repeatCount'
+              : attr.name;
+        safeChild.setAttribute(canonicalAttr, attr.value);
       }
     }
     cloneSafeSvgChildren(child, safeChild);
@@ -581,11 +608,50 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   if (safeDecoration) {
     discordDecorationRing.style.borderStyle = 'none';
     discordDecorationRing.classList.remove('animate-spin');
-    const decImg = document.createElement('img');
-    decImg.src = safeDecoration;
-    decImg.alt = '';
-    decImg.className = 'w-full h-full object-contain pointer-events-none avatar-decoration-layer';
-    discordDecorationRing.appendChild(decImg);
+
+    const layer = document.createElement('div');
+    let injectedLiveSvg = false;
+    const isSvgDataUri = safeDecoration.toLowerCase().startsWith('data:image/svg+xml');
+
+    if (isSvgDataUri) {
+      try {
+        const commaIdx = safeDecoration.indexOf(',');
+        const payload = commaIdx >= 0 ? safeDecoration.slice(commaIdx + 1) : '';
+        const decoded = safeDecoration.toLowerCase().includes(';base64,')
+          ? atob(payload)
+          : decodeURIComponent(payload);
+        const parsed = new DOMParser().parseFromString(decoded, 'image/svg+xml');
+        const sourceSvg = parsed.querySelector('svg');
+        if (sourceSvg) {
+          const svgNs = 'http://www.w3.org/2000/svg';
+          const svgOut = document.createElementNS(svgNs, 'svg');
+          svgOut.setAttribute('viewBox', sourceSvg.getAttribute('viewBox') || '0 0 200 200');
+          svgOut.setAttribute('aria-hidden', 'true');
+          svgOut.setAttribute('class', 'w-full h-full pointer-events-none');
+          cloneSafeSvgChildren(sourceSvg, svgOut);
+          if (svgOut.childNodes.length > 0) {
+            layer.className = 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated';
+            layer.appendChild(svgOut);
+            injectedLiveSvg = true;
+          }
+        }
+      } catch {
+        injectedLiveSvg = false;
+      }
+    }
+
+    if (!injectedLiveSvg) {
+      layer.className = isSvgDataUri
+        ? 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated'
+        : 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-pulse';
+      const decImg = document.createElement('img');
+      decImg.src = safeDecoration;
+      decImg.alt = '';
+      decImg.className = 'w-full h-full object-contain pointer-events-none';
+      layer.appendChild(decImg);
+    }
+
+    discordDecorationRing.appendChild(layer);
     discordDecorationRing.classList.remove('hidden');
   } else if (profile.use_discord_decoration) {
     discordDecorationRing.style.borderStyle = 'dashed';
