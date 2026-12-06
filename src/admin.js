@@ -686,29 +686,46 @@ async function saveCustomizeProfile() {
     throw new Error('رابط زينة الأفاتار غير آمن أو غير صالح');
   }
 
+  const bannerInputRaw = inputBannerUrl ? inputBannerUrl.value.trim() : '';
+  const resolvedBanner = bannerInputRaw ? sanitizeMediaAssetUrl(bannerInputRaw) : null;
+  if (bannerInputRaw && !resolvedBanner) {
+    throw new Error('رابط البانر العلوي غير آمن أو غير صالح');
+  }
+
+  const customizeDiscordRaw = inputCustomizeDiscordId
+    ? inputCustomizeDiscordId.value.trim()
+    : inputDiscordId?.value.trim() || '';
+
   const payload = {
     id: currentUser.id,
     username: cleanUsername,
     display_name: inputDisplayName.value.trim() || cleanUsername,
     bio: inputBio.value.trim(),
     location: inputLocation.value.trim(),
+    discord_id: customizeDiscordRaw,
     avatar_url: sanitizeMediaAssetUrl(assetUrls.avatar) || null,
+    banner_url: resolvedBanner,
     background_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
     cursor_url: sanitizeMediaAssetUrl(assetUrls.cursor) || null,
     avatar_decoration: resolvedDecoration,
+    card_layout: inputCardLayout ? inputCardLayout.value : 'centered',
+    font_family: inputFontFamily ? inputFontFamily.value : 'ibm_plex',
+    links_style: inputLinksStyle ? inputLinksStyle.value : 'icons',
+    animated_bio: Boolean(chkAnimatedBio && chkAnimatedBio.checked),
     bg_effect: inputBgEffect.value,
     username_effect: inputUsernameEffect.value,
+    name_effect: inputUsernameEffect.value,
     profile_opacity: Number(inputProfileOpacity.value),
     profile_blur: Number(inputProfileBlur.value),
     glow_username: chkGlowUsername.checked,
     glow_socials: chkGlowSocials.checked,
     glow_badges: chkGlowBadges.checked,
     enable_gradient: chkEnableGradient.checked,
-    accent_color: normalizeHex(colAccentHex.value, '#dc2626'),
+    accent_color: normalizeHex(colAccentHex.value, '#f43f5e'),
     text_color: normalizeHex(colTextHex.value, '#fafafa'),
-    bg_color: normalizeHex(colBgHex.value, '#09090b'),
+    bg_color: normalizeHex(colBgHex.value, '#070709'),
     icon_color: normalizeHex(colIconHex.value, '#e4e4e7'),
-    bg_effect_color: normalizeHex(colEffectHex.value, '#dc2626'),
+    bg_effect_color: normalizeHex(colEffectHex.value, '#f43f5e'),
     monochrome_icons: chkMonochromeIcons.checked,
     animated_title: chkAnimatedTitle.checked,
     swap_box_colors: chkSwapBoxColors.checked,
@@ -2159,12 +2176,22 @@ async function loadUserProfile() {
   selectedBadges = Array.isArray(p.badges) ? [...p.badges] : [];
   invalidateProfileCache(p.username);
   inputDiscordId.value = p.discord_id || '';
+  if (inputCustomizeDiscordId) inputCustomizeDiscordId.value = p.discord_id || '';
+  if (inputCardLayout) inputCardLayout.value = p.card_layout || 'centered';
+  if (inputFontFamily) inputFontFamily.value = p.font_family || 'ibm_plex';
+  if (inputLinksStyle) inputLinksStyle.value = p.links_style || 'icons';
+  if (inputBannerUrl) inputBannerUrl.value = p.banner_url || '';
+  if (chkAnimatedBio) chkAnimatedBio.checked = Boolean(p.animated_bio);
+  if (inputUsernameEffect) {
+    inputUsernameEffect.value = p.name_effect || p.username_effect || 'none';
+  }
   inputLanguage.value = p.language || 'ar';
 
   applyThemeToDocument(resolveThemeConfig(selectedThemeId, p.custom_theme), true);
   renderThemePresets();
   renderBadgesGrid();
   renderAnalyticsAndOverview();
+  updateAdminLivePreview();
 }
 
 async function loadLinks() {
@@ -2976,6 +3003,184 @@ function initEffectsLibraryBrowser() {
   setBgEffectSelectValue(initialEffect);
   runAdminEffectPreview(initialEffect);
   renderEffectsBrowserPage();
+}
+
+// ---------------- Live Preview Split View (Customize Desktop Panel) ----------------
+const inputCardLayout = document.getElementById('inputCardLayout');
+const inputFontFamily = document.getElementById('inputFontFamily');
+const inputLinksStyle = document.getElementById('inputLinksStyle');
+const inputBannerUrl = document.getElementById('inputBannerUrl');
+const inputCustomizeDiscordId = document.getElementById('inputCustomizeDiscordId');
+const chkAnimatedBio = document.getElementById('chkAnimatedBio');
+
+const livePreviewLayoutTag = document.getElementById('livePreviewLayoutTag');
+const adminLivePreviewCard = document.getElementById('adminLivePreviewCard');
+const livePrevBanner = document.getElementById('livePrevBanner');
+const livePrevBannerImg = document.getElementById('livePrevBannerImg');
+const livePrevHeader = document.getElementById('livePrevHeader');
+const livePrevAvatarBox = document.getElementById('livePrevAvatarBox');
+const livePrevAvatarImg = document.getElementById('livePrevAvatarImg');
+const livePrevAvatarInit = document.getElementById('livePrevAvatarInit');
+const livePrevName = document.getElementById('livePrevName');
+const livePrevBio = document.getElementById('livePrevBio');
+const livePrevDiscord = document.getElementById('livePrevDiscord');
+const livePrevLinks = document.getElementById('livePrevLinks');
+
+const ADMIN_FONT_MAP = {
+  ibm_plex: '"IBM Plex Sans Arabic", "Inter", sans-serif',
+  cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
+  tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
+  inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
+  jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
+  space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
+  orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
+  cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
+};
+
+function updateAdminLivePreview() {
+  if (!adminLivePreviewCard) return;
+  const layout = inputCardLayout?.value || 'centered';
+  const fontKey = inputFontFamily?.value || 'ibm_plex';
+  const linksStyle = inputLinksStyle?.value || 'icons';
+  const effect = inputUsernameEffect?.value || 'none';
+  const accent = normalizeHex(colAccentHex?.value, '#f43f5e');
+  const textCol = normalizeHex(colTextHex?.value, '#fafafa');
+  const opacity = Math.max(0.15, Math.min(1, Number(inputProfileOpacity?.value || 72) / 100));
+
+  if (livePreviewLayoutTag) livePreviewLayoutTag.textContent = layout;
+  adminLivePreviewCard.style.fontFamily = ADMIN_FONT_MAP[fontKey] || ADMIN_FONT_MAP.ibm_plex;
+
+  if (layout === 'minimal') {
+    adminLivePreviewCard.style.background = 'transparent';
+    adminLivePreviewCard.style.borderColor = 'transparent';
+  } else if (chkEnableGradient?.checked) {
+    adminLivePreviewCard.style.background = `linear-gradient(145deg, ${accent}26, rgba(13, 13, 17, ${opacity}))`;
+    adminLivePreviewCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
+  } else {
+    adminLivePreviewCard.style.background = `rgba(13, 13, 17, ${opacity})`;
+    adminLivePreviewCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
+  }
+
+  if (livePrevBanner && livePrevBannerImg) {
+    if (layout === 'banner') {
+      const bUrl = sanitizeMediaAssetUrl(inputBannerUrl?.value.trim() || assetUrls.background || '');
+      if (bUrl && !/\.(mp4|webm)(\?|$)/i.test(bUrl)) {
+        livePrevBannerImg.src = bUrl;
+        livePrevBannerImg.classList.remove('hidden');
+      } else {
+        livePrevBannerImg.classList.add('hidden');
+      }
+      livePrevBanner.classList.remove('hidden');
+    } else {
+      livePrevBanner.classList.add('hidden');
+    }
+  }
+
+  if (livePrevHeader && livePrevAvatarBox) {
+    if (layout === 'split') {
+      livePrevHeader.className = 'flex flex-row items-center text-right gap-3';
+      livePrevAvatarBox.className = 'w-12 h-12 rounded-full bg-[#14141a] border border-white/15 overflow-hidden grid place-items-center shrink-0';
+    } else {
+      livePrevHeader.className = 'flex flex-col items-center text-center gap-2';
+      livePrevAvatarBox.className = `${
+        layout === 'banner' ? '-mt-9 relative z-10 ' : ''
+      }w-14 h-14 rounded-full bg-[#14141a] border border-white/15 overflow-hidden grid place-items-center shrink-0`;
+    }
+  }
+
+  const dName = inputDisplayName?.value.trim() || currentProfile?.display_name || 'vex.bio';
+  if (livePrevAvatarImg && livePrevAvatarInit) {
+    const safeAv = sanitizeMediaAssetUrl(assetUrls.avatar || '');
+    if (safeAv) {
+      livePrevAvatarImg.src = safeAv;
+      livePrevAvatarImg.classList.remove('hidden');
+      livePrevAvatarInit.classList.add('hidden');
+    } else {
+      livePrevAvatarImg.classList.add('hidden');
+      livePrevAvatarInit.classList.remove('hidden');
+      livePrevAvatarInit.textContent = (dName[0] || 'V').toUpperCase();
+    }
+  }
+
+  if (livePrevName) {
+    livePrevName.textContent = dName;
+    livePrevName.style.color = textCol;
+    livePrevName.className = 'text-base font-bold truncate';
+    if (effect === 'rgb') livePrevName.classList.add('vex-name-rgb');
+    else if (effect === 'glitch') livePrevName.classList.add('vex-name-glitch');
+    else if (effect === 'gold') livePrevName.classList.add('vex-name-gold');
+    else if (effect === 'shimmer') livePrevName.classList.add('vex-name-shimmer');
+    livePrevName.style.textShadow =
+      chkGlowUsername?.checked || effect === 'glow' ? `0 0 12px ${accent}` : 'none';
+  }
+
+  if (livePrevBio) {
+    const bioRaw = inputBio?.value.trim() || '';
+    const firstPhrase = bioRaw.split(/\r?\n|\|/)[0]?.trim() || 'وصف ملفك الشخصي يظهر هنا';
+    livePrevBio.textContent = firstPhrase;
+  }
+
+  if (livePrevDiscord) {
+    const hasDiscord = Boolean(inputCustomizeDiscordId?.value.trim() || inputDiscordId?.value.trim());
+    livePrevDiscord.classList.toggle('hidden', !hasDiscord);
+  }
+
+  if (livePrevLinks) {
+    livePrevLinks.replaceChildren();
+    if (linksStyle === 'cards') {
+      livePrevLinks.className = 'mt-4 flex flex-col gap-2';
+      ['رابط رئيسي 1', 'رابط رئيسي 2'].forEach((lbl) => {
+        const bar = document.createElement('div');
+        bar.className = 'w-full rounded-lg bg-white/[0.04] border border-white/[0.08] px-3 py-2 flex items-center justify-between text-[11px] text-[#fafafa]';
+        const s1 = document.createElement('span');
+        s1.textContent = lbl;
+        const s2 = document.createElement('span');
+        s2.className = 'text-[#8e8e9a]';
+        s2.textContent = '↗';
+        bar.appendChild(s1);
+        bar.appendChild(s2);
+        livePrevLinks.appendChild(bar);
+      });
+    } else {
+      livePrevLinks.className = `mt-4 flex flex-wrap items-center ${layout === 'split' ? 'justify-start' : 'justify-center'} gap-2`;
+      for (let i = 0; i < 4; i += 1) {
+        const sq = document.createElement('span');
+        sq.className = 'w-7 h-7 rounded-md bg-white/[0.06] border border-white/[0.08]';
+        livePrevLinks.appendChild(sq);
+      }
+    }
+  }
+}
+
+[
+  inputDisplayName,
+  inputBio,
+  inputCardLayout,
+  inputFontFamily,
+  inputLinksStyle,
+  inputBannerUrl,
+  inputUsernameEffect,
+  inputProfileOpacity,
+  inputProfileBlur,
+  colAccentHex,
+  colTextHex,
+  chkGlowUsername,
+  chkEnableGradient,
+  inputCustomizeDiscordId,
+].forEach((el) => {
+  if (!el) return;
+  el.addEventListener('input', updateAdminLivePreview);
+  el.addEventListener('change', updateAdminLivePreview);
+});
+
+if (inputCustomizeDiscordId && inputDiscordId) {
+  inputCustomizeDiscordId.addEventListener('input', () => {
+    inputDiscordId.value = inputCustomizeDiscordId.value;
+  });
+  inputDiscordId.addEventListener('input', () => {
+    inputCustomizeDiscordId.value = inputDiscordId.value;
+    updateAdminLivePreview();
+  });
 }
 
 void initAdminDashboard();

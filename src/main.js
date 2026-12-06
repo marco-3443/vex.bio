@@ -59,6 +59,8 @@ const topCtaBtn = document.getElementById('topCtaBtn');
 const topCtaLabel = document.getElementById('topCtaLabel');
 
 const glassProfileCard = document.getElementById('glassProfileCard');
+const profileBannerWrap = document.getElementById('profileBannerWrap');
+const profileBannerImg = document.getElementById('profileBannerImg');
 const clickToEnterOverlay = document.getElementById('clickToEnterOverlay');
 const clickToEnterText = document.getElementById('clickToEnterText');
 const avatarRing = document.getElementById('avatarRing');
@@ -70,20 +72,39 @@ const profileBioText = document.getElementById('profileBioText');
 const profileLocationRow = document.getElementById('profileLocationRow');
 const profileLocationText = document.getElementById('profileLocationText');
 const discordPresenceCard = document.getElementById('discordPresenceCard');
+const discordAvatarImg = document.getElementById('discordAvatarImg');
+const discordAvatarFallback = document.getElementById('discordAvatarFallback');
+const discordStatusDot = document.getElementById('discordStatusDot');
+const discordUsernameLabel = document.getElementById('discordUsernameLabel');
+const discordActivityLabel = document.getElementById('discordActivityLabel');
 const discordIdLabel = document.getElementById('discordIdLabel');
+const discordStatusBadge = document.getElementById('discordStatusBadge');
 const socialIconsRow = document.getElementById('socialIconsRow');
 const profileViewsCount = document.getElementById('profileViewsCount');
 const profileSerialBadge = document.getElementById('profileSerialBadge');
 const copyToast = document.getElementById('copyToast');
 const customCursorEl = document.getElementById('vex-custom-cursor');
 
+const PROFILE_FONT_MAP = {
+  ibm_plex: '"IBM Plex Sans Arabic", "Inter", -apple-system, sans-serif',
+  cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
+  tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
+  inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
+  jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
+  space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
+  orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
+  cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
+};
+
 let toastTimer = null;
 let typewriterTimer = null;
+let bioTypewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
 let stopActiveScreenEffect = null;
 let splashDismissed = false;
 let founderHeroUsername = 'wessam_alghamdy';
+let activeLanyardDiscordId = '';
 
 function isTouchDevice() {
   if (typeof window === 'undefined' || !window.matchMedia) return true;
@@ -158,18 +179,185 @@ function showToast(msg) {
   }, 2200);
 }
 
+function stopTypewriterEffect() {
+  if (typewriterTimer) {
+    clearTimeout(typewriterTimer);
+    typewriterTimer = null;
+  }
+}
+
 function startTypewriterEffect(el, fullText) {
-  if (typewriterTimer) clearInterval(typewriterTimer);
+  stopTypewriterEffect();
+  const text = String(fullText || '');
+  if (!text) {
+    el.textContent = '';
+    return;
+  }
   el.classList.add('typewriter-active');
   let idx = 0;
-  el.textContent = '';
-  typewriterTimer = setInterval(() => {
-    idx += 1;
-    el.textContent = fullText.slice(0, idx);
-    if (idx >= fullText.length) {
-      clearInterval(typewriterTimer);
+  let deleting = false;
+
+  const tick = () => {
+    if (document.hidden) {
+      typewriterTimer = setTimeout(tick, 400);
+      return;
     }
-  }, 75);
+    if (!deleting) {
+      idx += 1;
+      el.textContent = text.slice(0, idx);
+      if (idx >= text.length) {
+        deleting = true;
+        typewriterTimer = setTimeout(tick, 1800);
+        return;
+      }
+      typewriterTimer = setTimeout(tick, 85);
+    } else {
+      idx -= 1;
+      el.textContent = text.slice(0, Math.max(1, idx));
+      if (idx <= 1) {
+        deleting = false;
+        typewriterTimer = setTimeout(tick, 450);
+        return;
+      }
+      typewriterTimer = setTimeout(tick, 55);
+    }
+  };
+  tick();
+}
+
+function stopAnimatedBio() {
+  if (bioTypewriterTimer) {
+    clearTimeout(bioTypewriterTimer);
+    bioTypewriterTimer = null;
+  }
+}
+
+function startAnimatedBio(el, rawBio) {
+  stopAnimatedBio();
+  const phrases = String(rawBio || '')
+    .split(/\r?\n|\|/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (phrases.length === 0) {
+    el.classList.remove('typewriter-active');
+    el.textContent = '';
+    return;
+  }
+
+  el.classList.add('typewriter-active');
+  let phraseIdx = 0;
+  let charIdx = 0;
+  let deleting = false;
+
+  const tick = () => {
+    if (document.hidden) {
+      bioTypewriterTimer = setTimeout(tick, 450);
+      return;
+    }
+    const current = phrases[phraseIdx];
+    if (!deleting) {
+      charIdx += 1;
+      el.textContent = current.slice(0, charIdx);
+      if (charIdx >= current.length) {
+        deleting = true;
+        bioTypewriterTimer = setTimeout(tick, 1750);
+        return;
+      }
+      bioTypewriterTimer = setTimeout(tick, 62);
+    } else {
+      charIdx -= 1;
+      el.textContent = current.slice(0, Math.max(0, charIdx));
+      if (charIdx <= 0) {
+        deleting = false;
+        phraseIdx = (phraseIdx + 1) % phrases.length;
+        bioTypewriterTimer = setTimeout(tick, 340);
+        return;
+      }
+      bioTypewriterTimer = setTimeout(tick, 36);
+    }
+  };
+  tick();
+}
+
+async function hydrateLanyardDiscordPresence(discordId) {
+  const cleanId = String(discordId || '').trim().replace(/[^0-9]/g, '');
+  if (!cleanId || cleanId.length < 15) return;
+  if (activeLanyardDiscordId === cleanId && discordPresenceCard && !discordPresenceCard.classList.contains('hidden')) {
+    return;
+  }
+  activeLanyardDiscordId = cleanId;
+
+  const statusLabels = {
+    online: 'متصل الآن (Online)',
+    idle: 'خامل (Idle)',
+    dnd: 'مشغول (DND)',
+    offline: 'غير متصل (Offline)',
+  };
+
+  try {
+    const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(cleanId)}`);
+    if (!res.ok) return;
+    const json = await res.json();
+    const d = json?.data;
+    if (!json?.success || !d) return;
+
+    const u = d.discord_user || {};
+    const status = String(d.discord_status || 'offline').toLowerCase();
+    const display = cleanText(u.global_name || u.display_name || u.username || 'Discord');
+
+    if (discordUsernameLabel) {
+      discordUsernameLabel.textContent = display;
+    }
+    if (discordStatusDot) {
+      discordStatusDot.classList.remove(
+        'vex-discord-status-online',
+        'vex-discord-status-idle',
+        'vex-discord-status-dnd',
+        'vex-discord-status-offline'
+      );
+      discordStatusDot.classList.add(`vex-discord-status-${statusLabels[status] ? status : 'offline'}`);
+      discordStatusDot.title = statusLabels[status] || statusLabels.offline;
+    }
+    if (discordStatusBadge) {
+      discordStatusBadge.textContent = status.toUpperCase();
+    }
+
+    if (u.id && u.avatar && discordAvatarImg && discordAvatarFallback) {
+      const ext = String(u.avatar).startsWith('a_') ? 'gif' : 'png';
+      const avUrl = sanitizeMediaAssetUrl(`https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${ext}?size=128`);
+      if (avUrl) {
+        discordAvatarImg.src = avUrl;
+        discordAvatarImg.alt = display;
+        discordAvatarImg.classList.remove('hidden');
+        discordAvatarFallback.classList.add('hidden');
+      }
+    }
+
+    const activities = Array.isArray(d.activities) ? d.activities : [];
+    const customStatus = activities.find((a) => a.type === 4);
+    const playingActivity = activities.find((a) => a.type === 0 || a.type === 2 || a.type === 3);
+
+    const lines = [];
+    if (customStatus && (customStatus.state || customStatus.emoji?.name)) {
+      const emojiText = customStatus.emoji?.id ? '' : `${customStatus.emoji?.name || ''} `;
+      lines.push(cleanText(`${emojiText}${customStatus.state || ''}`.trim()));
+    }
+    if (playingActivity && playingActivity.name) {
+      const verb = playingActivity.type === 2 ? 'Listening to' : playingActivity.type === 3 ? 'Watching' : 'Playing';
+      const detail = playingActivity.details ? ` — ${playingActivity.details}` : '';
+      lines.push(cleanText(`${verb} ${playingActivity.name}${detail}`));
+    }
+
+    if (discordActivityLabel) {
+      discordActivityLabel.textContent = lines.length > 0 ? lines.join(' • ') : statusLabels[status] || 'Discord متصل';
+    }
+    if (discordIdLabel) {
+      discordIdLabel.textContent = u.username ? `@${cleanText(u.username)}` : cleanId;
+    }
+  } catch {
+    // Keep clean fallback Discord ID display
+  }
 }
 
 function stopAnimatedTitle() {
@@ -588,9 +776,35 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   const blurPx = touchMode ? 0 : Math.max(0, Math.min(MAX_CARD_BLUR_PX, Number(profile.profile_blur ?? 10)));
   const cardBaseRgb = profile.swap_box_colors ? '9, 9, 13' : '13, 13, 17';
 
+  // 4 Card Layouts (centered, split, minimal, banner) + 8 Font Families
+  const layout = String(profile.card_layout || 'centered').toLowerCase();
+  glassProfileCard.classList.remove('layout-centered', 'layout-split', 'layout-minimal', 'layout-banner');
+  glassProfileCard.classList.add(
+    ['centered', 'split', 'minimal', 'banner'].includes(layout) ? `layout-${layout}` : 'layout-centered'
+  );
+
+  const fontKey = String(profile.font_family || 'ibm_plex').toLowerCase();
+  glassProfileCard.style.fontFamily = PROFILE_FONT_MAP[fontKey] || PROFILE_FONT_MAP.ibm_plex;
+
+  if (profileBannerWrap && profileBannerImg) {
+    if (layout === 'banner') {
+      const safeBanner = sanitizeMediaAssetUrl(profile.banner_url || profile.background_url || '');
+      if (safeBanner && !/\.(mp4|webm)(\?|$)/i.test(safeBanner)) {
+        profileBannerImg.src = safeBanner;
+        profileBannerImg.classList.remove('hidden');
+      } else {
+        profileBannerImg.src = '';
+        profileBannerImg.classList.add('hidden');
+      }
+      profileBannerWrap.classList.remove('hidden');
+    } else {
+      profileBannerWrap.classList.add('hidden');
+    }
+  }
+
   glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
   glassProfileCard.style.setProperty('--profile-blur', `${blurPx}px`);
-  if (touchMode || blurPx === 0) {
+  if (touchMode || blurPx === 0 || layout === 'minimal') {
     glassProfileCard.style.backdropFilter = 'none';
     glassProfileCard.style.webkitBackdropFilter = 'none';
   } else {
@@ -598,16 +812,21 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     glassProfileCard.style.webkitBackdropFilter = `blur(${blurPx}px)`;
   }
 
-  if (profile.enable_gradient) {
+  if (layout === 'minimal') {
+    glassProfileCard.style.background = 'transparent';
+    glassProfileCard.style.backgroundColor = 'transparent';
+    glassProfileCard.style.borderColor = 'transparent';
+  } else if (profile.enable_gradient) {
     glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
       accent,
       touchMode ? 0.14 : opacityRatio * 0.24
     )}, rgba(${cardBaseRgb}, ${opacityRatio}))`;
+    glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
   } else {
     glassProfileCard.style.background = '';
     glassProfileCard.style.backgroundColor = `rgba(${cardBaseRgb}, ${opacityRatio})`;
+    glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
   }
-  glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
 
   avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.14)';
   avatarInner.replaceChildren();
@@ -663,24 +882,35 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy');
-  profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
+  const activeNameEffect = String(profile.name_effect || profile.username_effect || 'none').toLowerCase();
+  stopTypewriterEffect();
+  profileDisplayName.classList.remove(
+    'vex-name-rgb',
+    'vex-name-glitch',
+    'vex-name-gold',
+    'vex-name-shimmer',
+    'typewriter-active'
+  );
   profileDisplayName.style.color = textColor;
-  if (profile.glow_username || profile.username_effect === 'glow') {
+  if (profile.glow_username || activeNameEffect === 'glow') {
     profileDisplayName.style.textShadow = `0 0 12px ${hexToRgba(accent, 0.65)}`;
   } else {
     profileDisplayName.style.textShadow = 'none';
   }
 
-  if (profile.username_effect === 'rgb') {
+  if (activeNameEffect === 'rgb') {
     profileDisplayName.classList.add('vex-name-rgb');
     profileDisplayName.textContent = displayName;
-  } else if (profile.username_effect === 'glitch') {
+  } else if (activeNameEffect === 'glitch') {
     profileDisplayName.classList.add('vex-name-glitch');
     profileDisplayName.textContent = displayName;
-  } else if (profile.username_effect === 'gold') {
+  } else if (activeNameEffect === 'gold') {
     profileDisplayName.classList.add('vex-name-gold');
     profileDisplayName.textContent = displayName;
-  } else if (profile.username_effect === 'typewriter') {
+  } else if (activeNameEffect === 'shimmer') {
+    profileDisplayName.classList.add('vex-name-shimmer');
+    profileDisplayName.textContent = displayName;
+  } else if (activeNameEffect === 'typewriter') {
     startTypewriterEffect(profileDisplayName, displayName);
   } else {
     profileDisplayName.textContent = displayName;
@@ -718,7 +948,16 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     }
   }
 
-  profileBioText.textContent = cleanText(profile.bio || '');
+  // Static or Multi-Line Typewriter Bio
+  const rawBio = cleanText(profile.bio || '');
+  stopAnimatedBio();
+  if (profile.animated_bio && rawBio) {
+    startAnimatedBio(profileBioText, rawBio);
+  } else {
+    profileBioText.classList.remove('typewriter-active');
+    profileBioText.textContent = rawBio;
+  }
+
   if (profile.location) {
     profileLocationText.textContent = cleanText(profile.location);
     profileLocationRow.classList.remove('hidden');
@@ -726,12 +965,13 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     profileLocationRow.classList.add('hidden');
   }
 
+  // Live Discord Presence Card via Lanyard API
   if (profile.discord_id) {
-    discordIdLabel.textContent = cleanText(profile.discord_id);
+    if (discordIdLabel) discordIdLabel.textContent = cleanText(profile.discord_id);
+    if (discordUsernameLabel) discordUsernameLabel.textContent = 'Discord متصل';
+    if (discordActivityLabel) discordActivityLabel.textContent = 'جارٍ جلب الحالة المباشرة...';
     discordPresenceCard.classList.remove('hidden');
-  } else if (profile.discord_presence) {
-    discordIdLabel.textContent = 'الحالة النشطة متاحة عبر Discord';
-    discordPresenceCard.classList.remove('hidden');
+    void hydrateLanyardDiscordPresence(profile.discord_id);
   } else {
     discordPresenceCard.classList.add('hidden');
   }
@@ -749,7 +989,16 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   applyBackgroundEffect(profile.bg_effect, effectColor);
   setupClickToEnter(profile, isFreshResponse);
 
+  // Links: Icon Mode (guns.lol) OR Full Card Mode (fakecrime.bio)
+  const linksStyle = String(profile.links_style || 'icons').toLowerCase();
   socialIconsRow.replaceChildren();
+  if (linksStyle === 'cards') {
+    socialIconsRow.className = 'mt-[24px] mb-[8px] w-full flex flex-col gap-2.5';
+  } else {
+    socialIconsRow.className =
+      'mt-[28px] mb-[8px] px-[15px] w-full flex flex-wrap items-center justify-center gap-x-[10px] gap-y-[12px]';
+  }
+
   let visibleLinkIndex = 0;
 
   for (const link of links) {
@@ -762,25 +1011,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       ? iconColor
       : link.icon_color || iconColor;
 
-    const iconLink = document.createElement('a');
-    iconLink.href = safeHref;
-    iconLink.target = '_blank';
-    iconLink.rel = 'noopener noreferrer';
-    iconLink.title = String(link.title || '');
-    iconLink.className = 'guns-social-icon';
-    if (profile.glow_socials) {
-      iconLink.style.boxShadow = `0 0 8px ${hexToRgba(effectiveIconColor, 0.32)}`;
-    }
-    iconLink.appendChild(
-      createBioIconElement(
-        link.icon_type || 'simple_icon',
-        link.icon_value || link.platform_slug || 'link',
-        effectiveIconColor,
-        link.title,
-        'w-[34px] h-[34px]'
-      )
-    );
-    iconLink.addEventListener('click', () => {
+    const recordClick = () => {
       if (isLikelyBot()) return;
       void getVisitorHash().then((visitorHash) =>
         supabase.rpc('record_verified_click', {
@@ -789,8 +1020,92 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
           p_visitor_hash: visitorHash,
         })
       );
-    });
-    socialIconsRow.appendChild(iconLink);
+    };
+
+    if (linksStyle === 'cards') {
+      const cardLink = document.createElement('a');
+      cardLink.href = safeHref;
+      cardLink.target = '_blank';
+      cardLink.rel = 'noopener noreferrer';
+      cardLink.className = 'vex-link-card';
+      cardLink.addEventListener('click', recordClick);
+
+      const rightSide = document.createElement('div');
+      rightSide.className = 'flex items-center gap-3 min-w-0';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className =
+        'w-9 h-9 rounded-lg bg-white/[0.05] border border-white/[0.08] grid place-items-center shrink-0';
+      iconWrap.appendChild(
+        createBioIconElement(
+          link.icon_type || 'simple_icon',
+          link.icon_value || link.platform_slug || 'link',
+          effectiveIconColor,
+          link.title,
+          'w-5 h-5'
+        )
+      );
+
+      const metaCol = document.createElement('div');
+      metaCol.className = 'min-w-0';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'flex items-center gap-2';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'text-sm font-semibold text-[#fafafa] truncate';
+      titleEl.textContent = cleanText(link.title || 'رابط');
+      titleRow.appendChild(titleEl);
+
+      if (link.badge_text) {
+        const bPill = document.createElement('span');
+        bPill.className =
+          'px-2 py-0.5 rounded bg-[#f43f5e]/15 border border-[#f43f5e]/30 text-[#f43f5e] text-[10px] font-semibold shrink-0';
+        bPill.textContent = cleanText(link.badge_text);
+        titleRow.appendChild(bPill);
+      }
+
+      metaCol.appendChild(titleRow);
+
+      if (link.description) {
+        const descEl = document.createElement('div');
+        descEl.className = 'text-xs text-[#8e8e9a] truncate mt-0.5';
+        descEl.textContent = cleanText(link.description);
+        metaCol.appendChild(descEl);
+      }
+
+      rightSide.appendChild(iconWrap);
+      rightSide.appendChild(metaCol);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'text-xs text-[#8e8e9a] shrink-0';
+      arrow.textContent = '↗';
+
+      cardLink.appendChild(rightSide);
+      cardLink.appendChild(arrow);
+      socialIconsRow.appendChild(cardLink);
+    } else {
+      const iconLink = document.createElement('a');
+      iconLink.href = safeHref;
+      iconLink.target = '_blank';
+      iconLink.rel = 'noopener noreferrer';
+      iconLink.title = String(link.title || '');
+      iconLink.className = 'guns-social-icon';
+      if (profile.glow_socials) {
+        iconLink.style.boxShadow = `0 0 8px ${hexToRgba(effectiveIconColor, 0.32)}`;
+      }
+      iconLink.appendChild(
+        createBioIconElement(
+          link.icon_type || 'simple_icon',
+          link.icon_value || link.platform_slug || 'link',
+          effectiveIconColor,
+          link.title,
+          'w-[34px] h-[34px]'
+        )
+      );
+      iconLink.addEventListener('click', recordClick);
+      socialIconsRow.appendChild(iconLink);
+    }
   }
 }
 

@@ -1242,6 +1242,145 @@ html.vex-custom-cursor-active [role='button'] {
   animation: vex-rgb-flow 4.5s ease-in-out infinite;
 }
 
+.vex-name-shimmer {
+  background: linear-gradient(110deg, #a1a1aa 20%, #ffffff 48%, #f43f5e 52%, #a1a1aa 80%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: vex-rgb-flow 3.2s linear infinite;
+}
+
+/* =========================================================
+   4 PROFILE CARD LAYOUTS (GUNS.LOL + FAKECRIME.BIO)
+   ========================================================= */
+
+.guns-profile-card.layout-minimal {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.guns-profile-card.layout-banner {
+  padding-top: 0 !important;
+  overflow: hidden;
+}
+
+.vex-profile-banner {
+  width: calc(100% + 44px);
+  margin-inline: -22px;
+  height: 148px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.24), rgba(13, 13, 17, 0.95) 65%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vex-profile-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vex-profile-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(13, 13, 17, 0.72) 100%);
+  pointer-events: none;
+}
+
+.guns-profile-card.layout-banner #avatarOuterWrap {
+  margin-top: -58px;
+  z-index: 15;
+}
+
+.guns-profile-card.layout-split .vex-profile-content {
+  align-items: stretch;
+  text-align: right;
+}
+
+.guns-profile-card.layout-split .vex-profile-header-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  text-align: right;
+}
+
+.guns-profile-card.layout-split #avatarOuterWrap {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+}
+
+.guns-profile-card.layout-split #avatarRing {
+  width: 88px;
+  height: 88px;
+}
+
+.guns-profile-card.layout-split .vex-profile-identity-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+
+.guns-profile-card.layout-split #profileBadgesPill {
+  margin-inline: 0;
+  justify-content: flex-start;
+}
+
+.guns-profile-card.layout-split #profileBioText,
+.guns-profile-card.layout-split #profileLocationRow {
+  max-width: 100%;
+}
+
+.guns-profile-card.layout-split #socialIconsRow {
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+
+/* Full-Width Link Cards Mode (fakecrime.bio style) */
+.vex-link-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: right;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.vex-link-card:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(244, 63, 94, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Lanyard Live Discord Presence Status Colors */
+.vex-discord-status-online {
+  background-color: #10b981;
+}
+.vex-discord-status-idle {
+  background-color: #f59e0b;
+}
+.vex-discord-status-dnd {
+  background-color: #f43f5e;
+}
+.vex-discord-status-offline {
+  background-color: #71717a;
+}
+
 /* =========================================================
    MOBILE / TABLET / TOUCH HARDWARE PROTECTION (BRAVE ANDROID)
    ========================================================= */
