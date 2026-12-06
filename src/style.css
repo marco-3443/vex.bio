@@ -1138,7 +1138,81 @@ input[type='range'].vex-range::-webkit-slider-thumb:hover {
   contain: layout style paint;
 }
 
+/* Fullscreen Profile Background & Cinematic Contrast Scrim */
+.vex-profile-view {
+  isolation: isolate;
+  background-color: transparent;
+}
+
+#profileBgLayer,
+.vex-profile-bg-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  background-color: #070709;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vex-profile-bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+}
+
+#profileBgScrim,
+.vex-profile-bg-scrim {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(7, 7, 9, 0.25) 0%, rgba(7, 7, 9, 0.72) 100%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Precision Circular Avatar (96px x 96px) + Balanced Decoration Layer */
+.avatar-wrapper {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+#profileAvatar,
+.avatar-circle-container {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #0d0d11;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  display: grid;
+  place-items: center;
+}
+
+#profileAvatar img,
+.avatar-wrapper .avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: 50%;
+}
+
 .avatar-decoration-layer {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  pointer-events: none;
   transform: translateZ(0);
   backface-visibility: hidden;
   contain: layout style paint;
@@ -1294,7 +1368,7 @@ html.vex-custom-cursor-active [role='button'] {
 }
 
 .guns-profile-card.layout-banner #avatarOuterWrap {
-  margin-top: -58px;
+  margin-top: -48px;
   z-index: 15;
 }
 
@@ -1312,15 +1386,16 @@ html.vex-custom-cursor-active [role='button'] {
   text-align: right;
 }
 
-.guns-profile-card.layout-split #avatarOuterWrap {
-  width: 88px;
-  height: 88px;
+.guns-profile-card.layout-split #avatarOuterWrap,
+.guns-profile-card.layout-split #profileAvatar {
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
 }
 
 .guns-profile-card.layout-split #avatarRing {
-  width: 88px;
-  height: 88px;
+  width: 100%;
+  height: 100%;
 }
 
 .guns-profile-card.layout-split .vex-profile-identity-meta {

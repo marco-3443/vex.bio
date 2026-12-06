@@ -51,8 +51,8 @@ const leaderboardTableBody = document.getElementById('leaderboardTableBody');
 const landingTemplatesGrid = document.getElementById('landingTemplatesGrid');
 
 const profileBody = document.getElementById('profileBody');
-const bgMediaLayer = document.getElementById('bgMediaLayer');
-const bgMediaImg = document.getElementById('bgMediaImg');
+const profileBgLayer = document.getElementById('profileBgLayer');
+const profileBgScrim = document.getElementById('profileBgScrim');
 const bgMediaVideo = document.getElementById('bgMediaVideo');
 const bgEffectsCanvas = document.getElementById('bgEffectsCanvas');
 const topCtaBtn = document.getElementById('topCtaBtn');
@@ -63,6 +63,7 @@ const profileBannerWrap = document.getElementById('profileBannerWrap');
 const profileBannerImg = document.getElementById('profileBannerImg');
 const clickToEnterOverlay = document.getElementById('clickToEnterOverlay');
 const clickToEnterText = document.getElementById('clickToEnterText');
+const profileAvatar = document.getElementById('profileAvatar');
 const avatarRing = document.getElementById('avatarRing');
 const avatarInner = document.getElementById('avatarInner');
 const discordDecorationRing = document.getElementById('discordDecorationRing');
@@ -754,20 +755,42 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   const safeBgMedia = sanitizeMediaAssetUrl(profile.background_url || '');
+  if (profileBgLayer) {
+    profileBgLayer.style.backgroundColor = bgColor || '#070709';
+  }
   if (safeBgMedia) {
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBgMedia);
     if (isVideo) {
-      bgMediaVideo.src = safeBgMedia;
-      bgMediaVideo.classList.remove('hidden');
-      bgMediaImg.classList.add('hidden');
+      if (profileBgLayer) profileBgLayer.style.backgroundImage = 'none';
+      if (bgMediaVideo) {
+        bgMediaVideo.src = safeBgMedia;
+        bgMediaVideo.classList.remove('hidden');
+      }
     } else {
-      bgMediaImg.src = safeBgMedia;
-      bgMediaImg.classList.remove('hidden');
+      if (bgMediaVideo) {
+        bgMediaVideo.pause();
+        bgMediaVideo.removeAttribute('src');
+        bgMediaVideo.load();
+        bgMediaVideo.classList.add('hidden');
+      }
+      if (profileBgLayer) {
+        const escapedBgUrl = safeBgMedia.replace(/"/g, '%22').replace(/\)/g, '%29');
+        profileBgLayer.style.backgroundImage = `url("${escapedBgUrl}")`;
+      }
+    }
+    if (profileBgScrim) profileBgScrim.classList.remove('hidden');
+  } else {
+    if (profileBgLayer) {
+      profileBgLayer.style.backgroundImage = 'none';
+      profileBgLayer.style.backgroundColor = bgColor || '#070709';
+    }
+    if (bgMediaVideo) {
+      bgMediaVideo.pause();
+      bgMediaVideo.removeAttribute('src');
+      bgMediaVideo.load();
       bgMediaVideo.classList.add('hidden');
     }
-  } else {
-    bgMediaImg.classList.add('hidden');
-    bgMediaVideo.classList.add('hidden');
+    if (profileBgScrim) profileBgScrim.classList.add('hidden');
   }
 
   const opacityRatio = touchMode
@@ -828,7 +851,9 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     glassProfileCard.style.borderColor = 'rgba(255, 255, 255, 0.09)';
   }
 
-  avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+  if (profileAvatar) {
+    profileAvatar.style.borderColor = 'rgba(255, 255, 255, 0.12)';
+  }
   avatarInner.replaceChildren();
   const safeAvatar = sanitizeMediaAssetUrl(profile.avatar_url || '');
   if (safeAvatar) {
@@ -838,7 +863,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     img.loading = 'eager';
     img.setAttribute('fetchpriority', 'high');
     img.decoding = 'async';
-    img.className = 'w-full h-full object-cover';
+    img.className = 'avatar-img w-full h-full object-cover object-center block rounded-full';
     avatarInner.appendChild(img);
   } else {
     const span = document.createElement('span');
@@ -858,8 +883,8 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
 
     const layer = document.createElement('div');
     layer.className = isSvgDataUri
-      ? 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated'
-      : 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-pulse';
+      ? 'w-full h-full pointer-events-none vex-decoration-animated'
+      : 'w-full h-full pointer-events-none vex-decoration-pulse';
 
     const decImg = document.createElement('img');
     decImg.src = staticImgSrc;

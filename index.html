@@ -547,7 +547,7 @@
     </div>
 
     <!-- ==================== PUBLIC PROFILE VIEW (OBSIDIAN GLASS CARD) ==================== -->
-    <div id="profileView" class="hidden min-h-screen relative flex flex-col vex-dot-canvas">
+    <div id="profileView" class="hidden min-h-screen relative flex flex-col vex-profile-view">
       <!-- Click to Enter Splash Overlay -->
       <div id="clickToEnterOverlay" class="hidden guns-click-overlay" role="button" tabindex="0">
         <span
@@ -558,17 +558,12 @@
         </span>
       </div>
 
-      <!-- Fullscreen Background Media Layer -->
-      <div id="bgMediaLayer" class="fixed inset-0 w-screen h-screen z-0 pointer-events-none overflow-hidden">
-        <img id="bgMediaImg" src="" alt="" class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover" />
-        <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden fixed w-[112%] h-[112%] -left-[6%] -top-[6%] object-cover"></video>
-        <div id="bgDimOverlay" class="absolute inset-0 bg-[#070709]/45"></div>
-        <div
-          aria-hidden="true"
-          class="pointer-events-none fixed left-0 right-0 bottom-0 h-[175px]"
-          style="background: linear-gradient(0deg, rgba(7, 7, 9, 0.9), rgba(7, 7, 9, 0.52) 70%, transparent);"
-        ></div>
+      <!-- Fullscreen Background Layer -->
+      <div id="profileBgLayer" class="vex-profile-bg-layer" aria-hidden="true">
+        <video id="bgMediaVideo" autoplay loop muted playsinline class="hidden vex-profile-bg-video"></video>
       </div>
+      <!-- Cinematic Contrast Scrim -->
+      <div id="profileBgScrim" class="hidden vex-profile-bg-scrim" aria-hidden="true"></div>
 
       <!-- Canvas Effects Layer (Legacy hook, kept hidden by default) -->
       <canvas id="bgEffectsCanvas" class="fixed inset-0 z-[1] pointer-events-none hidden"></canvas>
@@ -598,19 +593,18 @@
           <div class="vex-profile-content flex flex-col items-center text-center">
             <!-- Header Group (Stacked in Centered/Minimal/Banner, Horizontal Row in Split Layout) -->
             <div class="vex-profile-header-group flex flex-col items-center">
-              <!-- 1. Circular Avatar (118px x 118px) + Optional Decoration Ring -->
-              <div id="avatarOuterWrap" class="relative w-[118px] h-[118px]">
-                <div
-                  id="avatarRing"
-                  class="w-[118px] h-[118px] rounded-full bg-[#0d0d11] border border-white/[0.14] shadow-2xl overflow-hidden grid place-items-center"
-                >
-                  <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
-                    <span class="text-3xl font-bold text-[#fafafa]">V</span>
+              <!-- 1. Circular Avatar (96px x 96px) + Optional Decoration Ring -->
+              <div id="avatarOuterWrap" class="avatar-wrapper relative">
+                <div id="profileAvatar" class="avatar-circle-container">
+                  <div id="avatarRing" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
+                    <div id="avatarInner" class="w-full h-full rounded-full overflow-hidden grid place-items-center">
+                      <span class="text-3xl font-bold text-[#fafafa]">V</span>
+                    </div>
                   </div>
                 </div>
                 <div
                   id="discordDecorationRing"
-                  class="hidden absolute -inset-[14%] w-[128%] h-[128%] rounded-full border-2 border-dashed pointer-events-none z-10"
+                  class="hidden avatar-decoration-layer rounded-full border-2 border-dashed pointer-events-none z-10"
                 ></div>
               </div>
 

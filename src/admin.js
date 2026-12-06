@@ -433,7 +433,11 @@ function renderAssetPreviews() {
     emptyBackgroundState.classList.add('hidden');
     if (clearBgBtn) clearBgBtn.classList.remove('hidden');
   } else {
+    previewBackgroundImg.removeAttribute('src');
     previewBackgroundImg.classList.add('hidden');
+    previewBackgroundVideo.pause();
+    previewBackgroundVideo.removeAttribute('src');
+    previewBackgroundVideo.load();
     previewBackgroundVideo.classList.add('hidden');
     emptyBackgroundState.classList.remove('hidden');
     if (clearBgBtn) clearBgBtn.classList.add('hidden');
@@ -447,6 +451,7 @@ function renderAssetPreviews() {
     emptyAvatarState.classList.add('hidden');
     if (clearAvatarBtn) clearAvatarBtn.classList.remove('hidden');
   } else {
+    previewAvatarImg.removeAttribute('src');
     previewAvatarWrap.classList.add('hidden');
     emptyAvatarState.classList.remove('hidden');
     if (clearAvatarBtn) clearAvatarBtn.classList.add('hidden');
@@ -504,6 +509,7 @@ function bindAssetUpload(fileInput, kind, columnName, folder, label) {
       if (error) throw error;
       if (currentProfile) currentProfile[columnName] = publicUrl;
       invalidateProfileCache(currentProfile?.username);
+      updateAdminLivePreview();
       showToast(`تم رفع وحفظ ${label} بنجاح ✓`);
     } catch (err) {
       showToast(err.message || `فشل رفع ${label}`, 'error');
@@ -568,28 +574,56 @@ document.querySelectorAll('[data-clear-asset]').forEach((btn) => {
       decoration: 'avatar_decoration',
     };
     const col = colMap[kind];
-    if (!col) return;
-    assetUrls[kind] = '';
-    if (kind === 'decoration' && inputDecorationUrl) {
-      inputDecorationUrl.value = '';
-    }
-    renderAssetPreviews();
-    const updatePatch = { [col]: null, updated_at: new Date().toISOString() };
-    if (kind === 'decoration') {
-      updatePatch.use_discord_decoration = false;
-      chkUseDiscordDecoration.checked = false;
-    }
-    const { error } = await supabase
-      .from('profiles')
-      .update(updatePatch)
-      .eq('id', currentUser.id);
-    if (!error) {
+    if (!col || !currentUser) return;
+    btn.disabled = true;
+    try {
+      const updatePatch = { [col]: null, updated_at: new Date().toISOString() };
+      if (kind === 'background') {
+        updatePatch.bg_color = '#070709';
+      }
+      if (kind === 'decoration') {
+        updatePatch.use_discord_decoration = false;
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update(updatePatch)
+        .eq('id', currentUser.id);
+
+      if (error) {
+        showToast(error.message || 'تعذر حذف الملف من قاعدة البيانات', 'error');
+        return;
+      }
+
+      assetUrls[kind] = '';
+      if (kind === 'background') {
+        if (colBgPicker) colBgPicker.value = '#070709';
+        if (colBgHex) colBgHex.value = '#070709';
+      }
+      if (kind === 'decoration') {
+        if (inputDecorationUrl) inputDecorationUrl.value = '';
+        if (chkUseDiscordDecoration) chkUseDiscordDecoration.checked = false;
+      }
+
       if (currentProfile) {
         currentProfile[col] = null;
+        if (kind === 'background') currentProfile.bg_color = '#070709';
         if (kind === 'decoration') currentProfile.use_discord_decoration = false;
       }
+
+      renderAssetPreviews();
       invalidateProfileCache(currentProfile?.username);
-      showToast('تمت الإزالة ✓');
+      updateAdminLivePreview();
+
+      if (kind === 'background') {
+        showToast('تمت إزالة الخلفية وإعادة الخلفية الداكنة الافتراضية ✓');
+      } else if (kind === 'avatar') {
+        showToast('تمت إزالة الصورة الشخصية بنجاح ✓');
+      } else {
+        showToast('تمت الإزالة بنجاح ✓');
+      }
+    } finally {
+      btn.disabled = false;
     }
   });
 });
