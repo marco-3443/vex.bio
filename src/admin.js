@@ -235,7 +235,7 @@ let selectedIconType = 'simple_icon';
 let selectedIconValue = 'github';
 let selectedIconColor = '#e4e4e7';
 let selectedThemeId = DEFAULT_THEME_ID;
-let selectedBadges = ['early_supporter', 'creator'];
+let selectedBadges = [];
 let platformBadgesState = [];
 let grantTargetProfile = null;
 let grantTargetBadges = [];
@@ -1250,14 +1250,32 @@ function parseBadgeIconNode(iconSvg, color, sizePx = 18) {
   return span;
 }
 
+const PROTECTED_EXCLUSIVE_BADGE_IDS = new Set([
+  'founder',
+  'staff',
+  'verified',
+  'partner',
+  'developer',
+  'early_supporter',
+]);
+
+function isBadgeExclusive(badge) {
+  return Boolean(badge?.is_exclusive) || PROTECTED_EXCLUSIVE_BADGE_IDS.has(String(badge?.id || ''));
+}
+
 function getEffectiveBadgesList() {
-  if (platformBadgesState.length > 0) return platformBadgesState;
+  if (platformBadgesState.length > 0) {
+    return platformBadgesState.map((b) => ({
+      ...b,
+      is_exclusive: isBadgeExclusive(b),
+    }));
+  }
   return BADGE_CATALOG.map((b) => ({
     id: b.id,
     name: b.label,
     icon_svg: b.icon,
     color: '#f43f5e',
-    is_exclusive: b.id === 'verified',
+    is_exclusive: PROTECTED_EXCLUSIVE_BADGE_IDS.has(b.id),
   }));
 }
 
@@ -1268,12 +1286,13 @@ function renderBadgesGrid() {
 
   for (const b of catalog) {
     const active = selectedBadges.includes(b.id);
-    const locked = Boolean(b.is_exclusive) && !adminFlag;
+    const exclusive = isBadgeExclusive(b);
+    const locked = exclusive && !adminFlag;
 
     const label = document.createElement('label');
-    label.className = `flex items-center justify-between gap-2 rounded-2xl p-3.5 border ${
-      locked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
-    } ${active ? 'bg-[#18181c] border-[var(--accent)]' : 'bg-[#09090b] border-white/10'}`;
+    label.className = `flex items-center justify-between gap-2 rounded-lg p-3.5 border transition ${
+      locked ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'
+    } ${active ? 'bg-[#14141a] border-[#f43f5e]/50' : 'bg-[#0b0b0f] border-white/[0.07]'}`;
 
     const left = document.createElement('div');
     left.className = 'flex items-center gap-2.5 min-w-0';
@@ -1283,33 +1302,37 @@ function renderBadgesGrid() {
     textCol.className = 'min-w-0';
 
     const title = document.createElement('div');
-    title.className = 'text-xs font-black truncate';
+    title.className = 'text-xs font-semibold text-[#fafafa] truncate';
     title.textContent = b.name;
     textCol.appendChild(title);
 
-    if (b.is_exclusive) {
+    if (exclusive) {
       const tag = document.createElement('div');
-      tag.className = 'text-[10px] font-bold text-[#f43f5e]';
+      tag.className = 'text-[10px] font-medium text-[#f43f5e]';
       if (locked) {
         tag.textContent =
           b.id === 'early_supporter'
             ? '🔒 حصرية — لأول 10 أعضاء في المنصة'
-            : '🔒 حصرية — تُمنح من الإدارة';
+            : '🔒 حصرية — تُمنح من المؤسس فقط';
       } else {
-        tag.textContent = '👑 حصرية';
+        tag.textContent = '👑 حصرية (صلاحية المؤسس)';
       }
       textCol.appendChild(tag);
     }
 
     left.appendChild(textCol);
 
+    const toggleWrap = document.createElement('span');
+    toggleWrap.className = 'vex-toggle';
     const chk = document.createElement('input');
     chk.type = 'checkbox';
     chk.checked = active;
     chk.disabled = locked;
-    chk.className = 'accent-[#dc2626] shrink-0';
     chk.addEventListener('change', () => {
-      if (locked) return;
+      if (locked) {
+        chk.checked = active;
+        return;
+      }
       if (chk.checked) {
         if (!selectedBadges.includes(b.id)) selectedBadges.push(b.id);
       } else {
@@ -1317,9 +1340,13 @@ function renderBadgesGrid() {
       }
       renderBadgesGrid();
     });
+    const track = document.createElement('span');
+    track.className = 'vex-toggle-track';
+    toggleWrap.appendChild(chk);
+    toggleWrap.appendChild(track);
 
     label.appendChild(left);
-    label.appendChild(chk);
+    label.appendChild(toggleWrap);
     badgesToggleGrid.appendChild(label);
   }
 
@@ -1378,9 +1405,41 @@ async function loadFounderMembers() {
       left.appendChild(title);
       left.appendChild(meta);
 
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'flex items-center gap-2 shrink-0';
+
+      const badgesBtn = document.createElement('button');
+      badgesBtn.type = 'button';
+      badgesBtn.className = 'px-3 py-1.5 rounded-lg bg-[#f43f5e]/12 hover:bg-[#f43f5e]/22 border border-[#f43f5e]/30 text-[11px] font-semibold text-[#f43f5e] cursor-pointer transition';
+      badgesBtn.textContent = 'إدارة شارات العضو';
+      badgesBtn.addEventListener('click', async () => {
+        if (!isAdminUser(currentUser)) return;
+        const { data: targetData, error: targetErr } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, badges')
+          .eq('id', m.id)
+          .maybeSingle();
+        if (targetErr || !targetData) {
+          showToast('تعذر تحميل شارات العضو', 'error');
+          return;
+        }
+        grantTargetProfile = targetData;
+        grantTargetBadges = Array.isArray(targetData.badges) ? [...targetData.badges] : [];
+        if (grantSearchUsername) grantSearchUsername.value = targetData.username || '';
+        if (grantTargetHeader) {
+          grantTargetHeader.textContent = `${targetData.display_name || targetData.username} (@${targetData.username})`;
+        }
+        if (grantTargetResult) grantTargetResult.classList.remove('hidden');
+        renderGrantUserBadgesGrid();
+        switchScreen('badges');
+        if (grantTargetResult) {
+          grantTargetResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+
       const pickBtn = document.createElement('button');
       pickBtn.type = 'button';
-      pickBtn.className = 'px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-black text-zinc-200 cursor-pointer';
+      pickBtn.className = 'px-3 py-1.5 rounded-lg bg-[#0b0b0f] hover:bg-[#1c1c22] border border-white/[0.09] text-[11px] font-medium text-[#fafafa] cursor-pointer transition';
       pickBtn.textContent = 'تعديل الرقم';
       pickBtn.addEventListener('click', () => {
         if (founderSerialUserSelect) founderSerialUserSelect.value = m.id;
@@ -1390,8 +1449,11 @@ async function loadFounderMembers() {
         }
       });
 
+      actionsWrap.appendChild(badgesBtn);
+      actionsWrap.appendChild(pickBtn);
+
       row.appendChild(left);
-      row.appendChild(pickBtn);
+      row.appendChild(actionsWrap);
       founderMembersList.appendChild(row);
     }
   }
@@ -1717,16 +1779,22 @@ if (btnSaveGrantedBadges) {
 }
 
 btnSaveBadges.addEventListener('click', async () => {
-  const exclusiveIds = new Set(
-    getEffectiveBadgesList()
-      .filter((b) => b.is_exclusive)
-      .map((b) => b.id)
-  );
+  const exclusiveIds = new Set([
+    ...PROTECTED_EXCLUSIVE_BADGE_IDS,
+    ...getEffectiveBadgesList()
+      .filter((b) => isBadgeExclusive(b))
+      .map((b) => b.id),
+  ]);
   const existingProfileBadges = Array.isArray(currentProfile?.badges) ? currentProfile.badges : [];
   const adminFlag = isAdminUser(currentUser);
   const finalBadges = adminFlag
-    ? selectedBadges
-    : selectedBadges.filter((id) => !exclusiveIds.has(id) || existingProfileBadges.includes(id));
+    ? Array.from(new Set(selectedBadges))
+    : Array.from(
+        new Set([
+          ...selectedBadges.filter((id) => !exclusiveIds.has(id)),
+          ...existingProfileBadges.filter((id) => exclusiveIds.has(id)),
+        ])
+      );
 
   const { data, error } = await supabase
     .from('profiles')
@@ -2079,7 +2147,7 @@ async function loadUserProfile() {
   syncClickToEnterVisibility();
 
   selectedThemeId = p.theme_id || DEFAULT_THEME_ID;
-  selectedBadges = Array.isArray(p.badges) ? [...p.badges] : ['creator'];
+  selectedBadges = Array.isArray(p.badges) ? [...p.badges] : [];
   invalidateProfileCache(p.username);
   inputDiscordId.value = p.discord_id || '';
   inputLanguage.value = p.language || 'ar';
