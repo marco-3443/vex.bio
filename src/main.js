@@ -27,8 +27,22 @@ const navStartLink = document.getElementById('navStartLink');
 const navStartLabel = document.getElementById('navStartLabel');
 const claimUsernameForm = document.getElementById('claimUsernameForm');
 const claimUsernameInput = document.getElementById('claimUsernameInput');
+
+const heroPreviewAvatarImg = document.getElementById('heroPreviewAvatarImg');
+const heroPreviewAvatarSkeleton = document.getElementById('heroPreviewAvatarSkeleton');
+const heroPreviewDecorationRing = document.getElementById('heroPreviewDecorationRing');
+const previewName = document.getElementById('previewName');
+const previewBadgesPill = document.getElementById('previewBadgesPill');
 const previewHandle = document.getElementById('previewHandle');
+const previewSerialBadge = document.getElementById('previewSerialBadge');
+const previewBio = document.getElementById('previewBio');
+const previewViewsCount = document.getElementById('previewViewsCount');
+const previewUrlLink = document.getElementById('previewUrlLink');
 const previewUrlText = document.getElementById('previewUrlText');
+const previewSocialLinks = document.getElementById('previewSocialLinks');
+const previewLiveBtn = document.getElementById('previewLiveBtn');
+const footerFounderLink = document.getElementById('footerFounderLink');
+
 const landingUsersCount = document.getElementById('landingUsersCount');
 const landingViewsCount = document.getElementById('landingViewsCount');
 const topVisitedSpotlight = document.getElementById('topVisitedSpotlight');
@@ -67,6 +81,7 @@ let typewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
 let splashDismissed = false;
+let founderHeroUsername = 'wessam_alghamdy';
 
 function isTouchDevice() {
   if (typeof window === 'undefined' || !window.matchMedia) return true;
@@ -375,7 +390,6 @@ function cloneSafeSvgChildren(sourceEl, targetEl) {
   }
 }
 
-// Strip all SMIL <animateTransform> / <animate> tags from an SVG data URI and return a static rasterizable data URI for <img>
 function sanitizeStaticSvgDataUri(svgDataUri) {
   try {
     const commaIdx = svgDataUri.indexOf(',');
@@ -493,7 +507,6 @@ function cleanupCustomCursor() {
   }
 }
 
-// Event-Driven Custom Cursor (Desktop Mouse Only, 0% CPU when mouse is stationary)
 function initCustomCursor(cursorUrl) {
   cleanupCustomCursor();
   const safeCursor = sanitizeMediaAssetUrl(cursorUrl || '');
@@ -630,7 +643,6 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     avatarInner.appendChild(span);
   }
 
-  // Static <img> decoration (SMIL stripped) rotated ONLY via GPU compositor CSS transform on outer wrapper
   discordDecorationRing.replaceChildren();
   const safeDecoration = sanitizeMediaAssetUrl(profile.avatar_decoration || '');
   if (safeDecoration) {
@@ -665,7 +677,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     discordDecorationRing.classList.add('hidden');
   }
 
-  const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy63');
+  const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy');
   profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
@@ -794,6 +806,140 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       );
     });
     socialIconsRow.appendChild(iconLink);
+  }
+}
+
+function renderFounderHeroCard(founder, founderLinks = [], platformBadges = []) {
+  if (!founder) return;
+
+  const uname = String(founder.username || 'wessam_alghamdy').trim();
+  founderHeroUsername = uname;
+  const profileHref = `${BASE}${encodeURIComponent(uname)}`;
+  const displayName = cleanText(founder.display_name || uname);
+  const serial = formatSerialCode(founder);
+  const views = Number(founder.views_count || 0).toLocaleString('en-US');
+
+  if (previewName) {
+    previewName.textContent = displayName;
+  }
+  if (previewHandle && !(claimUsernameInput && claimUsernameInput.value.trim())) {
+    previewHandle.textContent = `@${uname}`;
+  }
+  if (previewSerialBadge) {
+    previewSerialBadge.textContent = serial;
+  }
+  if (previewBio) {
+    previewBio.textContent = cleanText(
+      founder.bio || 'مؤسس منصة vex.bio — هويتك الرقمية وروابطك في صفحة واحدة.'
+    );
+  }
+  if (previewViewsCount) {
+    previewViewsCount.textContent = views;
+  }
+  if (previewUrlLink) {
+    previewUrlLink.href = profileHref;
+  }
+  if (previewUrlText && !(claimUsernameInput && claimUsernameInput.value.trim())) {
+    previewUrlText.textContent = `vex.bio/${uname}`;
+  }
+  if (previewLiveBtn) {
+    previewLiveBtn.href = profileHref;
+  }
+  if (footerFounderLink) {
+    footerFounderLink.href = profileHref;
+  }
+
+  // Real Founder Avatar
+  const safeAvatar = sanitizeMediaAssetUrl(founder.avatar_url || '');
+  if (heroPreviewAvatarImg && heroPreviewAvatarSkeleton) {
+    if (safeAvatar) {
+      heroPreviewAvatarImg.src = safeAvatar;
+      heroPreviewAvatarImg.alt = displayName;
+      heroPreviewAvatarImg.classList.remove('hidden');
+      heroPreviewAvatarSkeleton.classList.add('hidden');
+    } else {
+      heroPreviewAvatarImg.classList.add('hidden');
+      heroPreviewAvatarSkeleton.classList.remove('animate-pulse', 'hidden');
+      heroPreviewAvatarSkeleton.textContent = (displayName[0] || 'V').toUpperCase();
+    }
+  }
+
+  // Real Founder Avatar Decoration (SMIL-stripped static <img> + GPU CSS rotation)
+  if (heroPreviewDecorationRing) {
+    heroPreviewDecorationRing.replaceChildren();
+    const safeDecoration = sanitizeMediaAssetUrl(founder.avatar_decoration || '');
+    if (safeDecoration) {
+      const isSvgDataUri = safeDecoration.toLowerCase().startsWith('data:image/svg+xml');
+      const staticImgSrc = isSvgDataUri ? sanitizeStaticSvgDataUri(safeDecoration) : safeDecoration;
+      const layer = document.createElement('div');
+      layer.className = isSvgDataUri
+        ? 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-animated'
+        : 'w-full h-full pointer-events-none avatar-decoration-layer vex-decoration-pulse';
+
+      const decImg = document.createElement('img');
+      decImg.src = staticImgSrc;
+      decImg.alt = '';
+      decImg.decoding = 'async';
+      decImg.className = 'w-full h-full object-contain pointer-events-none select-none';
+      layer.appendChild(decImg);
+
+      heroPreviewDecorationRing.appendChild(layer);
+      heroPreviewDecorationRing.classList.remove('hidden');
+    } else {
+      heroPreviewDecorationRing.classList.add('hidden');
+    }
+  }
+
+  // Real Founder Badges
+  if (previewBadgesPill) {
+    previewBadgesPill.replaceChildren();
+    const badgeMap = new Map(
+      (Array.isArray(platformBadges) ? platformBadges : []).map((b) => [b.id, b])
+    );
+    const userBadges = Array.isArray(founder.badges) ? founder.badges : [];
+    for (const bid of userBadges.slice(0, 5)) {
+      const def = badgeMap.get(bid);
+      if (!def) continue;
+      const span = document.createElement('span');
+      span.title = String(def.name || bid);
+      span.className = 'inline-flex items-center justify-center';
+      span.appendChild(renderSafeBadgeSvg(def.icon_svg, def.color, 13));
+      previewBadgesPill.appendChild(span);
+    }
+    if (previewBadgesPill.childNodes.length > 0) {
+      previewBadgesPill.classList.remove('hidden');
+    } else {
+      previewBadgesPill.classList.add('hidden');
+    }
+  }
+
+  // Real Founder Social Links
+  if (previewSocialLinks) {
+    previewSocialLinks.replaceChildren();
+    const iconColor = founder.icon_color || '#f43f5e';
+    const validLinks = (Array.isArray(founderLinks) ? founderLinks : []).slice(0, 6);
+    for (const link of validLinks) {
+      const safeHref = sanitizeUrl(link.url);
+      if (!safeHref) continue;
+      const a = document.createElement('a');
+      a.href = safeHref;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = String(link.title || '');
+      a.className =
+        'w-7 h-7 rounded-lg border border-white/[0.09] bg-white/[0.02] hover:bg-[#1c1c22] hover:border-white/[0.15] inline-flex items-center justify-center transition';
+      const effectiveColor = founder.monochrome_icons ? iconColor : link.icon_color || iconColor;
+      a.appendChild(
+        createBioIconElement(
+          link.icon_type || 'simple_icon',
+          link.icon_value || link.platform_slug || 'link',
+          effectiveColor,
+          link.title,
+          'w-4 h-4'
+        )
+      );
+      previewSocialLinks.appendChild(a);
+    }
   }
 }
 
@@ -1164,13 +1310,12 @@ function initLandingInteractiveEffects() {
         previewHandle.textContent = `@${clean}`;
         previewUrlText.textContent = `vex.bio/${clean}`;
       } else {
-        previewHandle.textContent = '@wessam_alghamdy63';
-        previewUrlText.textContent = 'vex.bio/wessam_alghamdy63';
+        previewHandle.textContent = `@${founderHeroUsername}`;
+        previewUrlText.textContent = `vex.bio/${founderHeroUsername}`;
       }
     });
   }
 
-  // Skip leaderboard canvas completely on touch/mobile/tablet devices
   if (isTouchDevice()) return;
 
   const canvas = document.getElementById('rainCanvas');
@@ -1292,7 +1437,13 @@ async function initLandingPage() {
   void syncLandingNavbar();
 
   try {
-    const [{ data: allStats }, { data: topProfiles }, { data: templates }, { data: platformBadges }] = await Promise.all([
+    const [
+      { data: allStats },
+      { data: topProfiles },
+      { data: templates },
+      { data: platformBadges },
+      { data: founderByUid },
+    ] = await Promise.all([
       supabase.from('profiles').select('views_count'),
       supabase
         .from('profiles')
@@ -1306,7 +1457,38 @@ async function initLandingPage() {
         .order('uses_count', { ascending: false })
         .limit(4),
       supabase.from('platform_badges').select('id, name, icon_svg, color'),
+      supabase.from('profiles').select('*').eq('uid', 0).maybeSingle(),
     ]);
+
+    let founderProfile = founderByUid;
+    if (!founderProfile) {
+      const { data: founderBySerial } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('serial_code', 'VEX-0')
+        .maybeSingle();
+      founderProfile = founderBySerial || (Array.isArray(topProfiles) ? topProfiles[0] : null);
+    }
+
+    let founderLinks = [];
+    if (founderProfile?.id) {
+      const { data: fLinks } = await supabase
+        .from('bio_links')
+        .select('title, url, platform_slug, icon_type, icon_value, icon_color')
+        .eq('user_id', founderProfile.id)
+        .eq('is_visible', true)
+        .order('sort_order', { ascending: true })
+        .limit(6);
+      founderLinks = Array.isArray(fLinks) ? fLinks : [];
+    }
+
+    if (founderProfile) {
+      renderFounderHeroCard(
+        founderProfile,
+        founderLinks,
+        Array.isArray(platformBadges) ? platformBadges : []
+      );
+    }
 
     if (Array.isArray(allStats)) {
       const usersCount = allStats.length;
