@@ -9,6 +9,7 @@ import {
 } from './bioThemes.js';
 import {
   initSecurityShield,
+  sanitizeMediaAssetUrl,
   sanitizeUrl,
   verifyRuntimeManifest,
 } from './securityShield.js';
@@ -399,11 +400,11 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   profileBody.style.color = textColor;
 
   // Custom Cursor
-  const safeCursor = sanitizeUrl(profile.cursor_url || '');
+  const safeCursor = sanitizeMediaAssetUrl(profile.cursor_url || '');
   profileBody.style.cursor = safeCursor ? `url("${safeCursor}"), auto` : 'auto';
 
   // Fullscreen Background Media
-  const safeBgMedia = sanitizeUrl(profile.background_url || '');
+  const safeBgMedia = sanitizeMediaAssetUrl(profile.background_url || '');
   if (safeBgMedia) {
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBgMedia);
     if (isVideo) {
@@ -442,7 +443,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   // Avatar & Discord Decoration
   avatarRing.style.borderColor = 'rgba(255, 255, 255, 0.18)';
   avatarInner.replaceChildren();
-  const safeAvatar = sanitizeUrl(profile.avatar_url || '');
+  const safeAvatar = sanitizeMediaAssetUrl(profile.avatar_url || '');
   if (safeAvatar) {
     const img = document.createElement('img');
     img.src = safeAvatar;
@@ -459,7 +460,18 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     avatarInner.appendChild(span);
   }
 
-  if (profile.use_discord_decoration) {
+  discordDecorationRing.replaceChildren();
+  const safeDecoration = sanitizeMediaAssetUrl(profile.avatar_decoration || '');
+  if (safeDecoration) {
+    discordDecorationRing.style.borderStyle = 'none';
+    const decImg = document.createElement('img');
+    decImg.src = safeDecoration;
+    decImg.alt = '';
+    decImg.className = 'w-full h-full object-contain pointer-events-none';
+    discordDecorationRing.appendChild(decImg);
+    discordDecorationRing.classList.remove('hidden');
+  } else if (profile.use_discord_decoration) {
+    discordDecorationRing.style.borderStyle = 'dashed';
     discordDecorationRing.style.borderColor = accent;
     discordDecorationRing.classList.remove('hidden');
   } else {

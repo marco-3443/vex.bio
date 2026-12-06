@@ -16,6 +16,7 @@ import {
 import {
   createAdminNonce,
   initSecurityShield,
+  sanitizeMediaAssetUrl,
   sanitizeUrl,
 } from './securityShield.js';
 
@@ -362,9 +363,23 @@ const assetUrls = {
   cursor: '',
 };
 
+const btnToggleAdminStoreForm = document.getElementById('btnToggleAdminStoreForm');
+const adminAddStorePanel = document.getElementById('adminAddStorePanel');
+const btnSaveCurrentAsStoreTemplate = document.getElementById('btnSaveCurrentAsStoreTemplate');
+const adminCreateStoreItemForm = document.getElementById('adminCreateStoreItemForm');
+const storeNewTitle = document.getElementById('storeNewTitle');
+const storeNewCategory = document.getElementById('storeNewCategory');
+const storeNewFile = document.getElementById('storeNewFile');
+const storeCategoryFilters = document.getElementById('storeCategoryFilters');
+const storeSearchInput = document.getElementById('storeSearchInput');
+const storeItemsGrid = document.getElementById('storeItemsGrid');
+
+let storeItemsState = [];
+let activeStoreCategory = 'all';
+
 function renderAssetPreviews() {
   const clearBgBtn = document.querySelector('[data-clear-asset="background"]');
-  const safeBg = sanitizeUrl(assetUrls.background);
+  const safeBg = sanitizeMediaAssetUrl(assetUrls.background);
   if (safeBg) {
     const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBg);
     if (isVideo) {
@@ -386,7 +401,7 @@ function renderAssetPreviews() {
   }
 
   const clearAvatarBtn = document.querySelector('[data-clear-asset="avatar"]');
-  const safeAvatar = sanitizeUrl(assetUrls.avatar);
+  const safeAvatar = sanitizeMediaAssetUrl(assetUrls.avatar);
   if (safeAvatar) {
     previewAvatarImg.src = safeAvatar;
     previewAvatarWrap.classList.remove('hidden');
@@ -399,7 +414,7 @@ function renderAssetPreviews() {
   }
 
   const clearCursorBtn = document.querySelector('[data-clear-asset="cursor"]');
-  const safeCursor = sanitizeUrl(assetUrls.cursor);
+  const safeCursor = sanitizeMediaAssetUrl(assetUrls.cursor);
   if (safeCursor) {
     previewCursorImg.src = safeCursor;
     previewCursorWrap.classList.remove('hidden');
@@ -556,9 +571,9 @@ async function saveCustomizeProfile() {
     display_name: inputDisplayName.value.trim() || cleanUsername,
     bio: inputBio.value.trim(),
     location: inputLocation.value.trim(),
-    avatar_url: sanitizeUrl(assetUrls.avatar) || null,
-    background_url: sanitizeUrl(assetUrls.background) || null,
-    cursor_url: sanitizeUrl(assetUrls.cursor) || null,
+    avatar_url: sanitizeMediaAssetUrl(assetUrls.avatar) || null,
+    background_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
+    cursor_url: sanitizeMediaAssetUrl(assetUrls.cursor) || null,
     bg_effect: inputBgEffect.value,
     username_effect: inputUsernameEffect.value,
     profile_opacity: Number(inputProfileOpacity.value),
@@ -1723,6 +1738,317 @@ async function loadPlatformBadges() {
   renderBadgesGrid();
 }
 
+const STORE_CATEGORY_LABELS = {
+  template: 'Template',
+  avatar: 'أفاتار',
+  background: 'خلفية',
+  decoration: 'زينة أفاتار',
+  cursor: 'مؤشر مخصص',
+};
+
+function renderStoreItems() {
+  if (!storeItemsGrid) return;
+  storeItemsGrid.replaceChildren();
+
+  const adminFlag = isAdminUser(currentUser);
+  if (btnToggleAdminStoreForm) {
+    btnToggleAdminStoreForm.classList.toggle('hidden', !adminFlag);
+  }
+
+  const query = String(storeSearchInput?.value || '').trim().toLowerCase();
+  const filtered = storeItemsState.filter((item) => {
+    const matchesCat = activeStoreCategory === 'all' || item.category === activeStoreCategory;
+    const matchesQuery = !query || String(item.title || '').toLowerCase().includes(query);
+    return matchesCat && matchesQuery;
+  });
+
+  if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full rounded-2xl bg-[#09090b] border border-white/10 p-8 text-center text-xs font-bold text-zinc-500';
+    empty.textContent = 'لا توجد عناصر مطابقة في هذا القسم.';
+    storeItemsGrid.appendChild(empty);
+    return;
+  }
+
+  for (const item of filtered) {
+    const card = document.createElement('article');
+    card.className = 'rounded-2xl bg-[#09090b] border border-white/10 overflow-hidden flex flex-col justify-between';
+
+    const previewBox = document.createElement('div');
+    previewBox.className = 'relative h-36 bg-[#121215] border-b border-white/10 flex items-center justify-center overflow-hidden p-3';
+
+    const safePreview = sanitizeMediaAssetUrl(item.preview_url || '');
+    if (safePreview) {
+      const img = document.createElement('img');
+      img.src = safePreview;
+      img.alt = item.title || '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      if (item.category === 'avatar' || item.category === 'decoration') {
+        img.className = 'w-24 h-24 rounded-full object-contain';
+      } else if (item.category === 'cursor') {
+        img.className = 'w-12 h-12 object-contain';
+      } else {
+        img.className = 'w-full h-full object-cover rounded-xl';
+      }
+      previewBox.appendChild(img);
+    } else {
+      const fallback = document.createElement('span');
+      fallback.className = 'text-2xl';
+      fallback.textContent = '🛍️';
+      previewBox.appendChild(fallback);
+    }
+
+    const catBadge = document.createElement('span');
+    catBadge.className = 'absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-black text-zinc-200';
+    catBadge.textContent = STORE_CATEGORY_LABELS[item.category] || item.category;
+    previewBox.appendChild(catBadge);
+
+    const body = document.createElement('div');
+    body.className = 'p-4 space-y-3';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'text-sm font-black text-white truncate';
+    titleEl.textContent = item.title || 'عنصر';
+
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center gap-2';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'action-primary text-xs py-2 flex-1';
+    applyBtn.textContent = 'تطبيق الآن';
+    applyBtn.addEventListener('click', () => void applyStoreItem(item, applyBtn));
+    actions.appendChild(applyBtn);
+
+    if (adminFlag) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-300 text-xs font-black cursor-pointer';
+      delBtn.textContent = 'حذف';
+      delBtn.addEventListener('click', async () => {
+        const { error } = await supabase.from('store_items').delete().eq('id', item.id);
+        if (error) {
+          showToast(error.message, 'error');
+          return;
+        }
+        await loadStoreItems();
+        showToast('تم حذف العنصر من المتجر ✓');
+      });
+      actions.appendChild(delBtn);
+    }
+
+    body.appendChild(titleEl);
+    body.appendChild(actions);
+
+    card.appendChild(previewBox);
+    card.appendChild(body);
+    storeItemsGrid.appendChild(card);
+  }
+}
+
+async function applyStoreItem(item, btn) {
+  if (!currentUser || !item) return;
+  const origText = btn ? btn.textContent : 'تطبيق الآن';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'جارٍ التطبيق...';
+  }
+
+  try {
+    let updatePayload = { updated_at: new Date().toISOString() };
+    const safeUrl = sanitizeMediaAssetUrl(item.preview_url || '');
+
+    if (item.category === 'avatar') {
+      updatePayload.avatar_url = safeUrl || null;
+    } else if (item.category === 'background') {
+      updatePayload.background_url = safeUrl || null;
+    } else if (item.category === 'cursor') {
+      updatePayload.cursor_url = safeUrl || null;
+    } else if (item.category === 'decoration') {
+      updatePayload.use_discord_decoration = true;
+      updatePayload.avatar_decoration = safeUrl || null;
+    } else if (item.category === 'template') {
+      const cfg = item.config_json && typeof item.config_json === 'object' ? item.config_json : {};
+      updatePayload = {
+        ...updatePayload,
+        theme_id: cfg.theme_id || DEFAULT_THEME_ID,
+        accent_color: normalizeHex(cfg.accent_color, '#dc2626'),
+        bg_color: normalizeHex(cfg.bg_color, '#09090b'),
+        text_color: normalizeHex(cfg.text_color, '#fafafa'),
+        icon_color: normalizeHex(cfg.icon_color, '#e4e4e7'),
+        bg_effect_color: normalizeHex(cfg.bg_effect_color, '#dc2626'),
+        profile_opacity: Number(cfg.profile_opacity ?? 50),
+        profile_blur: Number(cfg.profile_blur ?? 12),
+        bg_effect: cfg.bg_effect || 'none',
+        username_effect: cfg.username_effect || 'none',
+        glow_username: Boolean(cfg.glow_username),
+        glow_socials: Boolean(cfg.glow_socials),
+        glow_badges: Boolean(cfg.glow_badges),
+        enable_gradient: Boolean(cfg.enable_gradient),
+        monochrome_icons: Boolean(cfg.monochrome_icons),
+      };
+      if (cfg.background_url) {
+        updatePayload.background_url = sanitizeMediaAssetUrl(cfg.background_url) || null;
+      }
+      if (cfg.avatar_decoration !== undefined) {
+        updatePayload.avatar_decoration = sanitizeMediaAssetUrl(cfg.avatar_decoration) || null;
+        updatePayload.use_discord_decoration = Boolean(cfg.avatar_decoration);
+      }
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update(updatePayload)
+      .eq('id', currentUser.id);
+    if (error) throw error;
+
+    await loadUserProfile();
+    invalidateProfileCache(currentProfile?.username);
+
+    if (item.category === 'template') {
+      switchScreen('customize');
+      showToast('تم تطبيق القالب! يمكنك الآن تعديل ألوانه وخلفيته وحفظ التغييرات ✓');
+    } else {
+      showToast(`تم تطبيق "${item.title}" على ملفك بنجاح ✓`);
+    }
+  } catch (err) {
+    showToast(err.message || 'تعذر تطبيق العنصر', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+}
+
+if (storeCategoryFilters) {
+  storeCategoryFilters.querySelectorAll('[data-store-cat]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      activeStoreCategory = chip.getAttribute('data-store-cat') || 'all';
+      storeCategoryFilters.querySelectorAll('[data-store-cat]').forEach((c) => {
+        c.classList.toggle('active', c === chip);
+      });
+      renderStoreItems();
+    });
+  });
+}
+
+if (storeSearchInput) {
+  storeSearchInput.addEventListener('input', renderStoreItems);
+}
+
+if (btnToggleAdminStoreForm && adminAddStorePanel) {
+  btnToggleAdminStoreForm.addEventListener('click', () => {
+    adminAddStorePanel.classList.toggle('hidden');
+  });
+}
+
+if (btnSaveCurrentAsStoreTemplate) {
+  btnSaveCurrentAsStoreTemplate.addEventListener('click', async () => {
+    if (!isAdminUser(currentUser)) return;
+    const title = String(storeNewTitle?.value || '').trim() || `قالب ${currentProfile?.display_name || 'vex.bio'}`;
+    const configJson = {
+      theme_id: selectedThemeId,
+      accent_color: normalizeHex(colAccentHex.value, '#dc2626'),
+      bg_color: normalizeHex(colBgHex.value, '#09090b'),
+      text_color: normalizeHex(colTextHex.value, '#fafafa'),
+      icon_color: normalizeHex(colIconHex.value, '#e4e4e7'),
+      bg_effect_color: normalizeHex(colEffectHex.value, '#dc2626'),
+      profile_opacity: Number(inputProfileOpacity.value),
+      profile_blur: Number(inputProfileBlur.value),
+      bg_effect: inputBgEffect.value,
+      username_effect: inputUsernameEffect.value,
+      glow_username: chkGlowUsername.checked,
+      glow_socials: chkGlowSocials.checked,
+      glow_badges: chkGlowBadges.checked,
+      enable_gradient: chkEnableGradient.checked,
+      monochrome_icons: chkMonochromeIcons.checked,
+      background_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
+      avatar_decoration: sanitizeMediaAssetUrl(currentProfile?.avatar_decoration || '') || null,
+    };
+    const { error } = await supabase.from('store_items').insert({
+      title,
+      category: 'template',
+      preview_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
+      config_json: configJson,
+    });
+    if (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+    if (storeNewTitle) storeNewTitle.value = '';
+    await loadStoreItems();
+    showToast('تم نشر ملفك الحالي كقالب في المتجر ✓');
+  });
+}
+
+if (adminCreateStoreItemForm) {
+  adminCreateStoreItemForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isAdminUser(currentUser)) return;
+    const title = storeNewTitle.value.trim();
+    const category = storeNewCategory.value;
+    const file = storeNewFile.files?.[0];
+    let previewUrl = '';
+
+    try {
+      if (file) {
+        showToast('جاري رفع صورة المتجر...');
+        const { publicUrl } = await uploadToBioAssets(file, `store/${category}`);
+        previewUrl = publicUrl;
+      } else if (category === 'template') {
+        previewUrl = sanitizeMediaAssetUrl(assetUrls.background) || '';
+      }
+
+      const configJson =
+        category === 'template'
+          ? {
+              theme_id: selectedThemeId,
+              accent_color: normalizeHex(colAccentHex.value, '#dc2626'),
+              bg_color: normalizeHex(colBgHex.value, '#09090b'),
+              text_color: normalizeHex(colTextHex.value, '#fafafa'),
+              icon_color: normalizeHex(colIconHex.value, '#e4e4e7'),
+              bg_effect_color: normalizeHex(colEffectHex.value, '#dc2626'),
+              profile_opacity: Number(inputProfileOpacity.value),
+              profile_blur: Number(inputProfileBlur.value),
+              bg_effect: inputBgEffect.value,
+              username_effect: inputUsernameEffect.value,
+              glow_username: chkGlowUsername.checked,
+              glow_socials: chkGlowSocials.checked,
+              glow_badges: chkGlowBadges.checked,
+              enable_gradient: chkEnableGradient.checked,
+              monochrome_icons: chkMonochromeIcons.checked,
+              background_url: sanitizeMediaAssetUrl(assetUrls.background) || null,
+            }
+          : {};
+
+      const { error } = await supabase.from('store_items').insert({
+        title,
+        category,
+        preview_url: previewUrl || null,
+        config_json: configJson,
+      });
+      if (error) throw error;
+
+      adminCreateStoreItemForm.reset();
+      await loadStoreItems();
+      showToast('تمت إضافة العنصر للمتجر ✓');
+    } catch (err) {
+      showToast(err.message || 'تعذر إضافة العنصر', 'error');
+    }
+  });
+}
+
+async function loadStoreItems() {
+  const { data } = await supabase
+    .from('store_items')
+    .select('*')
+    .order('created_at', { ascending: false });
+  storeItemsState = data || [];
+  renderStoreItems();
+}
+
 async function loadTemplates() {
   const { data } = await supabase
     .from('profile_templates')
@@ -1747,6 +2073,7 @@ async function initAdminDashboard() {
   renderLinkedIdentities();
   await Promise.all([
     loadPlatformBadges(),
+    loadStoreItems(),
     loadUserProfile(),
     loadLinks(),
     loadHostedImages(),

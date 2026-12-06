@@ -106,6 +106,10 @@
               <span>🎨</span>
               <span>تخصيص</span>
             </button>
+            <button type="button" data-screen="store" class="sidebar-nav-item">
+              <span>🛍️</span>
+              <span>المتجر</span>
+            </button>
             <button type="button" data-screen="links" class="sidebar-nav-item">
               <span>🔗</span>
               <span>الروابط</span>
@@ -426,6 +430,75 @@
               💾 حفظ وتطبيق كافة التخصيصات
             </button>
           </form>
+        </section>
+
+        <!-- Screen: Store -->
+        <section id="screen-store" class="hidden space-y-6">
+          <div class="bento-card rounded-3xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl sm:text-2xl font-black">🛍️ المتجر</h1>
+                <p class="text-xs font-bold text-zinc-400 mt-0.5">قوالب جاهزة، أفاتارات، خلفيات، زينة أفاتار ومؤشرات للتطبيق الفوري.</p>
+              </div>
+              <button id="btnToggleAdminStoreForm" type="button" class="hidden action-primary text-xs py-2 px-4">
+                + إضافة عنصر للمتجر
+              </button>
+            </div>
+
+            <!-- Admin-Only Add Store Item Panel -->
+            <div id="adminAddStorePanel" class="hidden rounded-2xl bg-[#09090b] border border-[#f43f5e]/35 p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-black text-[#f43f5e]">👑 إضافة عنصر جديد للمتجر (المؤسس)</div>
+                <button id="btnSaveCurrentAsStoreTemplate" type="button" class="action-secondary text-xs py-1.5 px-3">
+                  📐 حفظ ملفي الحالي كقالب في المتجر
+                </button>
+              </div>
+              <form id="adminCreateStoreItemForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label for="storeNewTitle" class="block text-xs font-extrabold text-zinc-300 mb-1">اسم العنصر</label>
+                  <input id="storeNewTitle" type="text" required maxlength="60" placeholder="مثلاً: خلفية نيون داكن" class="field-control text-xs" />
+                </div>
+                <div>
+                  <label for="storeNewCategory" class="block text-xs font-extrabold text-zinc-300 mb-1">القسم</label>
+                  <select id="storeNewCategory" class="field-control text-xs">
+                    <option value="avatar">أفاتار</option>
+                    <option value="background">خلفية</option>
+                    <option value="decoration">زينة أفاتار</option>
+                    <option value="cursor">مؤشر مخصص</option>
+                    <option value="template">قالب (Template)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="storeNewFile" class="block text-xs font-extrabold text-zinc-300 mb-1">صورة / ملف المعاينة</label>
+                  <input id="storeNewFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#f43f5e] file:text-white cursor-pointer" />
+                </div>
+                <button type="submit" class="sm:col-span-3 action-primary py-2.5 text-xs">
+                  + نشر العنصر في المتجر
+                </button>
+              </form>
+            </div>
+
+            <!-- Filter Pills & Search -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div id="storeCategoryFilters" class="flex flex-wrap gap-2">
+                <button type="button" data-store-cat="all" class="mode-chip active">الكل</button>
+                <button type="button" data-store-cat="template" class="mode-chip">Templates</button>
+                <button type="button" data-store-cat="avatar" class="mode-chip">أفاتارات</button>
+                <button type="button" data-store-cat="background" class="mode-chip">خلفيات وبنرات</button>
+                <button type="button" data-store-cat="decoration" class="mode-chip">زينة الأفاتار</button>
+                <button type="button" data-store-cat="cursor" class="mode-chip">مؤشرات مخصصة</button>
+              </div>
+              <input
+                id="storeSearchInput"
+                type="text"
+                placeholder="ابحث في المتجر..."
+                class="field-control text-xs sm:w-56"
+              />
+            </div>
+
+            <!-- Store Grid -->
+            <div id="storeItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
         </section>
 
         <!-- Screen: Links -->

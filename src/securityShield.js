@@ -87,6 +87,31 @@ export function sanitizeUrl(rawUrl) {
   return '';
 }
 
+export function sanitizeMediaAssetUrl(rawUrl) {
+  const str = String(rawUrl ?? '').trim();
+  if (!str) return '';
+  const lower = str.toLowerCase();
+  if (
+    lower.includes('javascript:') ||
+    lower.includes('vbscript:') ||
+    lower.includes('<script') ||
+    lower.includes('onerror=') ||
+    lower.includes('onload=')
+  ) {
+    return '';
+  }
+  if (
+    lower.startsWith('data:image/svg+xml;') ||
+    lower.startsWith('data:image/png;base64,') ||
+    lower.startsWith('data:image/jpeg;base64,') ||
+    lower.startsWith('data:image/webp;base64,') ||
+    lower.startsWith('data:image/gif;base64,')
+  ) {
+    return str;
+  }
+  return sanitizeUrl(str);
+}
+
 export function computeSha256Hex(bytes) {
   if (!wasmReady) return '';
   return sha256_hex(bytes);
