@@ -5,6 +5,7 @@ import {
   createSimpleIconSvgElement,
   getAutoFaviconUrl,
   loadIconCatalog,
+  resolveSmartSubpathFavicon,
 } from './bioIcons.js';
 import {
   BIO_THEMES,
@@ -172,6 +173,7 @@ const iconCategoryPills = document.getElementById('iconCategoryPills');
 const iconPickerGrid = document.getElementById('iconPickerGrid');
 const btnFetchAutoFavicon = document.getElementById('btnFetchAutoFavicon');
 const fileCustomIcon = document.getElementById('fileCustomIcon');
+const inputCustomIconUrl = document.getElementById('inputCustomIconUrl');
 const linkIsVisible = document.getElementById('linkIsVisible');
 const btnSaveLink = document.getElementById('btnSaveLink');
 
@@ -849,17 +851,46 @@ async function renderIconGrid() {
 
 iconSearchInput.addEventListener('input', () => void renderIconGrid());
 
-btnFetchAutoFavicon.addEventListener('click', () => {
-  const fav = getAutoFaviconUrl(linkUrl.value.trim());
-  if (!fav) {
+btnFetchAutoFavicon.addEventListener('click', async () => {
+  const rawUrl = linkUrl.value.trim();
+  if (!rawUrl) {
     showToast('أدخل رابط موقع صحيح أولاً', 'error');
     return;
   }
-  selectedIconType = 'auto_favicon';
-  selectedIconValue = fav;
-  updateSelectedIconPreview();
-  showToast('تم جلب أيقونة الموقع ✓');
+  const origText = btnFetchAutoFavicon.textContent;
+  btnFetchAutoFavicon.disabled = true;
+  btnFetchAutoFavicon.textContent = 'جارٍ فحص المسار واستخراج اللوقو...';
+  try {
+    const fav = (await resolveSmartSubpathFavicon(rawUrl)) || getAutoFaviconUrl(rawUrl);
+    if (!fav) {
+      showToast('أدخل رابط موقع صحيح أولاً', 'error');
+      return;
+    }
+    selectedIconType = 'auto_favicon';
+    selectedIconValue = fav;
+    updateSelectedIconPreview();
+    showToast('تم استخراج أيقونة الموقع بنجاح ✓');
+  } finally {
+    btnFetchAutoFavicon.disabled = false;
+    btnFetchAutoFavicon.textContent = origText;
+  }
 });
+
+if (inputCustomIconUrl) {
+  inputCustomIconUrl.addEventListener('change', () => {
+    const raw = inputCustomIconUrl.value.trim();
+    if (!raw) return;
+    const safe = sanitizeMediaAssetUrl(raw);
+    if (!safe) {
+      showToast('رابط الأيقونة غير صالح (يجب أن يبدأ بـ https://)', 'error');
+      return;
+    }
+    selectedIconType = 'custom_upload';
+    selectedIconValue = safe;
+    updateSelectedIconPreview();
+    showToast('تم تعيين رابط الأيقونة المخصصة ✓');
+  });
+}
 
 fileCustomIcon.addEventListener('change', async () => {
   const file = fileCustomIcon.files?.[0];
@@ -888,6 +919,7 @@ function openLinkModalForNew(slug = 'github', title = '', color = '#e4e4e7') {
   linkIsVisible.checked = true;
   selectedIconType = 'simple_icon';
   selectedIconValue = slug;
+  if (inputCustomIconUrl) inputCustomIconUrl.value = '';
   selectedIconColor = color;
   linkIconColorHex.value = color;
   if (/^#[0-9a-fA-F]{6}$/.test(color)) linkIconColorPicker.value = color;
@@ -906,6 +938,9 @@ function openLinkModalForEdit(link) {
   linkIsVisible.checked = Boolean(link.is_visible);
   selectedIconType = link.icon_type || 'simple_icon';
   selectedIconValue = link.icon_value || link.platform_slug || 'github';
+  if (inputCustomIconUrl) {
+    inputCustomIconUrl.value = selectedIconType === 'custom_upload' ? selectedIconValue : '';
+  }
   selectedIconColor = link.icon_color || '#e4e4e7';
   linkIconColorHex.value = selectedIconColor;
   if (/^#[0-9a-fA-F]{6}$/.test(selectedIconColor)) linkIconColorPicker.value = selectedIconColor;

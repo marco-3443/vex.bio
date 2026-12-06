@@ -27,6 +27,7 @@ const claimUsernameForm = document.getElementById('claimUsernameForm');
 const claimUsernameInput = document.getElementById('claimUsernameInput');
 const landingUsersCount = document.getElementById('landingUsersCount');
 const landingViewsCount = document.getElementById('landingViewsCount');
+const topVisitedSpotlight = document.getElementById('topVisitedSpotlight');
 const leaderboardGrid = document.getElementById('leaderboardGrid');
 const landingTemplatesGrid = document.getElementById('landingTemplatesGrid');
 
@@ -574,7 +575,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   // Views Counter
-  profileViewsCount.textContent = String(Number(profile.views_count || 0));
+  profileViewsCount.textContent = Number(profile.views_count || 0).toLocaleString('en-US');
 
   // Animated Tab Title
   const staticTitle = `${displayName} (@${profile.username}) — vex.bio`;
@@ -591,10 +592,13 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
 
   // Links: Clean Social Icons Row Only
   socialIconsRow.replaceChildren();
+  let visibleLinkIndex = 0;
 
   for (const link of links) {
     const safeHref = sanitizeUrl(link.url);
     if (!safeHref) continue;
+    const currentLinkIndex = visibleLinkIndex;
+    visibleLinkIndex += 1;
 
     const effectiveIconColor = profile.monochrome_icons
       ? iconColor
@@ -619,9 +623,14 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       )
     );
     iconLink.addEventListener('click', () => {
-      if (link.id) {
-        void supabase.rpc('increment_bio_link_click', { link_id: link.id });
-      }
+      if (isLikelyBot()) return;
+      void getVisitorHash().then((visitorHash) =>
+        supabase.rpc('record_verified_click', {
+          p_username: profile.username,
+          p_link_index: currentLinkIndex,
+          p_visitor_hash: visitorHash,
+        })
+      );
     });
     socialIconsRow.appendChild(iconLink);
   }
@@ -675,7 +684,97 @@ async function syncLandingNavbar() {
   }
 }
 
-function renderLeaderboardCards(rows) {
+function renderLeaderboardCards(rows, platformBadges = []) {
+  if (topVisitedSpotlight) {
+    topVisitedSpotlight.replaceChildren();
+    if (rows.length > 0) {
+      const top = rows[0];
+      const topCard = document.createElement('div');
+      topCard.className =
+        'relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#f43f5e]/15 via-[#121215]/95 to-[#121215]/95 border border-amber-400/35 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xl';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-4 min-w-0';
+
+      const avWrap = document.createElement('div');
+      avWrap.className = 'w-16 h-16 rounded-full overflow-hidden bg-[#09090b] border-2 border-amber-400/60 shrink-0 grid place-items-center';
+      const safeAv = sanitizeUrl(top.avatar_url || '');
+      if (safeAv) {
+        const avImg = document.createElement('img');
+        avImg.src = safeAv;
+        avImg.alt = top.display_name || top.username || '';
+        avImg.className = 'w-full h-full object-cover';
+        avWrap.appendChild(avImg);
+      } else {
+        const init = document.createElement('span');
+        init.className = 'text-xl font-black text-white';
+        init.textContent = (top.display_name || top.username || 'V').slice(0, 1).toUpperCase();
+        avWrap.appendChild(init);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0 space-y-1';
+
+      const crownTag = document.createElement('div');
+      crownTag.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black';
+      crownTag.textContent = '👑 الأكثر زيارة على المنصة (#1 Top Visited)';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'flex flex-wrap items-center gap-2';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'text-lg sm:text-xl font-black text-white truncate';
+      nameEl.textContent = top.display_name || top.username || 'مستخدم';
+      nameRow.appendChild(nameEl);
+
+      const badgeMap = new Map(platformBadges.map((b) => [b.id, b]));
+      const userBadges = Array.isArray(top.badges) ? top.badges : [];
+      if (userBadges.length > 0 && badgeMap.size > 0) {
+        const badgesPill = document.createElement('span');
+        badgesPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10';
+        for (const bid of userBadges.slice(0, 6)) {
+          const def = badgeMap.get(bid);
+          if (!def) continue;
+          badgesPill.appendChild(renderSafeBadgeSvg(def.icon_svg, def.color, 14));
+        }
+        if (badgesPill.childNodes.length > 0) nameRow.appendChild(badgesPill);
+      }
+
+      const handleEl = document.createElement('div');
+      handleEl.dir = 'ltr';
+      handleEl.className = 'text-xs font-bold text-zinc-400 text-right';
+      handleEl.textContent = `@${top.username || ''}`;
+
+      info.appendChild(crownTag);
+      info.appendChild(nameRow);
+      info.appendChild(handleEl);
+      left.appendChild(avWrap);
+      left.appendChild(info);
+
+      const right = document.createElement('div');
+      right.className = 'flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0';
+
+      const viewsEl = document.createElement('div');
+      viewsEl.dir = 'ltr';
+      viewsEl.className = 'text-base font-black text-amber-300';
+      viewsEl.textContent = `${Number(top.views_count || 0).toLocaleString('en-US')} 👁️`;
+
+      const visitBtn = document.createElement('a');
+      visitBtn.href = `${BASE}${encodeURIComponent(top.username || DEFAULT_PUBLIC_USERNAME)}`;
+      visitBtn.className = 'px-4 py-2 rounded-xl bg-[#f43f5e] hover:bg-[#e11d48] text-white text-xs font-black transition';
+      visitBtn.textContent = 'زيارة الملف الشخصي';
+
+      right.appendChild(viewsEl);
+      right.appendChild(visitBtn);
+
+      topCard.appendChild(left);
+      topCard.appendChild(right);
+      topVisitedSpotlight.appendChild(topCard);
+      topVisitedSpotlight.classList.remove('hidden');
+    } else {
+      topVisitedSpotlight.classList.add('hidden');
+    }
+  }
+
   if (!leaderboardGrid) return;
   leaderboardGrid.replaceChildren();
 
@@ -836,19 +935,20 @@ async function initLandingPage() {
   void syncLandingNavbar();
 
   try {
-    const [{ data: allStats }, { data: topProfiles }, { data: templates }] = await Promise.all([
+    const [{ data: allStats }, { data: topProfiles }, { data: templates }, { data: platformBadges }] = await Promise.all([
       supabase.from('profiles').select('views_count'),
       supabase
         .from('profiles')
-        .select('username, display_name, avatar_url, views_count')
+        .select('username, display_name, avatar_url, badges, views_count')
         .order('views_count', { ascending: false })
-        .limit(6),
+        .limit(10),
       supabase
         .from('profile_templates')
         .select('id, name, description, uses_count')
         .eq('is_public', true)
         .order('uses_count', { ascending: false })
         .limit(4),
+      supabase.from('platform_badges').select('id, name, icon_svg, color'),
     ]);
 
     if (Array.isArray(allStats)) {
@@ -858,12 +958,121 @@ async function initLandingPage() {
       if (landingViewsCount) landingViewsCount.textContent = totalViews.toLocaleString('en-US');
     }
 
-    renderLeaderboardCards(Array.isArray(topProfiles) ? topProfiles : []);
+    renderLeaderboardCards(
+      Array.isArray(topProfiles) ? topProfiles : [],
+      Array.isArray(platformBadges) ? platformBadges : []
+    );
     renderLandingTemplates(Array.isArray(templates) ? templates : []);
   } catch {
-    renderLeaderboardCards([]);
+    renderLeaderboardCards([], []);
     renderLandingTemplates([]);
   }
+}
+
+let cachedVisitorHash = '';
+
+function isLikelyBot() {
+  if (typeof navigator === 'undefined') return true;
+  if (navigator.webdriver === true) return true;
+  if (!Array.isArray(navigator.languages) || navigator.languages.length === 0) return true;
+  if (/bot|crawler|spider|headless|phantom|slurp|bingpreview|lighthouse/i.test(navigator.userAgent || '')) {
+    return true;
+  }
+  return false;
+}
+
+async function getVisitorHash() {
+  if (cachedVisitorHash) return cachedVisitorHash;
+  const tz = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch {
+      return '';
+    }
+  })();
+  const raw = [
+    navigator.userAgent || '',
+    navigator.language || '',
+    window.screen?.width || 0,
+    window.screen?.height || 0,
+    tz,
+    navigator.hardwareConcurrency || 0,
+  ].join('|');
+
+  if (window.crypto?.subtle) {
+    try {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      cachedVisitorHash = Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      return cachedVisitorHash;
+    } catch {
+      // Fallback below
+    }
+  }
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i += 1) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  cachedVisitorHash = `vxh${(h >>> 0).toString(16).padStart(8, '0')}${raw.length.toString(16)}`;
+  return cachedVisitorHash;
+}
+
+async function scheduleVerifiedView(profile) {
+  if (!profile?.username || isLikelyBot()) return;
+
+  const sessionKey = `vex_viewed_${String(profile.username).toLowerCase()}`;
+  try {
+    if (sessionStorage.getItem(sessionKey)) return;
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    if (authData?.user?.id && authData.user.id === profile.id) {
+      return;
+    }
+  } catch {
+    // Continue as anonymous visitor
+  }
+
+  let interacted = false;
+  let timerDone = false;
+  let sent = false;
+
+  const tryCommit = async () => {
+    if (sent || !interacted || !timerDone) return;
+    sent = true;
+    try {
+      sessionStorage.setItem(sessionKey, '1');
+    } catch {
+      // Ignore storage error
+    }
+    const visitorHash = await getVisitorHash();
+    const { data: newViews, error } = await supabase.rpc('record_verified_view', {
+      p_username: profile.username,
+      p_visitor_hash: visitorHash,
+    });
+    if (!error && typeof newViews === 'number' && profileViewsCount) {
+      profileViewsCount.textContent = newViews.toLocaleString('en-US');
+    }
+  };
+
+  const onInteract = () => {
+    interacted = true;
+    void tryCommit();
+  };
+
+  for (const evt of ['mousemove', 'touchstart', 'scroll', 'click', 'keydown']) {
+    window.addEventListener(evt, onInteract, { once: true, passive: true });
+  }
+
+  setTimeout(() => {
+    timerDone = true;
+    void tryCommit();
+  }, 2500);
 }
 
 async function loadPublicProfile(targetUsername) {
@@ -953,7 +1162,7 @@ async function loadPublicProfile(targetUsername) {
       clickToEnterOverlay.remove();
     }
 
-    void supabase.rpc('increment_profile_view', { target_username: profileData.username });
+    void scheduleVerifiedView(profileData);
   } finally {
     clearTimeout(timer);
   }

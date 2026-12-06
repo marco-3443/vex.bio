@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zggsutzcdmaixthxgpih.supabase.co wss://zggsutzcdmaixthxgpih.supabase.co https://dns.google; object-src 'none'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zggsutzcdmaixthxgpih.supabase.co wss://zggsutzcdmaixthxgpih.supabase.co https://dns.google https://api.allorigins.win; object-src 'none'; base-uri 'self'; form-action 'self';"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
@@ -867,8 +867,9 @@
               </button>
             </div>
 
-            <div id="iconModeUploadPanel" class="hidden">
-              <input id="fileCustomIcon" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-zinc-300" />
+            <div id="iconModeUploadPanel" class="hidden space-y-2.5">
+              <input id="fileCustomIcon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="block w-full text-xs text-zinc-300" />
+              <input id="inputCustomIconUrl" type="url" dir="ltr" placeholder="أو الصق رابط أيقونة مباشر (https://...)" class="field-control text-xs py-2" />
             </div>
           </div>
 

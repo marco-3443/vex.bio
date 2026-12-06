@@ -42,6 +42,92 @@ export function getAutoFaviconUrl(rawUrl) {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
+function probeImageLoad(url, timeoutMs = 2800) {
+  return new Promise((resolve) => {
+    const safe = sanitizeUrl(url);
+    if (!safe) {
+      resolve(false);
+      return;
+    }
+    const img = new Image();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    img.onload = () => finish(img.naturalWidth > 0);
+    img.onerror = () => finish(false);
+    img.src = safe;
+  });
+}
+
+export async function resolveSmartSubpathFavicon(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  let parsed;
+  try {
+    const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    parsed = new URL(withProtocol);
+  } catch {
+    return '';
+  }
+
+  const baseHref = parsed.pathname.endsWith('/') || /\.[a-z0-9]{2,5}$/i.test(parsed.pathname)
+    ? parsed.href
+    : `${parsed.origin}${parsed.pathname}/`;
+
+  const candidateNames = ['favicon.svg', 'logo.svg', 'favicon.png', 'apple-touch-icon.png', 'favicon.ico'];
+  for (const name of candidateNames) {
+    try {
+      const candidateUrl = new URL(name, baseHref).href;
+      const ok = await probeImageLoad(candidateUrl, 2400);
+      if (ok) return candidateUrl;
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3800);
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(parsed.href)}`;
+    const res = await fetch(proxyUrl, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const selectors = [
+        'link[rel="icon"]',
+        'link[rel="shortcut icon"]',
+        'link[rel="apple-touch-icon"]',
+        'meta[property="og:image"]',
+      ];
+      for (const sel of selectors) {
+        const el = doc.querySelector(sel);
+        const attr = el?.getAttribute('href') || el?.getAttribute('content') || '';
+        if (!attr.trim()) continue;
+        try {
+          const resolved = sanitizeUrl(new URL(attr.trim(), baseHref).href);
+          if (resolved && (await probeImageLoad(resolved, 2400))) {
+            return resolved;
+          }
+        } catch {
+          // Ignore invalid icon href
+        }
+      }
+    }
+  } catch {
+    // Fallback to Google s2 favicon below
+  }
+
+  return getAutoFaviconUrl(parsed.href);
+}
+
 export function resolveBioIconUrl(iconType, iconValue) {
   if (iconType === 'auto_favicon') {
     if (/^https?:\/\//i.test(String(iconValue || ''))) {
