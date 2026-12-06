@@ -493,7 +493,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     const decImg = document.createElement('img');
     decImg.src = safeDecoration;
     decImg.alt = '';
-    decImg.className = 'w-full h-full object-contain pointer-events-none';
+    decImg.className = 'w-full h-full object-contain pointer-events-none avatar-decoration-layer';
     discordDecorationRing.appendChild(decImg);
     discordDecorationRing.classList.remove('hidden');
   } else if (profile.use_discord_decoration) {

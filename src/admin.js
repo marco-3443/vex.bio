@@ -83,6 +83,7 @@ const fileAvatar = document.getElementById('fileAvatar');
 const fileCursor = document.getElementById('fileCursor');
 const fileDecoration = document.getElementById('fileDecoration');
 const inputDecorationUrl = document.getElementById('inputDecorationUrl');
+const decorationStoreActiveBadge = document.getElementById('decorationStoreActiveBadge');
 const previewBackgroundImg = document.getElementById('previewBackgroundImg');
 const previewBackgroundVideo = document.getElementById('previewBackgroundVideo');
 const emptyBackgroundState = document.getElementById('emptyBackgroundState');
@@ -448,6 +449,7 @@ function renderAssetPreviews() {
 
   const clearDecorationBtn = document.querySelector('[data-clear-asset="decoration"]');
   const safeDecoration = sanitizeMediaAssetUrl(assetUrls.decoration);
+  const isDataUriDecoration = Boolean(safeDecoration && safeDecoration.startsWith('data:image/'));
   if (previewDecorationWrap && previewDecorationImg && emptyDecorationState) {
     if (safeDecoration) {
       previewDecorationImg.src = safeDecoration;
@@ -460,8 +462,11 @@ function renderAssetPreviews() {
       if (clearDecorationBtn) clearDecorationBtn.classList.add('hidden');
     }
   }
+  if (decorationStoreActiveBadge) {
+    decorationStoreActiveBadge.classList.toggle('hidden', !isDataUriDecoration);
+  }
   if (inputDecorationUrl && document.activeElement !== inputDecorationUrl) {
-    inputDecorationUrl.value = safeDecoration || '';
+    inputDecorationUrl.value = isDataUriDecoration ? '' : safeDecoration || '';
   }
 }
 
@@ -1977,8 +1982,7 @@ function buildStoreCard(item, adminFlag) {
     ringImg.alt = item.title || '';
     ringImg.loading = 'lazy';
     ringImg.decoding = 'async';
-    ringImg.className = 'absolute w-[120%] h-[120%] -left-[10%] -top-[10%] object-contain pointer-events-none animate-spin';
-    ringImg.style.animationDuration = '14s';
+    ringImg.className = 'absolute -inset-[14%] w-[128%] h-[128%] object-contain pointer-events-none avatar-decoration-layer';
 
     holder.appendChild(sampleAvatar);
     holder.appendChild(ringImg);

@@ -379,3 +379,42 @@ input[type='color']::-webkit-color-swatch {
     transform: translateX(0);
   }
 }
+
+@keyframes vex-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vex-pulse-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.45)) brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(244, 63, 94, 0.85)) brightness(1.12);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes vex-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(1.5deg);
+  }
+}
+
+.avatar-decoration-layer {
+  animation: vex-pulse-glow 3.6s ease-in-out infinite, vex-float 4.8s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.avatar-decoration-spin {
+  animation: vex-spin 16s linear infinite, vex-pulse-glow 4s ease-in-out infinite;
+  will-change: transform, filter;
+}
