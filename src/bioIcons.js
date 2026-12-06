@@ -36,9 +36,28 @@ export function extractDomainFromUrl(rawUrl) {
   }
 }
 
+export function isSubpathHostedUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return false;
+  try {
+    const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    const parsed = new URL(withProtocol);
+    const host = parsed.hostname.toLowerCase();
+    const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    return (
+      (host.endsWith('.github.io') || host.endsWith('.gitlab.io') || host.endsWith('.vercel.app')) &&
+      cleanPath.length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getAutoFaviconUrl(rawUrl) {
+  if (isSubpathHostedUrl(rawUrl)) return '';
   const domain = extractDomainFromUrl(rawUrl);
-  if (!domain) return '';
+  if (!domain || !domain.includes('.')) return '';
+  if (domain.toLowerCase().endsWith('.github.io')) return '';
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
@@ -77,24 +96,15 @@ export async function resolveSmartSubpathFavicon(rawUrl) {
     return '';
   }
 
-  const baseHref = parsed.pathname.endsWith('/') || /\.[a-z0-9]{2,5}$/i.test(parsed.pathname)
-    ? parsed.href
-    : `${parsed.origin}${parsed.pathname}/`;
+  const baseHref =
+    parsed.pathname.endsWith('/') || /\.[a-z0-9]{2,5}$/i.test(parsed.pathname)
+      ? parsed.href
+      : `${parsed.origin}${parsed.pathname}/`;
 
-  const candidateNames = ['favicon.svg', 'logo.svg', 'favicon.png', 'apple-touch-icon.png', 'favicon.ico'];
-  for (const name of candidateNames) {
-    try {
-      const candidateUrl = new URL(name, baseHref).href;
-      const ok = await probeImageLoad(candidateUrl, 2400);
-      if (ok) return candidateUrl;
-    } catch {
-      // Try next candidate
-    }
-  }
-
+  // 1. Fetch actual HTML via CORS proxy first to read exact <link rel="icon"> or <meta property="og:image">
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3800);
+    const timer = setTimeout(() => ctrl.abort(), 4000);
     const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(parsed.href)}`;
     const res = await fetch(proxyUrl, { signal: ctrl.signal });
     clearTimeout(timer);
@@ -113,7 +123,7 @@ export async function resolveSmartSubpathFavicon(rawUrl) {
         if (!attr.trim()) continue;
         try {
           const resolved = sanitizeUrl(new URL(attr.trim(), baseHref).href);
-          if (resolved && (await probeImageLoad(resolved, 2400))) {
+          if (resolved && (await probeImageLoad(resolved, 2500))) {
             return resolved;
           }
         } catch {
@@ -122,21 +132,42 @@ export async function resolveSmartSubpathFavicon(rawUrl) {
       }
     }
   } catch {
-    // Fallback to Google s2 favicon below
+    // Continue to direct subpath asset probe
+  }
+
+  // 2. Direct subpath asset probe (handles GitHub Pages /subpath/favicon.svg etc.)
+  const candidateNames = ['favicon.svg', 'logo.svg', 'favicon.png', 'logo.png', 'apple-touch-icon.png', 'favicon.ico'];
+  for (const name of candidateNames) {
+    try {
+      const candidateUrl = new URL(name, baseHref).href;
+      const ok = await probeImageLoad(candidateUrl, 2200);
+      if (ok) return candidateUrl;
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  // 3. Never fall back to blurry Google s2 globe for github.io subpaths
+  if (isSubpathHostedUrl(parsed.href)) {
+    return '';
   }
 
   return getAutoFaviconUrl(parsed.href);
 }
 
 export function resolveBioIconUrl(iconType, iconValue) {
+  const raw = String(iconValue || '').trim();
   if (iconType === 'auto_favicon') {
-    if (/^https?:\/\//i.test(String(iconValue || ''))) {
-      return sanitizeUrl(iconValue);
+    if (/google\.com\/s2\/favicons/i.test(raw) && /github\.io/i.test(raw)) {
+      return '';
     }
-    return getAutoFaviconUrl(iconValue);
+    if (/^https?:\/\//i.test(raw)) {
+      return sanitizeUrl(raw);
+    }
+    return getAutoFaviconUrl(raw);
   }
   if (iconType === 'custom_upload') {
-    return sanitizeUrl(String(iconValue || '').trim());
+    return sanitizeUrl(raw);
   }
   return '';
 }

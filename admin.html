@@ -343,7 +343,7 @@
                   <input id="inputLocation" type="text" placeholder="مثال: السعودية" class="field-control" />
                 </div>
                 <div class="space-y-1.5">
-                  <label for="inputBgEffect" class="block text-xs font-medium text-[#8e8e9a]">تأثير الخلفية</label>
+                  <label for="inputBgEffect" class="block text-xs font-medium text-[#8e8e9a]">تأثير الخلفية (500 تأثير متاح)</label>
                   <select id="inputBgEffect" class="field-control">
                     <option value="none">بدون تأثير</option>
                     <option value="rain">مطر (Rain)</option>
@@ -410,6 +410,50 @@
                   </label>
                 </div>
               </div>
+            </div>
+
+            <!-- 500 Screen Effects Library Browser (Paginated 20/page + Live Preview) -->
+            <div id="effectsLibraryPanel" class="bento-card p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-semibold text-[#fafafa]">مكتبة 500 تأثير شاشة (60fps Zero-GC)</h2>
+                  <p class="text-xs text-[#8e8e9a] mt-0.5">جرّب أي تأثير فوراً في نافذة المعاينة الحية ثم اختره لملفك الشخصي.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="selectedEffectBadge" class="vex-serial-badge">بدون تأثير</span>
+                  <button id="btnDisableEffect" type="button" class="action-secondary text-xs py-1.5 px-3">
+                    إيقاف التأثير
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Preview Stage -->
+              <div class="relative h-28 rounded-lg bg-[#070709] border border-white/[0.08] overflow-hidden">
+                <canvas id="effectLivePreviewCanvas" class="w-full h-full block"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span id="effectPreviewLabel" class="px-3 py-1 rounded-md bg-[#0d0d11]/85 border border-white/[0.1] text-[11px] font-medium text-[#fafafa]">
+                    معاينة حية للتأثير
+                  </span>
+                </div>
+              </div>
+
+              <!-- Search & 10 Category Filters -->
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="effectsSearchInput"
+                  type="text"
+                  placeholder="ابحث بالاسم أو الرقم (مثلاً: ساكورا، مطر، 120)..."
+                  class="field-control text-xs flex-1"
+                />
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="effectsPrevPageBtn" type="button" class="action-secondary text-xs py-1.5 px-3">السابق</button>
+                  <span id="effectsPageLabel" class="mono text-xs text-[#8e8e9a] min-w-[64px] text-center">1 / 25</span>
+                  <button id="effectsNextPageBtn" type="button" class="action-secondary text-xs py-1.5 px-3">التالي</button>
+                </div>
+              </div>
+
+              <div id="effectsCategoryPills" class="flex flex-wrap gap-1.5"></div>
+              <div id="effectsBrowserGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5"></div>
             </div>
 
             <!-- Color Customization + 25 Themes -->
@@ -1005,8 +1049,8 @@
 
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-icon-mode="simple_icon" class="mode-chip active">مكتبة Simple Icons</button>
-              <button type="button" data-icon-mode="auto_favicon" class="mode-chip">جلب Favicon</button>
-              <button type="button" data-icon-mode="custom_upload" class="mode-chip">رفع صورة</button>
+              <button type="button" data-icon-mode="auto_favicon" class="mode-chip">استخراج لوقو الموقع</button>
+              <button type="button" data-icon-mode="custom_upload" class="mode-chip">رفع لوقو مخصص</button>
             </div>
 
             <div id="iconModeSimplePanel" class="space-y-2.5">
@@ -1015,15 +1059,19 @@
               <div id="iconPickerGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-48 overflow-y-auto pr-1"></div>
             </div>
 
-            <div id="iconModeFaviconPanel" class="hidden">
+            <div id="iconModeFaviconPanel" class="hidden space-y-2">
               <button id="btnFetchAutoFavicon" type="button" class="action-secondary w-full text-xs py-2">
-                جلب أيقونة الموقع من الرابط تلقائياً
+                استخراج لوقو الموقع تلقائياً (يدعم المسارات الفرعية)
               </button>
+              <p class="text-[11px] text-[#8e8e9a]">يفحص وسم الأيقونة الحقيقي داخل صفحة الرابط؛ وإذا لم يتوفر يمكنك رفع لوقو مخصص مباشرة.</p>
             </div>
 
             <div id="iconModeUploadPanel" class="hidden space-y-2.5">
-              <input id="fileCustomIcon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="block w-full text-xs text-[#8e8e9a]" />
-              <input id="inputCustomIconUrl" type="url" dir="ltr" placeholder="أو الصق رابط أيقونة مباشر (https://...)" class="field-control mono text-xs py-2" />
+              <label for="fileCustomIcon" class="action-secondary w-full text-xs py-2 cursor-pointer">
+                رفع لوقو مخصص (PNG / SVG / WEBP)
+              </label>
+              <input id="fileCustomIcon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" />
+              <input id="inputCustomIconUrl" type="url" dir="ltr" placeholder="أو الصق رابط صورة لوقو مباشر (https://...)" class="field-control mono text-xs py-2" />
             </div>
           </div>
 

@@ -1261,7 +1261,6 @@ html.vex-custom-cursor-active [role='button'] {
   }
 
   .vex-css-effect-layer,
-  #bgEffectsCanvas,
   .rain-backdrop {
     display: none !important;
   }

@@ -1,6 +1,7 @@
 import './style.css';
 import { DEFAULT_PUBLIC_USERNAME, ensureUserProfile, sanitizeUsernameInput, supabase } from './supabaseClient.js';
 import { createBioIconElement } from './bioIcons.js';
+import { startScreenEffect } from './effectsEngine.js';
 import {
   DEFAULT_THEME_ID,
   applyThemeToDocument,
@@ -80,6 +81,7 @@ let toastTimer = null;
 let typewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
+let stopActiveScreenEffect = null;
 let splashDismissed = false;
 let founderHeroUsername = 'wessam_alghamdy';
 
@@ -231,39 +233,22 @@ function startAnimatedTitle(targetHandle) {
   step();
 }
 
-// Pure-CSS GPU Background Effects (Zero 60fps Canvas Loop; Disabled on Touch/Mobile/Tablets)
+// Zero-GC High-FPS 500 Screen Effects Engine (65 desktop / 32 mobile particles, DPR <= 1.5)
 function applyBackgroundEffect(effectType, effectColor) {
-  if (bgEffectsCanvas) {
-    bgEffectsCanvas.classList.add('hidden');
+  const legacyCssLayer = document.getElementById('vexCssEffectsLayer');
+  if (legacyCssLayer) legacyCssLayer.remove();
+
+  if (stopActiveScreenEffect) {
+    stopActiveScreenEffect();
+    stopActiveScreenEffect = null;
   }
 
-  let cssLayer = document.getElementById('vexCssEffectsLayer');
-  const disabled = !effectType || effectType === 'none' || isTouchDevice();
-
-  if (disabled) {
-    if (cssLayer) cssLayer.remove();
+  if (!bgEffectsCanvas || !effectType || effectType === 'none') {
+    if (bgEffectsCanvas) bgEffectsCanvas.classList.add('hidden');
     return;
   }
 
-  if (!cssLayer) {
-    cssLayer = document.createElement('div');
-    cssLayer.id = 'vexCssEffectsLayer';
-    cssLayer.setAttribute('aria-hidden', 'true');
-    if (bgMediaLayer && bgMediaLayer.parentNode) {
-      bgMediaLayer.parentNode.insertBefore(cssLayer, bgMediaLayer.nextSibling);
-    } else if (profileView) {
-      profileView.appendChild(cssLayer);
-    }
-  }
-
-  const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(effectColor || ''))
-    ? effectColor
-    : effectType === 'rain'
-      ? '#f43f5e'
-      : '#e4e4e7';
-
-  cssLayer.style.setProperty('--vex-effect-color', safeColor);
-  cssLayer.className = `vex-css-effect-layer vex-effect-${effectType}`;
+  stopActiveScreenEffect = startScreenEffect(bgEffectsCanvas, effectType, effectColor);
 }
 
 function dismissSplash() {

@@ -24,6 +24,12 @@ import {
   getProceduralStorePage,
   getRandomProceduralItem,
 } from './storeEngine.js';
+import {
+  ALL_SCREEN_EFFECTS,
+  EFFECT_CATEGORIES,
+  getEffectById,
+  startScreenEffect,
+} from './effectsEngine.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
@@ -869,17 +875,20 @@ btnFetchAutoFavicon.addEventListener('click', async () => {
   }
   const origText = btnFetchAutoFavicon.textContent;
   btnFetchAutoFavicon.disabled = true;
-  btnFetchAutoFavicon.textContent = 'جارٍ فحص المسار واستخراج اللوقو...';
+  btnFetchAutoFavicon.textContent = 'جارٍ فحص الصفحة واستخراج اللوقو...';
   try {
-    const fav = (await resolveSmartSubpathFavicon(rawUrl)) || getAutoFaviconUrl(rawUrl);
+    const fav = await resolveSmartSubpathFavicon(rawUrl);
     if (!fav) {
-      showToast('أدخل رابط موقع صحيح أولاً', 'error');
+      selectedIconType = 'simple_icon';
+      selectedIconValue = 'link';
+      updateSelectedIconPreview();
+      showToast('لم يُعثر على لوقو مباشر في المسار — تم تعيين أيقونة SVG حادة أو يمكنك رفع لوقو مخصص', 'error');
       return;
     }
-    selectedIconType = 'auto_favicon';
+    selectedIconType = 'custom_upload';
     selectedIconValue = fav;
     updateSelectedIconPreview();
-    showToast('تم استخراج أيقونة الموقع بنجاح ✓');
+    showToast('تم استخراج لوقو الموقع بنجاح ✓');
   } finally {
     btnFetchAutoFavicon.disabled = false;
     btnFetchAutoFavicon.textContent = origText;
@@ -2117,7 +2126,7 @@ async function loadUserProfile() {
   assetUrls.cursor = p.cursor_url || '';
   assetUrls.decoration = p.avatar_decoration || '';
   renderAssetPreviews();
-  inputBgEffect.value = p.bg_effect || 'none';
+  setBgEffectSelectValue(p.bg_effect || 'none');
   inputUsernameEffect.value = p.username_effect || 'none';
   inputProfileOpacity.value = String(p.profile_opacity ?? 50);
   opacityValueLabel.textContent = `${inputProfileOpacity.value}%`;
@@ -2756,6 +2765,217 @@ async function initAdminDashboard() {
   ]);
   iconCatalogModule = await loadIconCatalog();
   renderIconCategories();
+  initEffectsLibraryBrowser();
+}
+
+// ---------------- 500 Screen Effects Paginated Browser (20 / page + Live Preview) ----------------
+const effectsCategoryPills = document.getElementById('effectsCategoryPills');
+const effectsBrowserGrid = document.getElementById('effectsBrowserGrid');
+const effectsSearchInput = document.getElementById('effectsSearchInput');
+const effectsPrevPageBtn = document.getElementById('effectsPrevPageBtn');
+const effectsNextPageBtn = document.getElementById('effectsNextPageBtn');
+const effectsPageLabel = document.getElementById('effectsPageLabel');
+const effectLivePreviewCanvas = document.getElementById('effectLivePreviewCanvas');
+const effectPreviewLabel = document.getElementById('effectPreviewLabel');
+const selectedEffectBadge = document.getElementById('selectedEffectBadge');
+const btnDisableEffect = document.getElementById('btnDisableEffect');
+
+const EFFECTS_PER_PAGE = 20;
+let activeEffectCategory = 'all';
+let effectsCurrentPage = 1;
+let stopAdminEffectPreview = null;
+
+function setBgEffectSelectValue(effectId) {
+  if (!inputBgEffect) return;
+  const val = String(effectId || 'none').trim() || 'none';
+  let opt = Array.from(inputBgEffect.options).find((o) => o.value === val);
+  if (!opt) {
+    const meta = getEffectById(val);
+    opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = meta ? meta.name : val;
+    inputBgEffect.appendChild(opt);
+  }
+  inputBgEffect.value = val;
+  if (selectedEffectBadge) {
+    const meta = getEffectById(val);
+    selectedEffectBadge.textContent = meta ? meta.name : 'بدون تأثير';
+  }
+}
+
+function runAdminEffectPreview(effectId) {
+  if (stopAdminEffectPreview) {
+    stopAdminEffectPreview();
+    stopAdminEffectPreview = null;
+  }
+  const meta = getEffectById(effectId);
+  if (!effectLivePreviewCanvas || !meta) {
+    if (effectPreviewLabel) effectPreviewLabel.textContent = 'بدون تأثير نشط';
+    return;
+  }
+  if (effectPreviewLabel) effectPreviewLabel.textContent = `معاينة حية: ${meta.name}`;
+  stopAdminEffectPreview = startScreenEffect(effectLivePreviewCanvas, effectId, colEffectHex?.value || '', {
+    isPreview: true,
+  });
+}
+
+function getFilteredScreenEffects() {
+  const q = String(effectsSearchInput?.value || '').trim().toLowerCase();
+  return ALL_SCREEN_EFFECTS.filter((e) => {
+    if (activeEffectCategory !== 'all' && e.category !== activeEffectCategory) return false;
+    if (!q) return true;
+    return (
+      e.name.toLowerCase().includes(q) ||
+      e.id.includes(q) ||
+      String(e.num).includes(q) ||
+      e.category.includes(q)
+    );
+  });
+}
+
+function renderEffectsBrowserPage() {
+  if (!effectsBrowserGrid) return;
+  const filtered = getFilteredScreenEffects();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / EFFECTS_PER_PAGE));
+  if (effectsCurrentPage > totalPages) effectsCurrentPage = totalPages;
+  if (effectsCurrentPage < 1) effectsCurrentPage = 1;
+
+  if (effectsPageLabel) {
+    effectsPageLabel.textContent = `${effectsCurrentPage} / ${totalPages}`;
+  }
+  if (effectsPrevPageBtn) effectsPrevPageBtn.disabled = effectsCurrentPage <= 1;
+  if (effectsNextPageBtn) effectsNextPageBtn.disabled = effectsCurrentPage >= totalPages;
+
+  const start = (effectsCurrentPage - 1) * EFFECTS_PER_PAGE;
+  const slice = filtered.slice(start, start + EFFECTS_PER_PAGE);
+  const currentSelected = inputBgEffect?.value || 'none';
+
+  effectsBrowserGrid.replaceChildren();
+  if (!slice.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full text-center text-xs text-[#8e8e9a] py-6';
+    empty.textContent = 'لا توجد تأثيرات مطابقة للبحث.';
+    effectsBrowserGrid.appendChild(empty);
+    return;
+  }
+
+  for (const eff of slice) {
+    const isActive = currentSelected === eff.id;
+    const card = document.createElement('div');
+    card.className = `rounded-lg bg-[#0b0b0f] border p-3 flex flex-col justify-between gap-2.5 transition ${
+      isActive ? 'border-[#f43f5e] bg-[#14141a]' : 'border-white/[0.07] hover:border-white/[0.15]'
+    }`;
+
+    const top = document.createElement('div');
+    top.className = 'flex items-center justify-between gap-2';
+
+    const dot = document.createElement('span');
+    dot.className = 'w-3 h-3 rounded-full shrink-0 border border-white/20';
+    dot.style.backgroundColor = eff.color;
+
+    const numTag = document.createElement('span');
+    numTag.className = 'mono text-[10px] text-[#8e8e9a]';
+    numTag.textContent = `#${eff.num}`;
+
+    top.appendChild(dot);
+    top.appendChild(numTag);
+
+    const title = document.createElement('div');
+    title.className = 'text-[11.5px] font-medium text-[#fafafa] leading-snug line-clamp-2';
+    title.textContent = eff.name;
+
+    const btns = document.createElement('div');
+    btns.className = 'grid grid-cols-2 gap-1.5 pt-1';
+
+    const tryBtn = document.createElement('button');
+    tryBtn.type = 'button';
+    tryBtn.className = 'action-secondary text-[10.5px] py-1 px-2';
+    tryBtn.textContent = 'تجربة';
+    tryBtn.addEventListener('click', () => {
+      runAdminEffectPreview(eff.id);
+    });
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = isActive
+      ? 'action-primary text-[10.5px] py-1 px-2'
+      : 'action-secondary text-[10.5px] py-1 px-2';
+    applyBtn.textContent = isActive ? 'مُختار ✓' : 'اختيار';
+    applyBtn.addEventListener('click', () => {
+      setBgEffectSelectValue(eff.id);
+      runAdminEffectPreview(eff.id);
+      renderEffectsBrowserPage();
+      showToast(`تم اختيار "${eff.name}" — اضغط حفظ التغييرات لتطبيقه ✓`);
+    });
+
+    btns.appendChild(tryBtn);
+    btns.appendChild(applyBtn);
+
+    card.appendChild(top);
+    card.appendChild(title);
+    card.appendChild(btns);
+    effectsBrowserGrid.appendChild(card);
+  }
+}
+
+function initEffectsLibraryBrowser() {
+  if (!effectsCategoryPills) return;
+  effectsCategoryPills.replaceChildren();
+  for (const cat of EFFECT_CATEGORIES) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = cat.id === activeEffectCategory ? 'mode-chip active' : 'mode-chip';
+    chip.textContent = cat.label;
+    chip.addEventListener('click', () => {
+      activeEffectCategory = cat.id;
+      effectsCurrentPage = 1;
+      effectsCategoryPills.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+      chip.classList.add('active');
+      renderEffectsBrowserPage();
+    });
+    effectsCategoryPills.appendChild(chip);
+  }
+
+  if (effectsSearchInput) {
+    effectsSearchInput.addEventListener('input', () => {
+      effectsCurrentPage = 1;
+      renderEffectsBrowserPage();
+    });
+  }
+  if (effectsPrevPageBtn) {
+    effectsPrevPageBtn.addEventListener('click', () => {
+      if (effectsCurrentPage > 1) {
+        effectsCurrentPage -= 1;
+        renderEffectsBrowserPage();
+      }
+    });
+  }
+  if (effectsNextPageBtn) {
+    effectsNextPageBtn.addEventListener('click', () => {
+      effectsCurrentPage += 1;
+      renderEffectsBrowserPage();
+    });
+  }
+  if (btnDisableEffect) {
+    btnDisableEffect.addEventListener('click', () => {
+      setBgEffectSelectValue('none');
+      runAdminEffectPreview('none');
+      renderEffectsBrowserPage();
+      showToast('تم إيقاف تأثير الخلفية');
+    });
+  }
+  if (inputBgEffect) {
+    inputBgEffect.addEventListener('change', () => {
+      setBgEffectSelectValue(inputBgEffect.value);
+      runAdminEffectPreview(inputBgEffect.value);
+      renderEffectsBrowserPage();
+    });
+  }
+
+  const initialEffect = inputBgEffect?.value || 'none';
+  setBgEffectSelectValue(initialEffect);
+  runAdminEffectPreview(initialEffect);
+  renderEffectsBrowserPage();
 }
 
 void initAdminDashboard();
