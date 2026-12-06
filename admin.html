@@ -165,44 +165,73 @@
           </div>
 
           <form id="customizeForm" class="space-y-6">
-            <!-- 4 Resource Upload Boxes -->
+            <!-- 3 Interactive Visual Upload Dropzones -->
             <div class="bento-card rounded-3xl p-5 space-y-4">
               <h2 class="text-base font-black">📦 أداة رفع الموارد (Bio Assets)</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-2.5">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Background Dropzone -->
+                <div class="relative rounded-2xl bg-[#09090b] border border-white/10 hover:border-[#f43f5e]/50 p-4 space-y-3 transition">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-black">🖼️ الخلفية</span>
-                    <button type="button" data-clear-asset="background" class="text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
+                    <button type="button" data-clear-asset="background" class="hidden text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
                   </div>
-                  <input id="inputBackgroundUrl" type="url" dir="ltr" placeholder="https://..." class="field-control text-xs py-1.5" />
-                  <input id="fileBackground" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#dc2626] file:text-white cursor-pointer" />
+                  <label for="fileBackground" class="relative block h-36 rounded-xl bg-[#121215] border border-dashed border-white/15 hover:border-[#f43f5e]/60 overflow-hidden cursor-pointer transition">
+                    <img id="previewBackgroundImg" src="" alt="معاينة الخلفية" class="hidden w-full h-full object-cover" />
+                    <video id="previewBackgroundVideo" autoplay loop muted playsinline class="hidden w-full h-full object-cover"></video>
+                    <div id="emptyBackgroundState" class="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-3">
+                      <svg viewBox="0 0 24 24" class="w-7 h-7 text-zinc-400 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      <span class="text-[11px] font-extrabold text-zinc-400">اضغط لاختيار ملف من جهازك</span>
+                    </div>
+                  </label>
+                  <input id="fileBackground" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" class="sr-only" />
                 </div>
 
-                <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-2.5">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-black">🎵 الصوت</span>
-                    <button type="button" data-clear-asset="audio" class="text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
-                  </div>
-                  <input id="inputAudioUrl" type="url" dir="ltr" placeholder="https://..." class="field-control text-xs py-1.5" />
-                  <input id="fileAudio" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#dc2626] file:text-white cursor-pointer" />
-                </div>
-
-                <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-2.5">
+                <!-- Avatar Dropzone -->
+                <div class="relative rounded-2xl bg-[#09090b] border border-white/10 hover:border-[#f43f5e]/50 p-4 space-y-3 transition">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-black">👤 أفاتار الملف الشخصي</span>
-                    <button type="button" data-clear-asset="avatar" class="text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
+                    <button type="button" data-clear-asset="avatar" class="hidden text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
                   </div>
-                  <input id="inputAvatarUrl" type="url" dir="ltr" placeholder="https://..." class="field-control text-xs py-1.5" />
-                  <input id="fileAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#dc2626] file:text-white cursor-pointer" />
+                  <label for="fileAvatar" class="relative block h-36 rounded-xl bg-[#121215] border border-dashed border-white/15 hover:border-[#f43f5e]/60 overflow-hidden cursor-pointer transition">
+                    <div id="previewAvatarWrap" class="hidden w-full h-full flex items-center justify-center bg-black/30">
+                      <img id="previewAvatarImg" src="" alt="معاينة الأفاتار" class="w-24 h-24 rounded-full object-cover border-2 border-white/20 shadow-lg" />
+                    </div>
+                    <div id="emptyAvatarState" class="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-3">
+                      <svg viewBox="0 0 24 24" class="w-7 h-7 text-zinc-400 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      <span class="text-[11px] font-extrabold text-zinc-400">اضغط لاختيار ملف من جهازك</span>
+                    </div>
+                  </label>
+                  <input id="fileAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
                 </div>
 
-                <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-2.5">
+                <!-- Custom Cursor Dropzone -->
+                <div class="relative rounded-2xl bg-[#09090b] border border-white/10 hover:border-[#f43f5e]/50 p-4 space-y-3 transition">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-black">🖱️ مؤشر مخصص</span>
-                    <button type="button" data-clear-asset="cursor" class="text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
+                    <button type="button" data-clear-asset="cursor" class="hidden text-[11px] font-bold text-rose-400 hover:underline cursor-pointer">إزالة</button>
                   </div>
-                  <input id="inputCursorUrl" type="url" dir="ltr" placeholder="https://..." class="field-control text-xs py-1.5" />
-                  <input id="fileCursor" type="file" accept="image/png,image/webp,image/x-icon" class="block w-full text-[11px] text-zinc-400 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-extrabold file:bg-[#dc2626] file:text-white cursor-pointer" />
+                  <label for="fileCursor" class="relative block h-36 rounded-xl bg-[#121215] border border-dashed border-white/15 hover:border-[#f43f5e]/60 overflow-hidden cursor-pointer transition">
+                    <div id="previewCursorWrap" class="hidden w-full h-full flex items-center justify-center bg-black/30">
+                      <img id="previewCursorImg" src="" alt="معاينة المؤشر" class="w-12 h-12 object-contain" />
+                    </div>
+                    <div id="emptyCursorState" class="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-3">
+                      <svg viewBox="0 0 24 24" class="w-7 h-7 text-zinc-400 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      <span class="text-[11px] font-extrabold text-zinc-400">اضغط لاختيار ملف من جهازك</span>
+                    </div>
+                  </label>
+                  <input id="fileCursor" type="file" accept="image/png,image/webp,image/x-icon" class="sr-only" />
                 </div>
               </div>
             </div>
@@ -223,13 +252,9 @@
                   <label for="inputBio" class="block text-xs font-extrabold text-zinc-300">الوصف (Bio)</label>
                   <textarea id="inputBio" rows="2" class="field-control"></textarea>
                 </div>
-                <div class="space-y-1.5">
+                <div class="space-y-1.5 md:col-span-2">
                   <label for="inputLocation" class="block text-xs font-extrabold text-zinc-300">الموقع الجغرافي</label>
                   <input id="inputLocation" type="text" placeholder="مثال: السعودية" class="field-control" />
-                </div>
-                <div class="space-y-1.5">
-                  <label for="inputBannerUrl" class="block text-xs font-extrabold text-zinc-300">رابط غلاف البطاقة (Banner)</label>
-                  <input id="inputBannerUrl" type="url" dir="ltr" placeholder="https://..." class="field-control" />
                 </div>
                 <div class="space-y-1.5">
                   <label for="inputBgEffect" class="block text-xs font-extrabold text-zinc-300">تأثير الخلفية</label>
@@ -356,10 +381,6 @@
                 <label class="flex items-center justify-between gap-2 rounded-2xl bg-[#09090b] border border-white/10 p-3.5 text-xs font-extrabold cursor-pointer">
                   <span>تبديل ألوان الصناديق</span>
                   <input id="chkSwapBoxColors" type="checkbox" class="accent-[#dc2626]" />
-                </label>
-                <label class="flex items-center justify-between gap-2 rounded-2xl bg-[#09090b] border border-white/10 p-3.5 text-xs font-extrabold cursor-pointer">
-                  <span>تحكم الصوت</span>
-                  <input id="chkVolumeControl" type="checkbox" checked class="accent-[#dc2626]" />
                 </label>
                 <label class="flex items-center justify-between gap-2 rounded-2xl bg-[#09090b] border border-white/10 p-3.5 text-xs font-extrabold cursor-pointer">
                   <span>استخدام أفاتار Discord</span>
@@ -542,8 +563,8 @@
               </div>
               <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-1.5">
                 <div class="text-lg">🖱️</div>
-                <div class="text-sm font-black">مؤشرات مخصصة وصوتيات</div>
-                <p class="text-xs text-zinc-400">رفع مؤشر فأرة مخصص وخلفيات فيديو وصوت.</p>
+                <div class="text-sm font-black">مؤشرات مخصصة وخلفيات فيديو</div>
+                <p class="text-xs text-zinc-400">رفع مؤشر فأرة مخصص وخلفيات فيديو وصور متحركة.</p>
               </div>
               <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 space-y-1.5">
                 <div class="text-lg">✨</div>

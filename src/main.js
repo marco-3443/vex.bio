@@ -32,10 +32,6 @@ const profileBody = document.getElementById('profileBody');
 const bgMediaImg = document.getElementById('bgMediaImg');
 const bgMediaVideo = document.getElementById('bgMediaVideo');
 const bgEffectsCanvas = document.getElementById('bgEffectsCanvas');
-const audioToggleBtn = document.getElementById('audioToggleBtn');
-const audioIcon = document.getElementById('audioIcon');
-const audioLabel = document.getElementById('audioLabel');
-const bgAudioPlayer = document.getElementById('bgAudioPlayer');
 const topCtaBtn = document.getElementById('topCtaBtn');
 const topCtaLabel = document.getElementById('topCtaLabel');
 
@@ -61,7 +57,6 @@ let typewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
 let canvasAnimFrame = null;
-let audioPlaying = false;
 let splashDismissed = false;
 
 function extractUsernameFromPath(rawPath) {
@@ -260,41 +255,19 @@ function startCanvasEffect(effectType, effectColor) {
   tick();
 }
 
-function syncAudioButtonUi() {
-  if (audioPlaying) {
-    audioIcon.textContent = '⏸️';
-    audioLabel.textContent = 'إيقاف الصوت';
-  } else {
-    audioIcon.textContent = '🔊';
-    audioLabel.textContent = 'تشغيل الصوت';
-  }
-}
-
-async function startProfileAudio() {
-  if (!bgAudioPlayer.src) return;
-  try {
-    await bgAudioPlayer.play();
-    audioPlaying = true;
-    syncAudioButtonUi();
-  } catch {
-    showToast('اضغط مرة أخرى لتشغيل الصوت');
-  }
-}
-
-function dismissSplashAndPlay() {
+function dismissSplash() {
   splashDismissed = true;
   if (clickToEnterOverlay) {
     clickToEnterOverlay.classList.add('dismissed');
   }
-  void startProfileAudio();
 }
 
 if (clickToEnterOverlay) {
-  clickToEnterOverlay.addEventListener('click', dismissSplashAndPlay);
+  clickToEnterOverlay.addEventListener('click', dismissSplash);
   clickToEnterOverlay.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      dismissSplashAndPlay();
+      dismissSplash();
     }
   });
 }
@@ -313,32 +286,6 @@ if (glassProfileCard) {
     glassProfileCard.style.transform =
       'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
   });
-}
-
-audioToggleBtn.addEventListener('click', async () => {
-  if (!audioPlaying) {
-    await startProfileAudio();
-  } else {
-    bgAudioPlayer.pause();
-    audioPlaying = false;
-    syncAudioButtonUi();
-  }
-});
-
-function setupAudioControl(audioUrl, showControl) {
-  const safeAudio = sanitizeUrl(audioUrl || '');
-  if (!safeAudio) {
-    audioToggleBtn.classList.add('hidden');
-    bgAudioPlayer.removeAttribute('src');
-    return;
-  }
-
-  if (bgAudioPlayer.src !== safeAudio) {
-    bgAudioPlayer.src = safeAudio;
-  }
-  if (showControl !== false) {
-    audioToggleBtn.classList.remove('hidden');
-  }
 }
 
 function setupClickToEnter(profile, isFreshResponse = false) {
@@ -599,9 +546,8 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     document.title = staticTitle;
   }
 
-  // Canvas, Audio & Click-to-Enter
+  // Canvas & Click-to-Enter
   startCanvasEffect(profile.bg_effect, effectColor);
-  setupAudioControl(profile.audio_url, profile.volume_control);
   setupClickToEnter(profile, isFreshResponse);
 
   // Links: Clean Social Icons Row Only

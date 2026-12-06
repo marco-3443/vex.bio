@@ -102,7 +102,7 @@
           </h1>
 
           <p class="text-sm sm:text-base font-bold text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            اجمع روابطك، هويتك البصرية، موسيقاك، مؤشراتك المخصصة، واستضافة صورك في صفحة واحدة سريعة وأنيقة.
+            اجمع روابطك، هويتك البصرية، مؤشراتك المخصصة، تأثيرات الخلفية، واستضافة صورك في صفحة واحدة سريعة وأنيقة.
           </p>
 
           <!-- Claim Username Bar -->
@@ -176,7 +176,7 @@
             </div>
             <div class="rounded-2xl bg-[#09090b] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
               <div class="space-y-1">
-                <div class="text-xs font-black text-white">تحكم لحظي بالشفافية والتمويه والصوتيات</div>
+                <div class="text-xs font-black text-white">تحكم لحظي بالشفافية والتمويه والمؤشرات</div>
                 <div class="text-[11px] font-bold text-zinc-400">شاشة "انقر للدخول"، عنوان تبويب متحرك، وتأثيرات 3D Tilt</div>
               </div>
               <a
@@ -253,7 +253,7 @@
             <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
               <h3 class="text-sm font-black text-white">ما الذي توفره منصة vex.bio؟</h3>
               <p class="text-xs font-bold text-zinc-400 leading-relaxed">
-                توفر لك استضافة الصور، القوالب، المؤشرات المخصصة، الصوتيات، وفيديو الخلفية للجميع بدون تعقيد.
+                توفر لك استضافة الصور، القوالب، المؤشرات المخصصة، تأثيرات الخلفية، وفيديو الخلفية للجميع بدون تعقيد.
               </p>
             </article>
             <article class="rounded-2xl bg-[#121215]/85 border border-white/10 p-5 space-y-2">
@@ -292,7 +292,7 @@
 
     <!-- ==================== PUBLIC PROFILE VIEW (1:1 guns.lol style ?u=username) ==================== -->
     <div id="profileView" class="hidden min-h-screen relative flex flex-col">
-      <!-- Click to Enter Splash Overlay (shown when audio is configured) -->
+      <!-- Click to Enter Splash Overlay (shown when enable_click_to_enter is true) -->
       <div id="clickToEnterOverlay" class="hidden guns-click-overlay" role="button" tabindex="0">
         <span
           id="clickToEnterText"
@@ -316,16 +316,6 @@
 
       <!-- Canvas Effects Layer (Rain / Snow / Particles) -->
       <canvas id="bgEffectsCanvas" class="fixed inset-0 z-[1] pointer-events-none hidden"></canvas>
-
-      <!-- Fixed Audio Toggle (Top Right when audio is configured) -->
-      <button
-        id="audioToggleBtn"
-        type="button"
-        class="hidden fixed top-[18px] right-[18px] z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-black/80 border border-white/15 text-xs font-extrabold text-slate-100 backdrop-blur-md transition cursor-pointer"
-      >
-        <span id="audioIcon">🔊</span>
-        <span id="audioLabel">تشغيل الصوت</span>
-      </button>
 
       <!-- Hidden Admin Button (Top Left, visible ONLY to logged-in user) -->
       <a
@@ -421,8 +411,6 @@
           </div>
         </section>
       </main>
-
-      <audio id="bgAudioPlayer" loop preload="none"></audio>
     </div>
 
     <div

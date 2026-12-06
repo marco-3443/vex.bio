@@ -71,20 +71,23 @@ const adminToast = document.getElementById('adminToast');
 const customizeForm = document.getElementById('customizeForm');
 const btnSaveCustomizeTop = document.getElementById('btnSaveCustomizeTop');
 const btnSaveCustomizeBottom = document.getElementById('btnSaveCustomizeBottom');
-const inputBackgroundUrl = document.getElementById('inputBackgroundUrl');
-const inputAudioUrl = document.getElementById('inputAudioUrl');
-const inputAvatarUrl = document.getElementById('inputAvatarUrl');
-const inputCursorUrl = document.getElementById('inputCursorUrl');
 const fileBackground = document.getElementById('fileBackground');
-const fileAudio = document.getElementById('fileAudio');
 const fileAvatar = document.getElementById('fileAvatar');
 const fileCursor = document.getElementById('fileCursor');
+const previewBackgroundImg = document.getElementById('previewBackgroundImg');
+const previewBackgroundVideo = document.getElementById('previewBackgroundVideo');
+const emptyBackgroundState = document.getElementById('emptyBackgroundState');
+const previewAvatarWrap = document.getElementById('previewAvatarWrap');
+const previewAvatarImg = document.getElementById('previewAvatarImg');
+const emptyAvatarState = document.getElementById('emptyAvatarState');
+const previewCursorWrap = document.getElementById('previewCursorWrap');
+const previewCursorImg = document.getElementById('previewCursorImg');
+const emptyCursorState = document.getElementById('emptyCursorState');
 
 const inputDisplayName = document.getElementById('inputDisplayName');
 const inputUsername = document.getElementById('inputUsername');
 const inputBio = document.getElementById('inputBio');
 const inputLocation = document.getElementById('inputLocation');
-const inputBannerUrl = document.getElementById('inputBannerUrl');
 const inputBgEffect = document.getElementById('inputBgEffect');
 const inputUsernameEffect = document.getElementById('inputUsernameEffect');
 const inputProfileOpacity = document.getElementById('inputProfileOpacity');
@@ -112,7 +115,6 @@ const themePresetsGrid = document.getElementById('themePresetsGrid');
 const chkMonochromeIcons = document.getElementById('chkMonochromeIcons');
 const chkAnimatedTitle = document.getElementById('chkAnimatedTitle');
 const chkSwapBoxColors = document.getElementById('chkSwapBoxColors');
-const chkVolumeControl = document.getElementById('chkVolumeControl');
 const chkUseDiscordAvatar = document.getElementById('chkUseDiscordAvatar');
 const chkUseDiscordDecoration = document.getElementById('chkUseDiscordDecoration');
 const chkClickToEnter = document.getElementById('chkClickToEnter');
@@ -325,33 +327,112 @@ async function uploadToBioAssets(file, folder) {
   return { publicUrl: data.publicUrl, storagePath: path };
 }
 
-function bindAssetUpload(fileInput, urlInput, folder, label) {
+const assetUrls = {
+  background: '',
+  avatar: '',
+  cursor: '',
+};
+
+function renderAssetPreviews() {
+  const clearBgBtn = document.querySelector('[data-clear-asset="background"]');
+  const safeBg = sanitizeUrl(assetUrls.background);
+  if (safeBg) {
+    const isVideo = /\.(mp4|webm)(\?|$)/i.test(safeBg);
+    if (isVideo) {
+      previewBackgroundVideo.src = safeBg;
+      previewBackgroundVideo.classList.remove('hidden');
+      previewBackgroundImg.classList.add('hidden');
+    } else {
+      previewBackgroundImg.src = safeBg;
+      previewBackgroundImg.classList.remove('hidden');
+      previewBackgroundVideo.classList.add('hidden');
+    }
+    emptyBackgroundState.classList.add('hidden');
+    if (clearBgBtn) clearBgBtn.classList.remove('hidden');
+  } else {
+    previewBackgroundImg.classList.add('hidden');
+    previewBackgroundVideo.classList.add('hidden');
+    emptyBackgroundState.classList.remove('hidden');
+    if (clearBgBtn) clearBgBtn.classList.add('hidden');
+  }
+
+  const clearAvatarBtn = document.querySelector('[data-clear-asset="avatar"]');
+  const safeAvatar = sanitizeUrl(assetUrls.avatar);
+  if (safeAvatar) {
+    previewAvatarImg.src = safeAvatar;
+    previewAvatarWrap.classList.remove('hidden');
+    emptyAvatarState.classList.add('hidden');
+    if (clearAvatarBtn) clearAvatarBtn.classList.remove('hidden');
+  } else {
+    previewAvatarWrap.classList.add('hidden');
+    emptyAvatarState.classList.remove('hidden');
+    if (clearAvatarBtn) clearAvatarBtn.classList.add('hidden');
+  }
+
+  const clearCursorBtn = document.querySelector('[data-clear-asset="cursor"]');
+  const safeCursor = sanitizeUrl(assetUrls.cursor);
+  if (safeCursor) {
+    previewCursorImg.src = safeCursor;
+    previewCursorWrap.classList.remove('hidden');
+    emptyCursorState.classList.add('hidden');
+    if (clearCursorBtn) clearCursorBtn.classList.remove('hidden');
+  } else {
+    previewCursorWrap.classList.add('hidden');
+    emptyCursorState.classList.remove('hidden');
+    if (clearCursorBtn) clearCursorBtn.classList.add('hidden');
+  }
+}
+
+function bindAssetUpload(fileInput, kind, columnName, folder, label) {
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
     try {
       showToast(`جاري رفع ${label}...`);
       const { publicUrl } = await uploadToBioAssets(file, folder);
-      urlInput.value = publicUrl;
-      showToast(`تم رفع ${label} بنجاح ✓`);
+      assetUrls[kind] = publicUrl;
+      renderAssetPreviews();
+      const { error } = await supabase
+        .from('profiles')
+        .update({ [columnName]: publicUrl, updated_at: new Date().toISOString() })
+        .eq('id', currentUser.id);
+      if (error) throw error;
+      if (currentProfile) currentProfile[columnName] = publicUrl;
+      invalidateProfileCache(currentProfile?.username);
+      showToast(`تم رفع وحفظ ${label} بنجاح ✓`);
     } catch (err) {
       showToast(err.message || `فشل رفع ${label}`, 'error');
+    } finally {
+      fileInput.value = '';
     }
   });
 }
 
-bindAssetUpload(fileBackground, inputBackgroundUrl, 'backgrounds', 'الخلفية');
-bindAssetUpload(fileAudio, inputAudioUrl, 'audio', 'الملف الصوتي');
-bindAssetUpload(fileAvatar, inputAvatarUrl, 'avatars', 'الأفاتار');
-bindAssetUpload(fileCursor, inputCursorUrl, 'cursors', 'المؤشر المخصص');
+bindAssetUpload(fileBackground, 'background', 'background_url', 'backgrounds', 'الخلفية');
+bindAssetUpload(fileAvatar, 'avatar', 'avatar_url', 'avatars', 'الأفاتار');
+bindAssetUpload(fileCursor, 'cursor', 'cursor_url', 'cursors', 'المؤشر المخصص');
 
 document.querySelectorAll('[data-clear-asset]').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     const kind = btn.getAttribute('data-clear-asset');
-    if (kind === 'background') inputBackgroundUrl.value = '';
-    if (kind === 'audio') inputAudioUrl.value = '';
-    if (kind === 'avatar') inputAvatarUrl.value = '';
-    if (kind === 'cursor') inputCursorUrl.value = '';
+    const colMap = {
+      background: 'background_url',
+      avatar: 'avatar_url',
+      cursor: 'cursor_url',
+    };
+    const col = colMap[kind];
+    if (!col) return;
+    assetUrls[kind] = '';
+    renderAssetPreviews();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ [col]: null, updated_at: new Date().toISOString() })
+      .eq('id', currentUser.id);
+    if (!error) {
+      if (currentProfile) currentProfile[col] = null;
+      invalidateProfileCache(currentProfile?.username);
+      showToast('تمت الإزالة ✓');
+    }
   });
 });
 
@@ -446,11 +527,9 @@ async function saveCustomizeProfile() {
     display_name: inputDisplayName.value.trim() || cleanUsername,
     bio: inputBio.value.trim(),
     location: inputLocation.value.trim(),
-    avatar_url: validateOptUrl(inputAvatarUrl.value, 'الأفاتار'),
-    banner_url: validateOptUrl(inputBannerUrl.value, 'الغلاف'),
-    background_url: validateOptUrl(inputBackgroundUrl.value, 'الخلفية'),
-    audio_url: validateOptUrl(inputAudioUrl.value, 'الصوت'),
-    cursor_url: validateOptUrl(inputCursorUrl.value, 'المؤشر'),
+    avatar_url: sanitizeUrl(assetUrls.avatar) || null,
+    background_url: sanitizeUrl(assetUrls.background) || null,
+    cursor_url: sanitizeUrl(assetUrls.cursor) || null,
     bg_effect: inputBgEffect.value,
     username_effect: inputUsernameEffect.value,
     profile_opacity: Number(inputProfileOpacity.value),
@@ -467,7 +546,6 @@ async function saveCustomizeProfile() {
     monochrome_icons: chkMonochromeIcons.checked,
     animated_title: chkAnimatedTitle.checked,
     swap_box_colors: chkSwapBoxColors.checked,
-    volume_control: chkVolumeControl.checked,
     use_discord_avatar: chkUseDiscordAvatar.checked,
     use_discord_decoration: chkUseDiscordDecoration.checked,
     enable_click_to_enter: Boolean(chkClickToEnter && chkClickToEnter.checked),
@@ -1540,11 +1618,10 @@ async function loadUserProfile() {
   inputUsername.value = p.username || '';
   inputBio.value = p.bio || '';
   inputLocation.value = p.location || '';
-  inputBannerUrl.value = p.banner_url || '';
-  inputBackgroundUrl.value = p.background_url || '';
-  inputAudioUrl.value = p.audio_url || '';
-  inputAvatarUrl.value = p.avatar_url || '';
-  inputCursorUrl.value = p.cursor_url || '';
+  assetUrls.background = p.background_url || '';
+  assetUrls.avatar = p.avatar_url || '';
+  assetUrls.cursor = p.cursor_url || '';
+  renderAssetPreviews();
   inputBgEffect.value = p.bg_effect || 'none';
   inputUsernameEffect.value = p.username_effect || 'none';
   inputProfileOpacity.value = String(p.profile_opacity ?? 50);
@@ -1566,7 +1643,6 @@ async function loadUserProfile() {
   chkMonochromeIcons.checked = Boolean(p.monochrome_icons);
   chkAnimatedTitle.checked = Boolean(p.animated_title);
   chkSwapBoxColors.checked = Boolean(p.swap_box_colors);
-  chkVolumeControl.checked = p.volume_control !== false;
   chkUseDiscordAvatar.checked = Boolean(p.use_discord_avatar);
   chkUseDiscordDecoration.checked = Boolean(p.use_discord_decoration);
   if (chkClickToEnter) chkClickToEnter.checked = Boolean(p.enable_click_to_enter);
