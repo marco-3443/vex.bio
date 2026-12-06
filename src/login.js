@@ -1,6 +1,7 @@
 import './style.css';
 import { ensureUserProfile, supabase } from './supabaseClient.js';
 import { initSecurityShield, verifyRuntimeManifest } from './securityShield.js';
+import { FAKE_ACCOUNT_ALERT, validateRealEmail } from './emailValidator.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -44,10 +45,15 @@ forgotPasswordBtn.addEventListener('click', async () => {
     loginEmail.focus();
     return;
   }
-  const redirectTo = new URL('./login.html', window.location.href).href;
+  const emailCheck = await validateRealEmail(email);
+  if (!emailCheck.valid) {
+    showAlert(emailCheck.message || FAKE_ACCOUNT_ALERT);
+    return;
+  }
+  const redirectTo = 'https://marco-3443.github.io/vex.bio/login.html';
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {
-    showAlert(error.message || 'تعذر إرسال رابط إعادة التعيين.');
+    showAlert(FAKE_ACCOUNT_ALERT);
     return;
   }
   showAlert('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني ✓', 'success');
@@ -83,6 +89,12 @@ loginForm.addEventListener('submit', async (e) => {
       return;
     }
 
+    if (!data.user.email_confirmed_at && data.user.app_metadata?.provider === 'email') {
+      await supabase.auth.signOut();
+      showAlert('يرجى تأكيد بريدك الإلكتروني عبر رابط التفعيل المرسل إليك أولاً.');
+      return;
+    }
+
     await ensureUserProfile(data.user);
     window.location.assign(`${BASE}admin.html`);
   } finally {
@@ -94,8 +106,9 @@ loginForm.addEventListener('submit', async (e) => {
 async function checkExistingSession() {
   void initSecurityShield().then(() => verifyRuntimeManifest(BASE));
   const { data } = await supabase.auth.getSession();
-  if (data?.session?.user) {
-    await ensureUserProfile(data.session.user);
+  const user = data?.session?.user;
+  if (user && (user.email_confirmed_at || user.app_metadata?.provider !== 'email')) {
+    await ensureUserProfile(user);
     window.location.assign(`${BASE}admin.html`);
   }
 }

@@ -60,6 +60,8 @@ export function escapeStrict(input) {
     .replace(/'/g, '&#39;');
 }
 
+export const escapeHtml = escapeStrict;
+
 export function sanitizeUrl(rawUrl) {
   const str = String(rawUrl ?? '').trim();
   if (!str) return '';

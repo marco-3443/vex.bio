@@ -6,6 +6,7 @@ import {
   supabase,
 } from './supabaseClient.js';
 import { initSecurityShield, verifyRuntimeManifest } from './securityShield.js';
+import { FAKE_ACCOUNT_ALERT, validateRealEmail } from './emailValidator.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -27,6 +28,8 @@ const regSubmitBtn = document.getElementById('regSubmitBtn');
 const registerAlert = document.getElementById('registerAlert');
 const btnGoogleRegister = document.getElementById('btnGoogleRegister');
 const btnDiscordRegister = document.getElementById('btnDiscordRegister');
+const emailConfirmScreen = document.getElementById('emailConfirmScreen');
+const emailConfirmTarget = document.getElementById('emailConfirmTarget');
 
 let validatedUsername = '';
 let checkTimer = null;
@@ -185,6 +188,13 @@ step2Form.addEventListener('submit', async (e) => {
 
     const email = regEmail.value.trim();
     const password = regPassword.value;
+
+    const emailCheck = await validateRealEmail(email);
+    if (!emailCheck.valid) {
+      showAlert(emailCheck.message || FAKE_ACCOUNT_ALERT);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -193,25 +203,47 @@ step2Form.addEventListener('submit', async (e) => {
           preferred_username: validatedUsername,
           full_name: validatedUsername,
         },
-        emailRedirectTo: new URL('./admin.html', window.location.href).href,
+        emailRedirectTo: 'https://marco-3443.github.io/vex.bio/admin.html',
       },
     });
 
     if (error) {
-      showAlert(error.message || 'تعذر إنشاء الحساب.');
+      const msgLower = String(error.message || '').toLowerCase();
+      if (
+        msgLower.includes('invalid') ||
+        msgLower.includes('bounce') ||
+        msgLower.includes('unable to validate') ||
+        msgLower.includes('not authorized')
+      ) {
+        showAlert(FAKE_ACCOUNT_ALERT);
+      } else {
+        showAlert(error.message || 'تعذر إنشاء الحساب.');
+      }
       return;
     }
 
-    if (data?.user && data?.session) {
+    if (data?.user && data?.session && data.user.email_confirmed_at) {
       await ensureUserProfile(data.user);
       window.location.assign(`${BASE}admin.html`);
       return;
     }
 
-    showAlert(
-      'تم إنشاء حسابك وحجز اسمك بنجاح! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.',
-      'success'
-    );
+    if (data?.session && data?.user && !data.user.email_confirmed_at) {
+      await supabase.auth.signOut();
+    }
+
+    step2Panel.classList.add('hidden');
+    if (emailConfirmTarget) {
+      emailConfirmTarget.textContent = `أرسلنا رابط التفعيل إلى (${email}). افتح بريدك واضغط على رابط التفعيل لتتمكن من تسجيل الدخول إلى لوحة التحكم.`;
+    }
+    if (emailConfirmScreen) {
+      emailConfirmScreen.classList.remove('hidden');
+    } else {
+      showAlert(
+        'تم إنشاء حسابك! يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل قبل تسجيل الدخول.',
+        'success'
+      );
+    }
   } finally {
     regSubmitBtn.disabled = false;
     regSubmitBtn.textContent = 'إنشاء الحساب الآن';

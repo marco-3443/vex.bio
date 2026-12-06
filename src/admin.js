@@ -21,7 +21,7 @@ import {
 } from './securityShield.js';
 
 const BASE = import.meta.env.BASE_URL;
-const MAX_ASSET_BYTES = 15 * 1024 * 1024;
+const MAX_ASSET_BYTES = 5 * 1024 * 1024;
 
 const BADGE_CATALOG = [
   { id: 'early_supporter', icon: '⚡', label: 'عضو مبكر' },
@@ -2062,6 +2062,11 @@ async function initAdminDashboard() {
   await initSecurityShield();
   const { data } = await supabase.auth.getUser();
   if (!data?.user) {
+    window.location.replace(`${BASE}login.html`);
+    return;
+  }
+  if (!data.user.email_confirmed_at && data.user.app_metadata?.provider === 'email') {
+    await supabase.auth.signOut();
     window.location.replace(`${BASE}login.html`);
     return;
   }

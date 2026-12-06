@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zggsutzcdmaixthxgpih.supabase.co wss://zggsutzcdmaixthxgpih.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zggsutzcdmaixthxgpih.supabase.co wss://zggsutzcdmaixthxgpih.supabase.co https://dns.google; object-src 'none'; base-uri 'self'; form-action 'self';"
     />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <title>vex.bio | أنشئ، خصّص وشارك عالمك الرقمي</title>
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
@@ -279,8 +279,13 @@
       </main>
 
       <footer class="relative z-10 border-t border-white/10 py-6 px-4">
-        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-zinc-500">
-          <span>vex.bio — منصة الملفات الشخصية العربية</span>
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 text-xs font-bold text-zinc-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span>vex.bio — منصة الملفات الشخصية العربية</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-extrabold">
+              🛡️ تشفير كامل للبيانات وحماية RLS ضد الحسابات الوهمية
+            </span>
+          </div>
           <div class="flex items-center gap-4">
             <a href="./wessam_alghamdy63" class="hover:text-white transition">ملف وسام</a>
             <a href="./login.html" class="hover:text-white transition">تسجيل الدخول</a>

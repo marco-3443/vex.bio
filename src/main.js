@@ -8,6 +8,7 @@ import {
   resolveThemeConfig,
 } from './bioThemes.js';
 import {
+  escapeHtml,
   initSecurityShield,
   sanitizeMediaAssetUrl,
   sanitizeUrl,
@@ -386,6 +387,18 @@ function renderSafeBadgeSvg(iconSvg, color, sizePx = 16) {
   return span;
 }
 
+function cleanText(raw) {
+  const str = String(raw || '');
+  // escapeHtml neutralizes any HTML/script markers before safe text rendering
+  const escaped = escapeHtml(str);
+  return escaped
+    .replace(/&lt;/g, '')
+    .replace(/&gt;/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 function renderProfile(profile, links, platformBadges = [], isFreshResponse = false) {
   const resolvedTheme = resolveThemeConfig(profile.theme_id || DEFAULT_THEME_ID, profile.custom_theme);
   applyThemeToDocument(resolvedTheme, false);
@@ -479,7 +492,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   // Display Name & Effects
-  const displayName = profile.display_name || profile.username || 'wessam alghamdy63';
+  const displayName = cleanText(profile.display_name || profile.username || 'wessam alghamdy63');
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
     profileDisplayName.style.textShadow = `0px 0px 16.5px ${hexToRgba(accent, 0.85)}`;
@@ -527,9 +540,9 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   // Bio & Location
-  profileBioText.textContent = profile.bio || '';
+  profileBioText.textContent = cleanText(profile.bio || '');
   if (profile.location) {
-    profileLocationText.textContent = profile.location;
+    profileLocationText.textContent = cleanText(profile.location);
     profileLocationRow.classList.remove('hidden');
   } else {
     profileLocationRow.classList.add('hidden');
@@ -537,7 +550,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
 
   // Discord Presence Card
   if (profile.discord_id) {
-    discordIdLabel.textContent = profile.discord_id;
+    discordIdLabel.textContent = cleanText(profile.discord_id);
     discordPresenceCard.classList.remove('hidden');
   } else if (profile.discord_presence) {
     discordIdLabel.textContent = 'الحالة النشطة متاحة عبر Discord';
