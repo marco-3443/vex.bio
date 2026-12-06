@@ -17,6 +17,8 @@ import {
 
 const BASE = import.meta.env.BASE_URL;
 const FETCH_TIMEOUT_MS = 5000;
+const MAX_CANVAS_DPR = 1.5;
+const MAX_CARD_BLUR_PX = 12;
 
 const landingView = document.getElementById('landingView');
 const profileView = document.getElementById('profileView');
@@ -63,7 +65,9 @@ let toastTimer = null;
 let typewriterTimer = null;
 let titleAnimTimer = null;
 let titleVisibilityHandler = null;
-let canvasAnimFrame = null;
+let canvasAnimFrame = 0;
+let canvasResizeHandler = null;
+let canvasVisibilityHandler = null;
 let splashDismissed = false;
 
 function extractUsernameFromPath(rawPath) {
@@ -201,8 +205,23 @@ function startAnimatedTitle(targetHandle) {
   step();
 }
 
+function stopCanvasEffect() {
+  if (canvasAnimFrame) {
+    cancelAnimationFrame(canvasAnimFrame);
+    canvasAnimFrame = 0;
+  }
+  if (canvasResizeHandler) {
+    window.removeEventListener('resize', canvasResizeHandler);
+    canvasResizeHandler = null;
+  }
+  if (canvasVisibilityHandler) {
+    document.removeEventListener('visibilitychange', canvasVisibilityHandler);
+    canvasVisibilityHandler = null;
+  }
+}
+
 function startCanvasEffect(effectType, effectColor) {
-  if (canvasAnimFrame) cancelAnimationFrame(canvasAnimFrame);
+  stopCanvasEffect();
   if (!bgEffectsCanvas) return;
   if (!effectType || effectType === 'none') {
     bgEffectsCanvas.classList.add('hidden');
@@ -210,58 +229,111 @@ function startCanvasEffect(effectType, effectColor) {
   }
 
   bgEffectsCanvas.classList.remove('hidden');
-  const ctx = bgEffectsCanvas.getContext('2d');
+  const ctx = bgEffectsCanvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
-  const resize = () => {
-    bgEffectsCanvas.width = window.innerWidth;
-    bgEffectsCanvas.height = window.innerHeight;
-  };
-  resize();
-  window.addEventListener('resize', resize, { passive: true });
+  let viewW = 0;
+  let viewH = 0;
+  let particles = [];
 
-  const count = effectType === 'rain' ? 90 : 65;
-  const particles = Array.from({ length: count }, () => ({
-    x: Math.random() * bgEffectsCanvas.width,
-    y: Math.random() * bgEffectsCanvas.height,
-    vx: effectType === 'rain' ? -0.6 : (Math.random() - 0.5) * 0.7,
-    vy: effectType === 'rain' ? 6 + Math.random() * 5 : 0.7 + Math.random() * 1.4,
-    size: effectType === 'rain' ? 12 + Math.random() * 10 : 1.5 + Math.random() * 2.5,
-    alpha: 0.25 + Math.random() * 0.55,
-  }));
+  const isRain = effectType === 'rain';
+  const strokeOrFillColor = isRain ? effectColor || '#f43f5e' : effectColor || '#e4e4e7';
+
+  const initParticles = () => {
+    const isMobile = viewW < 768;
+    const count = isMobile ? 22 : 45;
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * viewW,
+      y: Math.random() * viewH,
+      vx: isRain ? -0.6 : (Math.random() - 0.5) * 0.65,
+      vy: isRain ? 5.8 + Math.random() * 4.6 : 0.65 + Math.random() * 1.35,
+      size: isRain ? 12 + Math.random() * 9 : 1.5 + Math.random() * 2.2,
+    }));
+  };
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    bgEffectsCanvas.style.width = `${viewW}px`;
+    bgEffectsCanvas.style.height = `${viewH}px`;
+    bgEffectsCanvas.width = Math.floor(viewW * dpr);
+    bgEffectsCanvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initParticles();
+  };
+
+  resize();
+  canvasResizeHandler = resize;
+  window.addEventListener('resize', canvasResizeHandler, { passive: true });
 
   const tick = () => {
-    ctx.clearRect(0, 0, bgEffectsCanvas.width, bgEffectsCanvas.height);
-    for (const p of particles) {
-      ctx.save();
-      ctx.globalAlpha = p.alpha;
-      if (effectType === 'rain') {
-        ctx.strokeStyle = effectColor || '#f43f5e';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
+    if (document.hidden) {
+      canvasAnimFrame = 0;
+      return;
+    }
+
+    ctx.clearRect(0, 0, viewW, viewH);
+    ctx.beginPath();
+
+    if (isRain) {
+      ctx.strokeStyle = strokeOrFillColor;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 1.25;
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x + p.vx * 2, p.y + p.size);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = effectColor || '#e4e4e7';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > viewH + 20) {
+          p.y = -15;
+          p.x = Math.random() * viewW;
+        }
+        if (p.x < -20) p.x = viewW + 10;
+        else if (p.x > viewW + 20) p.x = -10;
       }
-      ctx.restore();
-
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y > bgEffectsCanvas.height + 20) {
-        p.y = -15;
-        p.x = Math.random() * bgEffectsCanvas.width;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = strokeOrFillColor;
+      ctx.globalAlpha = 0.52;
+      const tau = Math.PI * 2;
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
+        ctx.moveTo(p.x + p.size, p.y);
+        ctx.arc(p.x, p.y, p.size, 0, tau);
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > viewH + 20) {
+          p.y = -15;
+          p.x = Math.random() * viewW;
+        }
+        if (p.x < -20) p.x = viewW + 10;
+        else if (p.x > viewW + 20) p.x = -10;
       }
-      if (p.x < -20) p.x = bgEffectsCanvas.width + 10;
-      if (p.x > bgEffectsCanvas.width + 20) p.x = -10;
+      ctx.fill();
     }
+
     canvasAnimFrame = requestAnimationFrame(tick);
   };
-  tick();
+
+  canvasVisibilityHandler = () => {
+    if (document.hidden) {
+      if (canvasAnimFrame) {
+        cancelAnimationFrame(canvasAnimFrame);
+        canvasAnimFrame = 0;
+      }
+    } else if (!canvasAnimFrame) {
+      canvasAnimFrame = requestAnimationFrame(tick);
+    }
+  };
+
+  document.addEventListener('visibilitychange', canvasVisibilityHandler);
+  window.addEventListener('pagehide', stopCanvasEffect, { once: true });
+
+  if (!document.hidden) {
+    canvasAnimFrame = requestAnimationFrame(tick);
+  }
 }
 
 function dismissSplash() {
@@ -281,19 +353,43 @@ if (clickToEnterOverlay) {
   });
 }
 
-if (glassProfileCard) {
-  glassProfileCard.addEventListener('mousemove', (e) => {
-    const rect = glassProfileCard.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const normX = (e.clientX - rect.left) / rect.width - 0.5;
-    const normY = (e.clientY - rect.top) / rect.height - 0.5;
-    const rotateX = (-normY * 14).toFixed(3);
-    const rotateY = (normX * 14).toFixed(3);
-    glassProfileCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1, 1, 1)`;
-  });
+function isDesktopWithMouse() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+  const isTouchPrimary = window.matchMedia('(hover: none)').matches;
+  const isMobileTouch = (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1024;
+  return finePointer && !isTouchPrimary && !isMobileTouch;
+}
+
+// Desktop-only Event-Driven 3D Card Tilt (strictly disabled on touch/mobile devices)
+if (glassProfileCard && isDesktopWithMouse()) {
+  let tiltTicking = false;
+  let tiltX = 0;
+  let tiltY = 0;
+
+  glassProfileCard.addEventListener(
+    'mousemove',
+    (e) => {
+      if (!isDesktopWithMouse()) return;
+      const rect = glassProfileCard.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const normX = (e.clientX - rect.left) / rect.width - 0.5;
+      const normY = (e.clientY - rect.top) / rect.height - 0.5;
+      tiltX = -normY * 12;
+      tiltY = normX * 12;
+      if (!tiltTicking) {
+        tiltTicking = true;
+        requestAnimationFrame(() => {
+          tiltTicking = false;
+          glassProfileCard.style.transform = `translateZ(0) perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+        });
+      }
+    },
+    { passive: true }
+  );
+
   glassProfileCard.addEventListener('mouseleave', () => {
-    glassProfileCard.style.transform =
-      'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    glassProfileCard.style.transform = 'translateZ(0) perspective(1000px) rotateX(0deg) rotateY(0deg)';
   });
 }
 
@@ -450,13 +546,6 @@ function formatSerialCode(row) {
   return `VEX-${Number(row?.uid ?? 0)}`;
 }
 
-function isDesktopWithMouse() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  const finePointer = window.matchMedia('(pointer: fine)').matches;
-  const isMobileTouch = (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1024;
-  return finePointer && !isMobileTouch;
-}
-
 let cursorMoveHandler = null;
 let cursorLeaveHandler = null;
 let cursorEnterHandler = null;
@@ -486,6 +575,7 @@ function cleanupCustomCursor() {
   }
 }
 
+// Event-Driven Custom Cursor (Zero CPU/GPU work when mouse is idle)
 function initCustomCursor(cursorUrl) {
   cleanupCustomCursor();
   const safeCursor = sanitizeMediaAssetUrl(cursorUrl || '');
@@ -494,6 +584,7 @@ function initCustomCursor(cursorUrl) {
   const img = document.createElement('img');
   img.src = safeCursor;
   img.alt = '';
+  img.decoding = 'async';
   img.className = 'w-full h-full object-contain pointer-events-none select-none';
   customCursorEl.replaceChildren(img);
   customCursorEl.style.opacity = '0';
@@ -502,24 +593,33 @@ function initCustomCursor(cursorUrl) {
 
   let targetX = -100;
   let targetY = -100;
-  let pending = false;
+  let ticking = false;
+  let isVisible = false;
 
   cursorMoveHandler = (e) => {
     targetX = e.clientX;
     targetY = e.clientY;
-    customCursorEl.style.opacity = '1';
-    if (!pending) {
-      pending = true;
+    if (!isVisible) {
+      isVisible = true;
+      customCursorEl.style.opacity = '1';
+    }
+    if (!ticking) {
+      ticking = true;
       cursorRafId = requestAnimationFrame(() => {
-        pending = false;
+        ticking = false;
+        cursorRafId = 0;
         customCursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
       });
     }
   };
+
   cursorLeaveHandler = () => {
+    isVisible = false;
     customCursorEl.style.opacity = '0';
   };
+
   cursorEnterHandler = () => {
+    isVisible = true;
     customCursorEl.style.opacity = '1';
   };
 
@@ -566,12 +666,13 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   }
 
   const opacityRatio = Math.max(0.1, Math.min(1, Number(profile.profile_opacity ?? 62) / 100));
-  const blurPx = Math.max(0, Math.min(40, Number(profile.profile_blur ?? 14)));
+  const blurPx = Math.max(0, Math.min(MAX_CARD_BLUR_PX, Number(profile.profile_blur ?? 10)));
   const cardBaseRgb = profile.swap_box_colors ? '9, 9, 13' : '13, 13, 17';
 
   glassProfileCard.style.setProperty('--profile-opacity', String(opacityRatio));
   glassProfileCard.style.setProperty('--profile-blur', `${blurPx}px`);
   glassProfileCard.style.backdropFilter = `blur(${blurPx}px)`;
+  glassProfileCard.style.webkitBackdropFilter = `blur(${blurPx}px)`;
   if (profile.enable_gradient) {
     glassProfileCard.style.background = `linear-gradient(145deg, ${hexToRgba(
       accent,
@@ -646,6 +747,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       const decImg = document.createElement('img');
       decImg.src = safeDecoration;
       decImg.alt = '';
+      decImg.decoding = 'async';
       decImg.className = 'w-full h-full object-contain pointer-events-none';
       layer.appendChild(decImg);
     }
@@ -655,9 +757,10 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   } else if (profile.use_discord_decoration) {
     discordDecorationRing.style.borderStyle = 'dashed';
     discordDecorationRing.style.borderColor = accent;
-    discordDecorationRing.classList.add('animate-spin');
+    discordDecorationRing.classList.add('avatar-decoration-spin');
     discordDecorationRing.classList.remove('hidden');
   } else {
+    discordDecorationRing.classList.remove('avatar-decoration-spin');
     discordDecorationRing.classList.add('hidden');
   }
 
@@ -665,7 +768,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   profileDisplayName.classList.remove('vex-name-rgb', 'vex-name-glitch', 'vex-name-gold', 'typewriter-active');
   profileDisplayName.style.color = textColor;
   if (profile.glow_username || profile.username_effect === 'glow') {
-    profileDisplayName.style.textShadow = `0px 0px 16.5px ${hexToRgba(accent, 0.85)}`;
+    profileDisplayName.style.textShadow = `0px 0px 14px ${hexToRgba(accent, 0.72)}`;
   } else {
     profileDisplayName.style.textShadow = 'none';
   }
@@ -702,7 +805,8 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
       item.setAttribute('aria-label', String(badgeDef.name || badgeId));
       const badgeColor = badgeDef.color || accent;
       if (profile.glow_badges) {
-        item.style.filter = `drop-shadow(0 0 6px ${badgeColor})`;
+        item.style.boxShadow = `0 0 8px ${hexToRgba(badgeColor, 0.45)}`;
+        item.style.borderRadius = '9999px';
       }
       item.appendChild(renderSafeBadgeSvg(badgeDef.icon_svg, badgeColor, 16));
       profileBadgesPill.appendChild(item);
@@ -767,7 +871,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     iconLink.title = String(link.title || '');
     iconLink.className = 'guns-social-icon';
     if (profile.glow_socials) {
-      iconLink.style.filter = `drop-shadow(${effectiveIconColor} 1px 0 7px)`;
+      iconLink.style.boxShadow = `0 0 10px ${hexToRgba(effectiveIconColor, 0.35)}`;
     }
     iconLink.appendChild(
       createBioIconElement(
@@ -980,7 +1084,6 @@ function renderLeaderboardCards(rows, platformBadges = []) {
       window.location.assign(targetHref);
     });
 
-    // Rank cell
     const tdRank = document.createElement('td');
     tdRank.className = 'text-center';
     const rankDisc = document.createElement('span');
@@ -988,7 +1091,6 @@ function renderLeaderboardCards(rows, platformBadges = []) {
     rankDisc.textContent = `#${index + 1}`;
     tdRank.appendChild(rankDisc);
 
-    // Profile cell
     const tdProfile = document.createElement('td');
     const profWrap = document.createElement('div');
     profWrap.className = 'flex items-center gap-3 min-w-0';
@@ -1041,7 +1143,6 @@ function renderLeaderboardCards(rows, platformBadges = []) {
     profWrap.appendChild(info);
     tdProfile.appendChild(profWrap);
 
-    // Badges cell
     const tdBadges = document.createElement('td');
     tdBadges.className = 'lb-badges-cell text-center';
     const userBadges = Array.isArray(row.badges) ? row.badges : [];
@@ -1060,7 +1161,6 @@ function renderLeaderboardCards(rows, platformBadges = []) {
     }
     tdBadges.appendChild(cluster);
 
-    // Views cell
     const tdViews = document.createElement('td');
     tdViews.className = 'text-left';
     const viewsNum = document.createElement('div');
@@ -1139,7 +1239,6 @@ function renderLandingTemplates(rows) {
 }
 
 function initLandingInteractiveEffects() {
-  // FAQ Accordion
   document.querySelectorAll('.faq-trigger').forEach((btn) => {
     btn.addEventListener('click', () => {
       const item = btn.closest('.faq-item');
@@ -1157,7 +1256,6 @@ function initLandingInteractiveEffects() {
     });
   });
 
-  // Live preview update when typing in claim bar
   if (claimUsernameInput && previewHandle && previewUrlText) {
     claimUsernameInput.addEventListener('input', () => {
       const clean = sanitizeUsernameInput(claimUsernameInput.value);
@@ -1171,65 +1269,50 @@ function initLandingInteractiveEffects() {
     });
   }
 
-  // Subtle rain-streak backdrop behind Leaderboards
+  // Batched, DPR-capped Rain Backdrop behind Leaderboards
   const canvas = document.getElementById('rainCanvas');
   const section = document.getElementById('leaderboards');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!canvas || !section || !canvas.getContext) return;
 
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
   let width = 0;
   let height = 0;
   let streaks = [];
   let inView = false;
-  let rafId = null;
+  let rafId = 0;
 
   const initStreaks = () => {
-    const count = width < 720 ? 40 : 85;
-    streaks = Array.from({ length: count }, () => {
-      const xRatio = Math.random();
-      return {
-        x: xRatio * width,
-        y: Math.random() * height,
-        len: 40 + Math.random() * 100,
-        speed: 0.3 + Math.random() * 0.75,
-        alpha: 0.06 + Math.random() * 0.18,
-        xRatio,
-      };
-    });
+    const count = width < 768 ? 22 : 45;
+    streaks = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      len: 40 + Math.random() * 90,
+      speed: 0.35 + Math.random() * 0.75,
+    }));
   };
 
   const drawFrame = (advance) => {
     ctx.clearRect(0, 0, width, height);
-    const bgGrad = ctx.createLinearGradient(0, height, width, 0);
-    bgGrad.addColorStop(0, 'rgba(244, 63, 94, 0.08)');
-    bgGrad.addColorStop(0.5, 'rgba(99, 102, 241, 0.03)');
-    bgGrad.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    for (const s of streaks) {
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.16)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < streaks.length; i += 1) {
+      const s = streaks[i];
       if (advance && !reducedMotion) {
         s.y += s.speed;
         if (s.y - s.len > height) s.y = -s.len;
       }
-      const grad = ctx.createLinearGradient(s.x, s.y - s.len, s.x, s.y);
-      const rgb = s.xRatio < 0.55 ? '244, 63, 94' : '56, 189, 248';
-      grad.addColorStop(0, `rgba(${rgb}, 0)`);
-      grad.addColorStop(1, `rgba(${rgb}, ${s.alpha})`);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
       ctx.moveTo(s.x, s.y - s.len);
       ctx.lineTo(s.x, s.y);
-      ctx.stroke();
     }
+    ctx.stroke();
   };
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
     const rect = canvas.getBoundingClientRect();
     width = rect.width || window.innerWidth;
     height = rect.height || 720;
@@ -1242,7 +1325,7 @@ function initLandingInteractiveEffects() {
 
   const loop = () => {
     if (!inView || document.hidden) {
-      rafId = null;
+      rafId = 0;
       return;
     }
     drawFrame(true);
@@ -1252,16 +1335,30 @@ function initLandingInteractiveEffects() {
   if ('ResizeObserver' in window) {
     new ResizeObserver(resize).observe(canvas);
   } else {
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
   }
   resize();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (inView && !reducedMotion && !rafId) {
+      rafId = requestAnimationFrame(loop);
+    }
+  });
 
   if (!reducedMotion && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         inView = Boolean(entries[0]?.isIntersecting);
-        if (inView && !rafId) {
+        if (inView && !document.hidden && !rafId) {
           rafId = requestAnimationFrame(loop);
+        } else if (!inView && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
         }
       },
       { threshold: 0.01 }
