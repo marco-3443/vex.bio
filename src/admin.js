@@ -55,7 +55,9 @@ const QUICK_PLATFORMS = [
 
 const profileAdminRoot = document.getElementById('profileAdminRoot');
 const adminSidebar = document.getElementById('adminSidebar');
-const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
+const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+const mobileMenuClose = document.getElementById('mobile-menu-close');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
 const sidebarFeatureSearch = document.getElementById('sidebarFeatureSearch');
 const accountGroupToggle = document.getElementById('accountGroupToggle');
 const accountSubNav = document.getElementById('accountSubNav');
@@ -245,6 +247,25 @@ function invalidateProfileCache(username) {
   }
 }
 
+function openMobileSidebar() {
+  if (adminSidebar) adminSidebar.classList.add('is-open');
+  if (sidebarBackdrop) sidebarBackdrop.classList.add('is-open');
+}
+
+function closeMobileSidebar() {
+  if (adminSidebar) adminSidebar.classList.remove('is-open');
+  if (sidebarBackdrop) sidebarBackdrop.classList.remove('is-open');
+}
+
+function toggleMobileSidebar() {
+  if (!adminSidebar) return;
+  if (adminSidebar.classList.contains('is-open')) {
+    closeMobileSidebar();
+  } else {
+    openMobileSidebar();
+  }
+}
+
 function switchScreen(screenName) {
   document.querySelectorAll('[id^="screen-"]').forEach((el) => {
     el.classList.toggle('hidden', el.id !== `screen-${screenName}`);
@@ -253,8 +274,7 @@ function switchScreen(screenName) {
     btn.classList.toggle('active', btn.getAttribute('data-screen') === screenName);
   });
   if (window.innerWidth < 1024) {
-    adminSidebar.classList.add('hidden');
-    adminSidebar.classList.remove('flex');
+    closeMobileSidebar();
   }
 }
 
@@ -265,10 +285,19 @@ document.querySelectorAll('[data-screen]').forEach((btn) => {
   });
 });
 
-mobileSidebarToggle.addEventListener('click', () => {
-  const isHidden = adminSidebar.classList.contains('hidden');
-  adminSidebar.classList.toggle('hidden', !isHidden);
-  adminSidebar.classList.toggle('flex', isHidden);
+if (mobileMenuBtn) {
+  mobileMenuBtn.addEventListener('click', toggleMobileSidebar);
+}
+if (mobileMenuClose) {
+  mobileMenuClose.addEventListener('click', closeMobileSidebar);
+}
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+}
+window.addEventListener('resize', () => {
+  if (window.innerWidth >= 1024) {
+    closeMobileSidebar();
+  }
 });
 
 accountGroupToggle.addEventListener('click', () => {
