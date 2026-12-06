@@ -804,20 +804,105 @@ btnSaveCustomizeTop.addEventListener('click', () => {
   customizeForm.requestSubmit();
 });
 
-// ---------------- Quick Platforms & Full Local SVG Icon Picker ----------------
+// ---------------- Quick Platforms & Full 3,476 Local SVG Icon Browser (40 / page) ----------------
+
+const quickIconsSearchInput = document.getElementById('quickIconsSearchInput');
+const quickIconsCategoryPills = document.getElementById('quickIconsCategoryPills');
+const quickIconsPrevBtn = document.getElementById('quickIconsPrevBtn');
+const quickIconsNextBtn = document.getElementById('quickIconsNextBtn');
+const quickIconsPageLabel = document.getElementById('quickIconsPageLabel');
+const quickIconsTotalBadge = document.getElementById('quickIconsTotalBadge');
+
+const QUICK_ICONS_PER_PAGE = 40;
+let quickIconsActiveCategory = 'الكل';
+let quickIconsCurrentPage = 1;
+let quickIconsInitialized = false;
+
+function renderQuickIconsCategoryPills() {
+  if (!quickIconsCategoryPills) return;
+  const cats = iconCatalogModule?.ICON_CATEGORIES || ['الكل'];
+  quickIconsCategoryPills.replaceChildren();
+  for (const cat of cats) {
+    const active = cat === quickIconsActiveCategory;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = cat;
+    btn.className = active ? 'mode-chip active' : 'mode-chip';
+    btn.addEventListener('click', () => {
+      quickIconsActiveCategory = cat;
+      quickIconsCurrentPage = 1;
+      renderQuickIconsCategoryPills();
+      void renderQuickPlatforms();
+    });
+    quickIconsCategoryPills.appendChild(btn);
+  }
+}
 
 async function renderQuickPlatforms() {
-  await loadIconCatalog();
+  if (!iconCatalogModule) {
+    iconCatalogModule = await loadIconCatalog();
+  }
+  if (!quickIconsInitialized) {
+    quickIconsInitialized = true;
+    renderQuickIconsCategoryPills();
+    if (quickIconsSearchInput) {
+      quickIconsSearchInput.addEventListener('input', () => {
+        quickIconsCurrentPage = 1;
+        void renderQuickPlatforms();
+      });
+    }
+    if (quickIconsPrevBtn) {
+      quickIconsPrevBtn.addEventListener('click', () => {
+        if (quickIconsCurrentPage > 1) {
+          quickIconsCurrentPage -= 1;
+          void renderQuickPlatforms();
+        }
+      });
+    }
+    if (quickIconsNextBtn) {
+      quickIconsNextBtn.addEventListener('click', () => {
+        quickIconsCurrentPage += 1;
+        void renderQuickPlatforms();
+      });
+    }
+  }
+
+  const query = quickIconsSearchInput ? quickIconsSearchInput.value.trim() : '';
+  const result = await iconCatalogModule.getAllBioIconsPaginatedAsync(
+    query,
+    quickIconsActiveCategory,
+    quickIconsCurrentPage,
+    QUICK_ICONS_PER_PAGE
+  );
+
+  quickIconsCurrentPage = result.page;
+  if (quickIconsPageLabel) {
+    quickIconsPageLabel.textContent = `${result.page} / ${result.totalPages}`;
+  }
+  if (quickIconsTotalBadge) {
+    quickIconsTotalBadge.textContent = `${result.total.toLocaleString('en-US')} أيقونة`;
+  }
+  if (quickIconsPrevBtn) quickIconsPrevBtn.disabled = result.page <= 1;
+  if (quickIconsNextBtn) quickIconsNextBtn.disabled = result.page >= result.totalPages;
+
   quickPlatformsGrid.replaceChildren();
-  for (const p of QUICK_PLATFORMS) {
+  if (!result.items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full py-8 text-center text-xs text-[#8e8e9a]';
+    empty.textContent = 'لا توجد أيقونة مطابقة للبحث — يمكنك استخدام "+ إضافة رابط مخصص".';
+    quickPlatformsGrid.appendChild(empty);
+    return;
+  }
+
+  for (const p of result.items) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.title = `إضافة ${p.name}`;
     btn.className =
-      'flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-[#09090b] border border-white/10 hover:border-white/30 transition cursor-pointer';
+      'flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl bg-[#0b0b0f] border border-white/[0.08] hover:border-[#f43f5e]/60 hover:bg-[#14141a] transition cursor-pointer';
     btn.appendChild(createBioIconElement('simple_icon', p.slug, p.color, p.name, 'w-6 h-6'));
     const span = document.createElement('span');
-    span.className = 'text-[10px] font-extrabold text-zinc-300 truncate w-full text-center';
+    span.className = 'text-[10px] font-medium text-[#d4d4d8] truncate w-full text-center';
     span.textContent = p.name;
     btn.appendChild(span);
 
@@ -1023,7 +1108,9 @@ function closeLinkModal() {
   linkModalOverlay.classList.add('hidden');
 }
 
-btnOpenFullIconCatalog.addEventListener('click', () => openLinkModalForNew('github', '', '#e4e4e7'));
+if (btnOpenFullIconCatalog) {
+  btnOpenFullIconCatalog.addEventListener('click', () => openLinkModalForNew('github', '', '#e4e4e7'));
+}
 btnOpenCustomLinkModal.addEventListener('click', () => openLinkModalForNew('link', '', '#e4e4e7'));
 btnCloseLinkModal.addEventListener('click', closeLinkModal);
 linkModalOverlay.addEventListener('click', (e) => {

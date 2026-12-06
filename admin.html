@@ -749,19 +749,38 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 class="text-xl font-semibold text-[#fafafa]">إدارة الروابط والأيقونات</h1>
-                <p class="text-xs text-[#8e8e9a] mt-0.5">اختر منصة من الشبكة السريعة أو أضف رابطاً مخصصاً من مكتبة 3,476 أيقونة.</p>
+                <p class="text-xs text-[#8e8e9a] mt-0.5">تصفّح أو ابحث في جميع الـ 3,476 أيقونة مباشرة وأضف أي منصة بضغطة واحدة، أو أضف رابطاً مخصصاً.</p>
               </div>
               <div class="flex items-center gap-2">
-                <button id="btnOpenFullIconCatalog" type="button" class="action-secondary text-xs py-2 px-3.5">
-                  بحث في 3,476 أيقونة
-                </button>
+                <span id="quickIconsTotalBadge" class="vex-serial-badge">3,476 أيقونة</span>
                 <button id="btnOpenCustomLinkModal" type="button" class="action-primary text-xs py-2 px-4">
                   + إضافة رابط مخصص
                 </button>
               </div>
             </div>
 
-            <div id="quickPlatformsGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5"></div>
+            <!-- Instant Search + Pagination Controls -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <input
+                id="quickIconsSearchInput"
+                type="text"
+                placeholder="Search icons... ابحث في 3,476 أيقونة (مثلاً: discord, steam, tiktok, github)..."
+                class="field-control text-xs flex-1"
+              />
+              <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                <button id="quickIconsPrevBtn" type="button" class="action-secondary text-xs py-1.5 px-3">السابق</button>
+                <span id="quickIconsPageLabel" class="mono text-xs text-[#8e8e9a] min-w-[68px] text-center">1 / 87</span>
+                <button id="quickIconsNextBtn" type="button" class="action-secondary text-xs py-1.5 px-3">التالي</button>
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div id="quickIconsCategoryPills" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- Scrollable 40-per-page Quick Icons Grid -->
+            <div class="max-h-[340px] overflow-y-auto custom-scrollbar pr-1">
+              <div id="quickPlatformsGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5"></div>
+            </div>
           </div>
 
           <div id="adminLinksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>

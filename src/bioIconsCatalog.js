@@ -338,6 +338,69 @@ export async function searchBioIconsAsync(query = '', category = 'الكل') {
   return curated;
 }
 
+export async function getAllBioIconsPaginatedAsync(query = '', category = 'الكل', page = 1, pageSize = 40) {
+  const index = await loadSimpleIconsIndex();
+  const q = String(query || '').trim().toLowerCase();
+
+  const allMatches = [];
+  const seenSlugs = new Set();
+
+  for (const item of BIO_ICONS_CATALOG) {
+    if (category && category !== 'الكل' && item.category !== category) {
+      continue;
+    }
+    const resolved = resolveSimpleIconSync(item.slug, item.name);
+    if (!resolved) continue;
+    const matchesQuery =
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.slug.toLowerCase().includes(q) ||
+      item.ar.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q);
+
+    if (matchesQuery) {
+      seenSlugs.add(resolved.slug);
+      allMatches.push({
+        slug: resolved.slug,
+        name: item.name,
+        path: resolved.path,
+        color: item.color || resolved.hex,
+      });
+    }
+  }
+
+  if (category === 'الكل' || !category) {
+    for (const icon of index.all) {
+      if (seenSlugs.has(icon.slug)) continue;
+      if (
+        !q ||
+        icon.title.toLowerCase().includes(q) ||
+        icon.slug.toLowerCase().includes(q)
+      ) {
+        seenSlugs.add(icon.slug);
+        allMatches.push({
+          slug: icon.slug,
+          name: icon.title,
+          path: icon.path,
+          color: icon.hex,
+        });
+      }
+    }
+  }
+
+  const total = allMatches.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.max(1, Math.min(page, totalPages));
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    items: allMatches.slice(start, start + pageSize),
+    total,
+    page: safePage,
+    totalPages,
+  };
+}
+
 export function searchBioIcons(query = '', category = 'الكل') {
   const q = String(query || '').trim().toLowerCase();
   const results = [];
