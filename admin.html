@@ -14,7 +14,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Cinzel:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@500;700;800&family=Changa:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;700&family=Readex+Pro:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;600;700&family=Tajawal:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Fira+Code:wght@500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@600;700&family=Outfit:wght@500;700&family=Playfair+Display:wght@600;700&family=Press+Start+2P&family=Righteous&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -359,16 +363,37 @@
                   </select>
                 </div>
                 <div class="space-y-1.5">
-                  <label for="inputFontFamily" class="block text-xs font-medium text-[#8e8e9a]">نوع الخط (8 خطوط احترافية)</label>
+                  <label for="inputFontFamily" class="block text-xs font-medium text-[#8e8e9a]">نوع الخط (25 خطاً احترافياً — عربي وإنجليزي)</label>
                   <select id="inputFontFamily" class="field-control">
-                    <option value="ibm_plex">IBM Plex Sans Arabic (افتراضي)</option>
-                    <option value="cairo">Cairo (عربي هندسي)</option>
-                    <option value="tajawal">Tajawal (عربي ناعم)</option>
-                    <option value="inter">Inter (إنجليزي نظيف)</option>
-                    <option value="jetbrains_mono">JetBrains Mono (برمجي)</option>
-                    <option value="space_grotesk">Space Grotesk (عصري)</option>
-                    <option value="orbitron">Orbitron (سايبر مستقبلي)</option>
-                    <option value="cinzel">Cinzel (كلاسيكي فاخر)</option>
+                    <optgroup label="خطوط عربية احترافية (12 خطاً)">
+                      <option value="ibm_plex">IBM Plex Sans Arabic (افتراضي)</option>
+                      <option value="cairo">Cairo (عربي هندسي)</option>
+                      <option value="tajawal">Tajawal (عربي ناعم)</option>
+                      <option value="almarai">Almarai (عربي عصري)</option>
+                      <option value="changa">Changa (عربي عريض)</option>
+                      <option value="readex_pro">Readex Pro (مقروء حديث)</option>
+                      <option value="rubik">Rubik (مستدير أنيق)</option>
+                      <option value="alexandria">Alexandria (إسكندرية حديث)</option>
+                      <option value="noto_kufi">Noto Kufi Arabic (كوفي حديث)</option>
+                      <option value="amiri">Amiri (نسخ كلاسيكي)</option>
+                      <option value="reem_kufi">Reem Kufi (كوفي فني)</option>
+                      <option value="aref_ruqaa">Aref Ruqaa (خط الرقعة)</option>
+                    </optgroup>
+                    <optgroup label="خطوط إنجليزية وإبداعية (13 خطاً)">
+                      <option value="inter">Inter (نظيف قياسي)</option>
+                      <option value="jetbrains_mono">JetBrains Mono (برمجي)</option>
+                      <option value="space_grotesk">Space Grotesk (عصري)</option>
+                      <option value="orbitron">Orbitron (سايبر مستقبلي)</option>
+                      <option value="cinzel">Cinzel (كلاسيكي فاخر)</option>
+                      <option value="playfair_display">Playfair Display (تحريري فاخر)</option>
+                      <option value="press_start_2p">Press Start 2P (بكسل ألعاب)</option>
+                      <option value="syne">Syne (فني جريء)</option>
+                      <option value="outfit">Outfit (هندسي ناعم)</option>
+                      <option value="fira_code">Fira Code (برمجي تقني)</option>
+                      <option value="bebas_neue">Bebas Neue (عناوين قوية)</option>
+                      <option value="righteous">Righteous (ريترُو عصري)</option>
+                      <option value="silkscreen">Silkscreen (بكسل حاد)</option>
+                    </optgroup>
                   </select>
                 </div>
                 <div class="space-y-1.5">
@@ -411,6 +436,59 @@
                       <button id="btnDisableEffect" type="button" class="action-secondary text-[11px] py-1.5 px-3">
                         إيقاف التأثير (none)
                       </button>
+                    </div>
+                  </div>
+
+                  <!-- Interactive Color Wheel & Hex Picker for Effects -->
+                  <div class="rounded-lg bg-[#0d0d11] border border-white/[0.07] p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                    <div class="relative w-[124px] h-[124px] shrink-0 select-none">
+                      <canvas
+                        id="effectColorWheel"
+                        width="124"
+                        height="124"
+                        class="w-[124px] h-[124px] rounded-full cursor-crosshair block border border-white/15 shadow-lg"
+                      ></canvas>
+                      <span
+                        id="effectWheelThumb"
+                        class="pointer-events-none absolute w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.85)] -translate-x-1/2 -translate-y-1/2"
+                        style="left: 50%; top: 50%; background-color: #38bdf8;"
+                      ></span>
+                    </div>
+
+                    <div class="flex-1 w-full space-y-2.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-[#fafafa]">عجلة ألوان التأثير التفاعلية (Color Wheel)</span>
+                        <div class="flex items-center gap-1.5">
+                          <span id="effectColorDot" class="w-4 h-4 rounded-full border border-white/25 inline-block" style="background-color: #38bdf8;"></span>
+                          <input
+                            id="effectColorHexInput"
+                            type="text"
+                            dir="ltr"
+                            value="#38bdf8"
+                            maxlength="7"
+                            class="field-control mono text-xs py-1 px-2 w-[92px] text-center"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px] text-[#8e8e9a]">
+                          <span>السطوع (Brightness)</span>
+                          <span id="effectBrightnessLabel" class="mono text-[#fafafa]">97%</span>
+                        </div>
+                        <input id="effectColorBrightness" type="range" min="25" max="100" value="97" class="vex-range" />
+                      </div>
+
+                      <div id="effectQuickSwatches" class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <button type="button" data-effect-swatch="#38bdf8" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#38bdf8" title="سماوي"></button>
+                        <button type="button" data-effect-swatch="#f43f5e" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#f43f5e" title="قرمزي"></button>
+                        <button type="button" data-effect-swatch="#10b981" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#10b981" title="زمردي"></button>
+                        <button type="button" data-effect-swatch="#a855f7" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#a855f7" title="بنفسجي"></button>
+                        <button type="button" data-effect-swatch="#f59e0b" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#f59e0b" title="ذهبي"></button>
+                        <button type="button" data-effect-swatch="#ec4899" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#ec4899" title="وردي"></button>
+                        <button type="button" data-effect-swatch="#22d3ee" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#22d3ee" title="نيون أزرق"></button>
+                        <button type="button" data-effect-swatch="#fafafa" class="w-5 h-5 rounded-full border border-white/25 cursor-pointer transition hover:scale-110" style="background:#fafafa" title="أبيض ناصع"></button>
+                      </div>
                     </div>
                   </div>
 

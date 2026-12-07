@@ -759,7 +759,8 @@ async function saveCustomizeProfile() {
     text_color: normalizeHex(colTextHex.value, '#fafafa'),
     bg_color: normalizeHex(colBgHex.value, '#070709'),
     icon_color: normalizeHex(colIconHex.value, '#e4e4e7'),
-    bg_effect_color: normalizeHex(colEffectHex.value, '#f43f5e'),
+    bg_effect_color: normalizeHex(effectColorHexInput?.value || colEffectHex.value, '#38bdf8'),
+    effect_color: normalizeHex(effectColorHexInput?.value || colEffectHex.value, '#38bdf8'),
     monochrome_icons: chkMonochromeIcons.checked,
     animated_title: chkAnimatedTitle.checked,
     swap_box_colors: chkSwapBoxColors.checked,
@@ -2280,7 +2281,9 @@ async function loadUserProfile() {
   colTextPicker.value = colTextHex.value = normalizeHex(p.text_color, '#fafafa');
   colBgPicker.value = colBgHex.value = normalizeHex(p.bg_color, '#09090b');
   colIconPicker.value = colIconHex.value = normalizeHex(p.icon_color, '#e4e4e7');
-  colEffectPicker.value = colEffectHex.value = normalizeHex(p.bg_effect_color, '#dc2626');
+  const savedEffColor = normalizeHex(p.effect_color || p.bg_effect_color, '#38bdf8');
+  colEffectPicker.value = colEffectHex.value = savedEffColor;
+  syncEffectColorWheelFromHex(savedEffColor);
 
   chkMonochromeIcons.checked = Boolean(p.monochrome_icons);
   chkAnimatedTitle.checked = Boolean(p.animated_title);
@@ -2916,7 +2919,7 @@ async function initAdminDashboard() {
   initEffectsLibraryBrowser();
 }
 
-// ---------------- 500 Screen Effects Unified Browser (12 / page + Live Preview) ----------------
+// ---------------- 500 Screen Effects Unified Browser (12 / page + Live Mini Canvases + Color Wheel) ----------------
 const effectsCategorySelect = document.getElementById('effectsCategorySelect');
 const effectsCategoryPills = document.getElementById('effectsCategoryPills');
 const effectsBrowserGrid = document.getElementById('effectsBrowserGrid');
@@ -2930,10 +2933,261 @@ const effectPreviewLabel = document.getElementById('effectPreviewLabel');
 const selectedEffectBadge = document.getElementById('selectedEffectBadge');
 const btnDisableEffect = document.getElementById('btnDisableEffect');
 
+const effectColorWheel = document.getElementById('effectColorWheel');
+const effectWheelThumb = document.getElementById('effectWheelThumb');
+const effectColorHexInput = document.getElementById('effectColorHexInput');
+const effectColorDot = document.getElementById('effectColorDot');
+const effectColorBrightness = document.getElementById('effectColorBrightness');
+const effectBrightnessLabel = document.getElementById('effectBrightnessLabel');
+const effectQuickSwatches = document.getElementById('effectQuickSwatches');
+
 const EFFECTS_PER_PAGE = 12;
 let activeEffectCategory = 'all';
 let effectsCurrentPage = 1;
 let stopAdminEffectPreview = null;
+let activeMiniEffectStoppers = [];
+let wheelHue = 199;
+let wheelSat = 0.77;
+let wheelVal = 0.97;
+let wheelMiniRefreshTimer = null;
+
+function hsvToHex(h, s, v) {
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  if (h < 60) { r1 = c; g1 = x; }
+  else if (h < 120) { r1 = x; g1 = c; }
+  else if (h < 180) { g1 = c; b1 = x; }
+  else if (h < 240) { g1 = x; b1 = c; }
+  else if (h < 300) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  const toHex = (n) => Math.max(0, Math.min(255, Math.round((n + m) * 255))).toString(16).padStart(2, '0');
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+
+function hexToHsv(hex) {
+  const clean = normalizeHex(hex, '#38bdf8').slice(1);
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  const s = max === 0 ? 0 : d / max;
+  return { h, s, v: max };
+}
+
+function getActiveEffectColor() {
+  return normalizeHex(effectColorHexInput?.value || colEffectHex?.value, '#38bdf8');
+}
+
+function drawEffectColorWheel() {
+  if (!effectColorWheel) return;
+  const ctx = effectColorWheel.getContext('2d');
+  if (!ctx) return;
+  const size = effectColorWheel.width;
+  const radius = size / 2;
+  const imgData = ctx.createImageData(size, size);
+  const data = imgData.data;
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = x - radius;
+      const dy = y - radius;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const idx = (y * size + x) * 4;
+      if (dist <= radius) {
+        let hue = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (hue < 0) hue += 360;
+        const sat = Math.min(1, dist / radius);
+        const c = wheelVal * sat;
+        const xVal = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+        const m = wheelVal - c;
+        let r1 = 0;
+        let g1 = 0;
+        let b1 = 0;
+        if (hue < 60) { r1 = c; g1 = xVal; }
+        else if (hue < 120) { r1 = xVal; g1 = c; }
+        else if (hue < 180) { g1 = c; b1 = xVal; }
+        else if (hue < 240) { g1 = xVal; b1 = c; }
+        else if (hue < 300) { r1 = xVal; b1 = c; }
+        else { r1 = c; b1 = xVal; }
+        data[idx] = Math.round((r1 + m) * 255);
+        data[idx + 1] = Math.round((g1 + m) * 255);
+        data[idx + 2] = Math.round((b1 + m) * 255);
+        data[idx + 3] = 255;
+      } else {
+        data[idx + 3] = 0;
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function updateEffectWheelThumbPosition(hex) {
+  if (!effectWheelThumb || !effectColorWheel) return;
+  const radius = effectColorWheel.clientWidth / 2 || 62;
+  const rad = (wheelHue * Math.PI) / 180;
+  const dist = Math.min(1, wheelSat) * (radius - 4);
+  effectWheelThumb.style.left = `${radius + Math.cos(rad) * dist}px`;
+  effectWheelThumb.style.top = `${radius + Math.sin(rad) * dist}px`;
+  effectWheelThumb.style.backgroundColor = hex;
+}
+
+function syncEffectColorWheelFromHex(hex) {
+  const clean = normalizeHex(hex, '#38bdf8');
+  const hsv = hexToHsv(clean);
+  wheelHue = hsv.h;
+  wheelSat = hsv.s;
+  wheelVal = Math.max(0.25, hsv.v);
+  if (effectColorHexInput) effectColorHexInput.value = clean;
+  if (effectColorDot) effectColorDot.style.backgroundColor = clean;
+  if (effectColorBrightness) effectColorBrightness.value = String(Math.round(wheelVal * 100));
+  if (effectBrightnessLabel) effectBrightnessLabel.textContent = `${Math.round(wheelVal * 100)}%`;
+  if (colEffectHex) colEffectHex.value = clean;
+  if (colEffectPicker) colEffectPicker.value = clean;
+  drawEffectColorWheel();
+  updateEffectWheelThumbPosition(clean);
+}
+
+async function persistEffectColorToSupabase(hex) {
+  if (!currentUser) return;
+  const clean = normalizeHex(hex, '#38bdf8');
+  const { error } = await supabase
+    .from('profiles')
+    .update({ effect_color: clean, bg_effect_color: clean, updated_at: new Date().toISOString() })
+    .eq('id', currentUser.id);
+  if (!error && currentProfile) {
+    currentProfile.effect_color = clean;
+    currentProfile.bg_effect_color = clean;
+    invalidateProfileCache(currentProfile?.username);
+  }
+}
+
+function applyEffectColorChange(hex, shouldPersist = false, immediateMiniRefresh = false) {
+  const clean = normalizeHex(hex, '#38bdf8');
+  if (effectColorHexInput && document.activeElement !== effectColorHexInput) {
+    effectColorHexInput.value = clean;
+  }
+  if (effectColorDot) effectColorDot.style.backgroundColor = clean;
+  if (colEffectHex) colEffectHex.value = clean;
+  if (colEffectPicker) colEffectPicker.value = clean;
+  updateEffectWheelThumbPosition(clean);
+
+  if (inputBgEffect?.value && inputBgEffect.value !== 'none') {
+    runAdminEffectPreview(inputBgEffect.value);
+  }
+
+  if (wheelMiniRefreshTimer) clearTimeout(wheelMiniRefreshTimer);
+  if (immediateMiniRefresh) {
+    renderEffectsBrowserPage();
+  } else {
+    wheelMiniRefreshTimer = setTimeout(() => {
+      renderEffectsBrowserPage();
+    }, 120);
+  }
+
+  if (shouldPersist) {
+    void persistEffectColorToSupabase(clean);
+  }
+}
+
+function initEffectColorWheel() {
+  if (!effectColorWheel) return;
+  drawEffectColorWheel();
+  updateEffectWheelThumbPosition(getActiveEffectColor());
+
+  let dragging = false;
+  const pickFromPointer = (ev, persistNow) => {
+    const rect = effectColorWheel.getBoundingClientRect();
+    const radius = rect.width / 2;
+    const dx = ev.clientX - (rect.left + radius);
+    const dy = ev.clientY - (rect.top + radius);
+    const dist = Math.min(radius, Math.sqrt(dx * dx + dy * dy));
+    let hue = (Math.atan2(dy, dx) * 180) / Math.PI;
+    if (hue < 0) hue += 360;
+    wheelHue = hue;
+    wheelSat = radius > 0 ? Math.min(1, dist / radius) : 0;
+    const hex = hsvToHex(wheelHue, wheelSat, wheelVal);
+    applyEffectColorChange(hex, persistNow, persistNow);
+  };
+
+  effectColorWheel.addEventListener('pointerdown', (ev) => {
+    dragging = true;
+    if (effectColorWheel.setPointerCapture) {
+      effectColorWheel.setPointerCapture(ev.pointerId);
+    }
+    pickFromPointer(ev, false);
+  });
+  effectColorWheel.addEventListener('pointermove', (ev) => {
+    if (!dragging) return;
+    pickFromPointer(ev, false);
+  });
+  effectColorWheel.addEventListener('pointerup', (ev) => {
+    if (!dragging) return;
+    dragging = false;
+    pickFromPointer(ev, true);
+  });
+  effectColorWheel.addEventListener('pointercancel', () => {
+    dragging = false;
+  });
+
+  if (effectColorBrightness) {
+    effectColorBrightness.addEventListener('input', () => {
+      wheelVal = Math.max(0.25, Math.min(1, Number(effectColorBrightness.value) / 100));
+      if (effectBrightnessLabel) effectBrightnessLabel.textContent = `${Math.round(wheelVal * 100)}%`;
+      drawEffectColorWheel();
+      const hex = hsvToHex(wheelHue, wheelSat, wheelVal);
+      applyEffectColorChange(hex, false, false);
+    });
+    effectColorBrightness.addEventListener('change', () => {
+      const hex = hsvToHex(wheelHue, wheelSat, wheelVal);
+      applyEffectColorChange(hex, true, true);
+    });
+  }
+
+  if (effectColorHexInput) {
+    effectColorHexInput.addEventListener('input', () => {
+      const val = effectColorHexInput.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        syncEffectColorWheelFromHex(val);
+        applyEffectColorChange(val, true, true);
+      }
+    });
+  }
+
+  if (effectQuickSwatches) {
+    effectQuickSwatches.querySelectorAll('[data-effect-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const swatch = btn.getAttribute('data-effect-swatch');
+        if (!swatch) return;
+        syncEffectColorWheelFromHex(swatch);
+        applyEffectColorChange(swatch, true, true);
+      });
+    });
+  }
+}
+
+function stopAllMiniEffectPreviews() {
+  for (const stopFn of activeMiniEffectStoppers) {
+    try {
+      stopFn();
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+  activeMiniEffectStoppers = [];
+}
 
 function setBgEffectSelectValue(effectId) {
   if (!inputBgEffect) return;
@@ -2947,15 +3201,25 @@ function setBgEffectSelectValue(effectId) {
 
 async function persistSelectedEffectToSupabase(effectId, toastLabel) {
   if (!currentUser) return;
+  const effColor = getActiveEffectColor();
   const { error } = await supabase
     .from('profiles')
-    .update({ bg_effect: effectId, updated_at: new Date().toISOString() })
+    .update({
+      bg_effect: effectId,
+      effect_color: effColor,
+      bg_effect_color: effColor,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', currentUser.id);
   if (error) {
     showToast(error.message || 'تعذر حفظ تأثير الخلفية', 'error');
     return;
   }
-  if (currentProfile) currentProfile.bg_effect = effectId;
+  if (currentProfile) {
+    currentProfile.bg_effect = effectId;
+    currentProfile.effect_color = effColor;
+    currentProfile.bg_effect_color = effColor;
+  }
   invalidateProfileCache(currentProfile?.username);
   if (toastLabel) showToast(toastLabel);
 }
@@ -2975,7 +3239,7 @@ function runAdminEffectPreview(effectId) {
     return;
   }
   if (effectPreviewLabel) effectPreviewLabel.textContent = `معاينة حية: #${meta.num} ${meta.name}`;
-  stopAdminEffectPreview = startScreenEffect(effectLivePreviewCanvas, effectId, colEffectHex?.value || '', {
+  stopAdminEffectPreview = startScreenEffect(effectLivePreviewCanvas, effectId, getActiveEffectColor(), {
     isPreview: true,
   });
 }
@@ -2991,22 +3255,23 @@ function syncCategoryFilterUi() {
   }
 }
 
-function buildMiniEffectPreviewNode(eff) {
+function buildLiveMiniEffectCanvasNode(eff, colorHex) {
   const wrap = document.createElement('div');
-  wrap.className = 'relative h-10 rounded-md overflow-hidden border border-white/[0.06] bg-[#070709]';
-  const c = eff.color || '#f43f5e';
-  if (eff.category === 'rain' || eff.category === 'matrix') {
-    wrap.style.backgroundImage = `repeating-linear-gradient(108deg, transparent 0 11px, ${c}55 11px 12.5px, transparent 12.5px 22px), radial-gradient(circle at 80% 25%, ${c}30, transparent 70%)`;
-  } else if (eff.category === 'waves' || eff.category === 'geo') {
-    wrap.style.backgroundImage = `linear-gradient(135deg, ${c}33 0%, transparent 55%, ${c}26 100%), repeating-linear-gradient(0deg, transparent 0 7px, ${c}22 7px 8px)`;
-  } else {
-    wrap.style.backgroundImage = `radial-gradient(circle at 20% 35%, ${c}cc 0 2px, transparent 3px), radial-gradient(circle at 52% 68%, ${c}99 0 2.5px, transparent 4px), radial-gradient(circle at 78% 30%, ${c}dd 0 2px, transparent 3px), radial-gradient(circle at 50% 50%, ${c}24, transparent 72%)`;
-  }
+  wrap.className = 'relative h-14 rounded-md overflow-hidden border border-white/[0.07] bg-[#070709]';
+
+  const miniCanvas = document.createElement('canvas');
+  miniCanvas.width = 140;
+  miniCanvas.height = 56;
+  miniCanvas.className = 'w-full h-full block';
+  wrap.appendChild(miniCanvas);
 
   const numTag = document.createElement('span');
-  numTag.className = 'mono absolute top-1 left-1.5 text-[9.5px] px-1.5 py-0.5 rounded bg-[#070709]/80 text-[#d4d4d8] border border-white/[0.08]';
+  numTag.className = 'mono absolute top-1 left-1.5 text-[9.5px] px-1.5 py-0.5 rounded bg-[#070709]/85 text-[#d4d4d8] border border-white/[0.08] pointer-events-none';
   numTag.textContent = `#${eff.num}`;
   wrap.appendChild(numTag);
+
+  const stopFn = startScreenEffect(miniCanvas, eff.id, colorHex, { isMini: true });
+  activeMiniEffectStoppers.push(stopFn);
   return wrap;
 }
 
@@ -3017,6 +3282,7 @@ function getFilteredScreenEffects() {
     if (!q) return true;
     return (
       e.name.toLowerCase().includes(q) ||
+      e.desc.toLowerCase().includes(q) ||
       e.id.includes(q) ||
       String(e.num).includes(q) ||
       e.category.includes(q)
@@ -3026,6 +3292,8 @@ function getFilteredScreenEffects() {
 
 function renderEffectsBrowserPage() {
   if (!effectsBrowserGrid) return;
+  stopAllMiniEffectPreviews();
+
   const filtered = getFilteredScreenEffects();
   const totalPages = Math.max(1, Math.ceil(filtered.length / EFFECTS_PER_PAGE));
   if (effectsCurrentPage > totalPages) effectsCurrentPage = totalPages;
@@ -3040,6 +3308,7 @@ function renderEffectsBrowserPage() {
   const start = (effectsCurrentPage - 1) * EFFECTS_PER_PAGE;
   const slice = filtered.slice(start, start + EFFECTS_PER_PAGE);
   const currentSelected = inputBgEffect?.value || 'none';
+  const activeColor = getActiveEffectColor();
 
   effectsBrowserGrid.replaceChildren();
   if (!slice.length) {
@@ -3057,11 +3326,11 @@ function renderEffectsBrowserPage() {
       isActive ? 'border-[#f43f5e] bg-[#14141a]' : 'border-white/[0.07] hover:border-white/[0.16]'
     }`;
 
-    const previewStrip = buildMiniEffectPreviewNode(eff);
+    const previewStrip = buildLiveMiniEffectCanvasNode(eff, activeColor);
 
     const title = document.createElement('div');
     title.className = 'text-[11px] font-medium text-[#fafafa] leading-snug line-clamp-1';
-    title.title = eff.name;
+    title.title = `${eff.name} — ${eff.desc}`;
     title.textContent = eff.name;
 
     const btns = document.createElement('div');
@@ -3100,12 +3369,18 @@ function renderEffectsBrowserPage() {
 }
 
 function initEffectsLibraryBrowser() {
+  initEffectColorWheel();
+
   if (effectsCategorySelect) {
     effectsCategorySelect.replaceChildren();
     for (const cat of EFFECT_CATEGORIES) {
       const opt = document.createElement('option');
       opt.value = cat.id;
-      opt.textContent = cat.id === 'all' ? `${cat.label} (500 تأثير)` : `${cat.label} (50)`;
+      const catCount =
+        cat.id === 'all'
+          ? ALL_SCREEN_EFFECTS.length
+          : ALL_SCREEN_EFFECTS.filter((e) => e.category === cat.id).length;
+      opt.textContent = cat.id === 'all' ? cat.label : `${cat.label} (${catCount})`;
       effectsCategorySelect.appendChild(opt);
     }
     effectsCategorySelect.value = activeEffectCategory;
@@ -3179,16 +3454,16 @@ function initEffectsLibraryBrowser() {
   }
   if (colEffectHex) {
     colEffectHex.addEventListener('input', () => {
-      if (inputBgEffect?.value && inputBgEffect.value !== 'none') {
-        runAdminEffectPreview(inputBgEffect.value);
+      if (/^#[0-9a-fA-F]{6}$/.test(colEffectHex.value.trim())) {
+        syncEffectColorWheelFromHex(colEffectHex.value.trim());
+        applyEffectColorChange(colEffectHex.value.trim(), false, false);
       }
     });
   }
   if (colEffectPicker) {
     colEffectPicker.addEventListener('input', () => {
-      if (inputBgEffect?.value && inputBgEffect.value !== 'none') {
-        runAdminEffectPreview(inputBgEffect.value);
-      }
+      syncEffectColorWheelFromHex(colEffectPicker.value);
+      applyEffectColorChange(colEffectPicker.value, false, false);
     });
   }
 
@@ -3223,11 +3498,28 @@ const ADMIN_FONT_MAP = {
   ibm_plex: '"IBM Plex Sans Arabic", "Inter", sans-serif',
   cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
   tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
+  almarai: '"Almarai", "IBM Plex Sans Arabic", sans-serif',
+  changa: '"Changa", "IBM Plex Sans Arabic", sans-serif',
+  readex_pro: '"Readex Pro", "IBM Plex Sans Arabic", sans-serif',
+  rubik: '"Rubik", "IBM Plex Sans Arabic", sans-serif',
+  alexandria: '"Alexandria", "IBM Plex Sans Arabic", sans-serif',
+  noto_kufi: '"Noto Kufi Arabic", "IBM Plex Sans Arabic", sans-serif',
+  amiri: '"Amiri", serif',
+  reem_kufi: '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif',
+  aref_ruqaa: '"Aref Ruqaa", serif',
   inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
   jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
   space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
   orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
   cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
+  playfair_display: '"Playfair Display", "Amiri", serif',
+  press_start_2p: '"Press Start 2P", "Cairo", monospace',
+  syne: '"Syne", "IBM Plex Sans Arabic", sans-serif',
+  outfit: '"Outfit", "IBM Plex Sans Arabic", sans-serif',
+  fira_code: '"Fira Code", "IBM Plex Sans Arabic", monospace',
+  bebas_neue: '"Bebas Neue", "Cairo", sans-serif',
+  righteous: '"Righteous", "Cairo", sans-serif',
+  silkscreen: '"Silkscreen", "Cairo", monospace',
 };
 
 function updateAdminLivePreview() {
@@ -3241,7 +3533,10 @@ function updateAdminLivePreview() {
   const opacity = Math.max(0.15, Math.min(1, Number(inputProfileOpacity?.value || 72) / 100));
 
   if (livePreviewLayoutTag) livePreviewLayoutTag.textContent = layout;
-  adminLivePreviewCard.style.fontFamily = ADMIN_FONT_MAP[fontKey] || ADMIN_FONT_MAP.ibm_plex;
+  const resolvedAdminFont = ADMIN_FONT_MAP[fontKey] || ADMIN_FONT_MAP.ibm_plex;
+  adminLivePreviewCard.style.setProperty('--vex-profile-font', resolvedAdminFont);
+  adminLivePreviewCard.style.fontFamily = resolvedAdminFont;
+  adminLivePreviewCard.classList.add('vex-custom-font-active');
 
   if (layout === 'minimal') {
     adminLivePreviewCard.style.background = 'transparent';

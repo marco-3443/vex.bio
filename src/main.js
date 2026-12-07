@@ -90,11 +90,28 @@ const PROFILE_FONT_MAP = {
   ibm_plex: '"IBM Plex Sans Arabic", "Inter", -apple-system, sans-serif',
   cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
   tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
+  almarai: '"Almarai", "IBM Plex Sans Arabic", sans-serif',
+  changa: '"Changa", "IBM Plex Sans Arabic", sans-serif',
+  readex_pro: '"Readex Pro", "IBM Plex Sans Arabic", sans-serif',
+  rubik: '"Rubik", "IBM Plex Sans Arabic", sans-serif',
+  alexandria: '"Alexandria", "IBM Plex Sans Arabic", sans-serif',
+  noto_kufi: '"Noto Kufi Arabic", "IBM Plex Sans Arabic", sans-serif',
+  amiri: '"Amiri", serif',
+  reem_kufi: '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif',
+  aref_ruqaa: '"Aref Ruqaa", serif',
   inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
   jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
   space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
   orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
   cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
+  playfair_display: '"Playfair Display", "Amiri", serif',
+  press_start_2p: '"Press Start 2P", "Cairo", monospace',
+  syne: '"Syne", "IBM Plex Sans Arabic", sans-serif',
+  outfit: '"Outfit", "IBM Plex Sans Arabic", sans-serif',
+  fira_code: '"Fira Code", "IBM Plex Sans Arabic", monospace',
+  bebas_neue: '"Bebas Neue", "Cairo", sans-serif',
+  righteous: '"Righteous", "Cairo", sans-serif',
+  silkscreen: '"Silkscreen", "Cairo", monospace',
 };
 
 let toastTimer = null;
@@ -741,7 +758,7 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   const textColor = profile.text_color || '#fafafa';
   const bgColor = profile.bg_color || resolvedTheme.bgMain;
   const iconColor = profile.icon_color || '#e4e4e7';
-  const effectColor = profile.bg_effect_color || accent;
+  const effectColor = profile.effect_color || profile.bg_effect_color || '#38bdf8';
   const touchMode = isTouchDevice();
 
   profileBody.style.backgroundColor = bgColor;
@@ -807,7 +824,10 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
   );
 
   const fontKey = String(profile.font_family || 'ibm_plex').toLowerCase();
-  glassProfileCard.style.fontFamily = PROFILE_FONT_MAP[fontKey] || PROFILE_FONT_MAP.ibm_plex;
+  const resolvedFont = PROFILE_FONT_MAP[fontKey] || PROFILE_FONT_MAP.ibm_plex;
+  glassProfileCard.style.setProperty('--vex-profile-font', resolvedFont);
+  glassProfileCard.style.fontFamily = resolvedFont;
+  glassProfileCard.classList.add('vex-custom-font-active');
 
   if (profileBannerWrap && profileBannerImg) {
     if (layout === 'banner') {
