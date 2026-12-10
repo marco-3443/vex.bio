@@ -454,7 +454,9 @@ function applyBackgroundEffect(effectType, effectColor) {
     return;
   }
 
-  stopActiveScreenEffect = startScreenEffect(bgEffectsCanvas, effectType, effectColor);
+  bgEffectsCanvas.classList.remove('hidden');
+  bgEffectsCanvas.style.zIndex = '1';
+  stopActiveScreenEffect = startScreenEffect(bgEffectsCanvas, effectType, effectColor || '#38bdf8');
 }
 
 function dismissSplash() {

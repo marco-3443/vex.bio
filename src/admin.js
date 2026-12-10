@@ -30,6 +30,7 @@ import {
   getEffectById,
   startScreenEffect,
 } from './effectsEngine.js';
+import { generateDecoratedTexts } from './textDecorator.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
@@ -688,6 +689,8 @@ function renderThemePresets() {
       colEffectPicker.value = colEffectHex.value = theme.accentPrimary;
       applyThemeToDocument(theme, true);
       renderThemePresets();
+      updateAdminLivePreview();
+      scheduleAutoSave(450);
     });
     themePresetsGrid.appendChild(btn);
   }
@@ -746,11 +749,14 @@ async function saveCustomizeProfile() {
     font_family: inputFontFamily ? inputFontFamily.value : 'ibm_plex',
     links_style: inputLinksStyle ? inputLinksStyle.value : 'icons',
     animated_bio: Boolean(chkAnimatedBio && chkAnimatedBio.checked),
+    typewriter_bio: Boolean(chkAnimatedBio && chkAnimatedBio.checked),
     bg_effect: inputBgEffect.value,
     username_effect: inputUsernameEffect.value,
     name_effect: inputUsernameEffect.value,
     profile_opacity: Number(inputProfileOpacity.value),
+    card_opacity: Number(inputProfileOpacity.value),
     profile_blur: Number(inputProfileBlur.value),
+    card_blur: Number(inputProfileBlur.value),
     glow_username: chkGlowUsername.checked,
     glow_socials: chkGlowSocials.checked,
     glow_badges: chkGlowBadges.checked,
@@ -788,13 +794,21 @@ async function saveCustomizeProfile() {
 
 customizeForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+  }
   btnSaveCustomizeTop.disabled = true;
   btnSaveCustomizeBottom.disabled = true;
+  setAutoSaveStatus('saving', 'جاري الحفظ...');
   try {
     await saveCustomizeProfile();
+    setAutoSaveStatus('saved', 'تم الحفظ تلقائياً ✓');
     showToast('تم حفظ وتطبيق كافة التخصيصات بنجاح ✓');
   } catch (err) {
-    showToast(err.message || 'تعذر حفظ التخصيصات', 'error');
+    const errMsg = err?.message || 'تعذر حفظ التخصيصات';
+    setAutoSaveStatus('error', errMsg);
+    showToast(errMsg, 'error');
   } finally {
     btnSaveCustomizeTop.disabled = false;
     btnSaveCustomizeBottom.disabled = false;
@@ -2316,6 +2330,7 @@ async function loadUserProfile() {
   renderBadgesGrid();
   renderAnalyticsAndOverview();
   updateAdminLivePreview();
+  isProfileHydrated = true;
 }
 
 async function loadLinks() {
@@ -3063,15 +3078,22 @@ function syncEffectColorWheelFromHex(hex) {
 async function persistEffectColorToSupabase(hex) {
   if (!currentUser) return;
   const clean = normalizeHex(hex, '#38bdf8');
+  setAutoSaveStatus('saving', 'جاري حفظ اللون... ⏳');
   const { error } = await supabase
     .from('profiles')
     .update({ effect_color: clean, bg_effect_color: clean, updated_at: new Date().toISOString() })
     .eq('id', currentUser.id);
-  if (!error && currentProfile) {
+  if (error) {
+    setAutoSaveStatus('error', error.message || 'تعذر حفظ لون التأثير');
+    showToast(error.message || 'تعذر حفظ لون التأثير', 'error');
+    return;
+  }
+  if (currentProfile) {
     currentProfile.effect_color = clean;
     currentProfile.bg_effect_color = clean;
     invalidateProfileCache(currentProfile?.username);
   }
+  setAutoSaveStatus('saved', 'تم الحفظ تلقائياً ✓');
 }
 
 function applyEffectColorChange(hex, shouldPersist = false, immediateMiniRefresh = false) {
@@ -3202,6 +3224,7 @@ function setBgEffectSelectValue(effectId) {
 async function persistSelectedEffectToSupabase(effectId, toastLabel) {
   if (!currentUser) return;
   const effColor = getActiveEffectColor();
+  setAutoSaveStatus('saving', 'جاري حفظ التأثير... ⏳');
   const { error } = await supabase
     .from('profiles')
     .update({
@@ -3212,6 +3235,7 @@ async function persistSelectedEffectToSupabase(effectId, toastLabel) {
     })
     .eq('id', currentUser.id);
   if (error) {
+    setAutoSaveStatus('error', error.message || 'تعذر حفظ تأثير الخلفية');
     showToast(error.message || 'تعذر حفظ تأثير الخلفية', 'error');
     return;
   }
@@ -3221,6 +3245,7 @@ async function persistSelectedEffectToSupabase(effectId, toastLabel) {
     currentProfile.bg_effect_color = effColor;
   }
   invalidateProfileCache(currentProfile?.username);
+  setAutoSaveStatus('saved', 'تم الحفظ تلقائياً ✓');
   if (toastLabel) showToast(toastLabel);
 }
 
@@ -3668,6 +3693,198 @@ if (inputCustomizeDiscordId && inputDiscordId) {
   inputDiscordId.addEventListener('input', () => {
     inputCustomizeDiscordId.value = inputDiscordId.value;
     updateAdminLivePreview();
+  });
+}
+
+// ---------------- Real-Time Debounced Auto-Save (700ms) ----------------
+const autoSaveStatusBadge = document.getElementById('autoSaveStatusBadge');
+let isProfileHydrated = false;
+let autoSaveTimer = null;
+let autoSaveInFlight = false;
+
+function setAutoSaveStatus(state, message) {
+  if (!autoSaveStatusBadge) return;
+  autoSaveStatusBadge.replaceChildren();
+
+  const dot = document.createElement('span');
+  const txt = document.createElement('span');
+
+  if (state === 'saving') {
+    autoSaveStatusBadge.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d0d11] border border-[#38bdf8]/35 text-[11px] font-medium text-[#38bdf8]';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse';
+    txt.textContent = message || 'جاري الحفظ... ⏳';
+  } else if (state === 'saved') {
+    autoSaveStatusBadge.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#10b981]/10 border border-[#10b981]/35 text-[11px] font-medium text-[#10b981]';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981]';
+    txt.textContent = message || 'تم الحفظ تلقائياً ✓';
+  } else if (state === 'error') {
+    autoSaveStatusBadge.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f43f5e]/10 border border-[#f43f5e]/40 text-[11px] font-medium text-[#fda4af] max-w-[280px] truncate';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f43f5e] shrink-0';
+    txt.textContent = `فشل الحفظ: ${message || 'خطأ غير معروف'}`;
+    autoSaveStatusBadge.title = txt.textContent;
+  } else {
+    autoSaveStatusBadge.className =
+      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d0d11] border border-white/[0.08] text-[11px] font-medium text-[#8e8e9a]';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981]';
+    txt.textContent = message || 'الحفظ التلقائي مفعّل';
+  }
+
+  autoSaveStatusBadge.appendChild(dot);
+  autoSaveStatusBadge.appendChild(txt);
+}
+
+function scheduleAutoSave(delayMs = 700) {
+  if (!isProfileHydrated || !currentUser) return;
+  if (autoSaveTimer) clearTimeout(autoSaveTimer);
+  setAutoSaveStatus('saving', 'جاري الحفظ... ⏳');
+  autoSaveTimer = setTimeout(async () => {
+    autoSaveTimer = null;
+    if (autoSaveInFlight) {
+      scheduleAutoSave(500);
+      return;
+    }
+    autoSaveInFlight = true;
+    try {
+      await saveCustomizeProfile();
+      setAutoSaveStatus('saved', 'تم الحفظ تلقائياً ✓');
+    } catch (err) {
+      const msg = err?.message || 'تعذر الاتصال بـ Supabase';
+      setAutoSaveStatus('error', msg);
+      showToast(`تعذر الحفظ التلقائي: ${msg}`, 'error');
+    } finally {
+      autoSaveInFlight = false;
+    }
+  }, delayMs);
+}
+
+if (customizeForm) {
+  const shouldIgnoreAutoSaveTarget = (target) => {
+    if (!target) return true;
+    if (target.getAttribute && target.getAttribute('data-no-autosave') === 'true') return true;
+    if (target.type === 'file') return true;
+    if (target.id === 'effectsSearchInput' || target.id === 'effectsCategorySelect') return true;
+    if (target.id === 'effectColorBrightness' || target.id === 'effectColorHexInput') return true;
+    return false;
+  };
+
+  customizeForm.addEventListener('input', (ev) => {
+    if (shouldIgnoreAutoSaveTarget(ev.target)) return;
+    scheduleAutoSave(700);
+  });
+  customizeForm.addEventListener('change', (ev) => {
+    if (shouldIgnoreAutoSaveTarget(ev.target)) return;
+    scheduleAutoSave(450);
+  });
+}
+
+// ---------------- Arabic & English Professional Text Decorator (36 Styles) ----------------
+const btnToggleTextDecorator = document.getElementById('btnToggleTextDecorator');
+const textDecoratorPanel = document.getElementById('textDecoratorPanel');
+const decoratorInput = document.getElementById('decoratorInput');
+const btnImportCurrentName = document.getElementById('btnImportCurrentName');
+const decoratorLangTabs = document.getElementById('decoratorLangTabs');
+const decoratorResultsGrid = document.getElementById('decoratorResultsGrid');
+let activeDecoratorLang = 'all';
+
+function renderTextDecoratorResults() {
+  if (!decoratorResultsGrid) return;
+  const raw = decoratorInput?.value.trim() || inputDisplayName?.value.trim() || 'وسام الغامدي';
+  const items = generateDecoratedTexts(raw, activeDecoratorLang);
+  decoratorResultsGrid.replaceChildren();
+
+  for (const item of items) {
+    const row = document.createElement('div');
+    row.className = 'rounded-lg bg-[#0d0d11] border border-white/[0.08] hover:border-white/[0.16] p-2.5 flex items-center justify-between gap-2 transition';
+
+    const left = document.createElement('div');
+    left.className = 'min-w-0 flex-1';
+
+    const resultEl = document.createElement('div');
+    resultEl.className = 'text-xs font-semibold text-[#fafafa] truncate';
+    resultEl.textContent = item.result;
+    resultEl.title = item.result;
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'text-[10px] text-[#8e8e9a] truncate mt-0.5';
+    labelEl.textContent = item.label;
+
+    left.appendChild(resultEl);
+    left.appendChild(labelEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center gap-1 shrink-0';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'px-2 py-1 rounded-md bg-[#f43f5e]/15 hover:bg-[#f43f5e]/28 border border-[#f43f5e]/35 text-[#fda4af] text-[10px] font-semibold cursor-pointer transition';
+    applyBtn.textContent = 'تطبيق على الاسم';
+    applyBtn.addEventListener('click', () => {
+      if (inputDisplayName) {
+        inputDisplayName.value = item.result;
+        updateAdminLivePreview();
+        scheduleAutoSave(300);
+        showToast('تم تطبيق الزخرفة على الاسم وحفظها تلقائياً ✓');
+      }
+    });
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'px-2 py-1 rounded-md bg-[#14141a] hover:bg-[#1c1c22] border border-white/[0.1] text-[#d4d4d8] text-[10px] font-medium cursor-pointer transition';
+    copyBtn.textContent = 'نسخ 📋';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(item.result);
+        showToast('تم نسخ الزخرفة ✓');
+      } catch {
+        showToast('تعذر النسخ إلى الحافظة', 'error');
+      }
+    });
+
+    actions.appendChild(applyBtn);
+    actions.appendChild(copyBtn);
+
+    row.appendChild(left);
+    row.appendChild(actions);
+    decoratorResultsGrid.appendChild(row);
+  }
+}
+
+if (btnToggleTextDecorator && textDecoratorPanel) {
+  btnToggleTextDecorator.addEventListener('click', () => {
+    const willShow = textDecoratorPanel.classList.contains('hidden');
+    textDecoratorPanel.classList.toggle('hidden');
+    if (willShow) {
+      if (decoratorInput && !decoratorInput.value.trim() && inputDisplayName?.value.trim()) {
+        decoratorInput.value = inputDisplayName.value.trim();
+      }
+      renderTextDecoratorResults();
+    }
+  });
+}
+
+if (btnImportCurrentName && decoratorInput) {
+  btnImportCurrentName.addEventListener('click', () => {
+    decoratorInput.value = inputDisplayName?.value.trim() || currentProfile?.display_name || '';
+    renderTextDecoratorResults();
+  });
+}
+
+if (decoratorInput) {
+  decoratorInput.addEventListener('input', renderTextDecoratorResults);
+}
+
+if (decoratorLangTabs) {
+  decoratorLangTabs.querySelectorAll('[data-decorator-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeDecoratorLang = btn.getAttribute('data-decorator-lang') || 'all';
+      decoratorLangTabs.querySelectorAll('[data-decorator-lang]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderTextDecoratorResults();
+    });
   });
 }
 

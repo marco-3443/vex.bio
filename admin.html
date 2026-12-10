@@ -216,9 +216,18 @@
               <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#fafafa]">تخصيص الملف الشخصي</h1>
               <p class="text-xs text-[#8e8e9a] mt-1">تحكّم في الموارد، الشفافية، التمويه، الألوان، والتأثيرات البصرية لصفحتك العامة.</p>
             </div>
-            <button id="btnSaveCustomizeTop" type="button" class="action-primary text-xs sm:text-sm py-2.5 px-5">
-              حفظ التغييرات
-            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span
+                id="autoSaveStatusBadge"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d0d11] border border-white/[0.08] text-[11px] font-medium text-[#8e8e9a]"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+                <span>الحفظ التلقائي مفعّل</span>
+              </span>
+              <button id="btnSaveCustomizeTop" type="button" class="action-primary text-xs sm:text-sm py-2.5 px-5">
+                حفظ التغييرات
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -332,7 +341,16 @@
               <h2 class="text-sm font-semibold text-[#fafafa]">تخصيص عام</h2>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5">
-                  <label for="inputDisplayName" class="block text-xs font-medium text-[#8e8e9a]">الاسم الظاهر</label>
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="inputDisplayName" class="block text-xs font-medium text-[#8e8e9a]">الاسم الظاهر</label>
+                    <button
+                      id="btnToggleTextDecorator"
+                      type="button"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#f43f5e]/12 hover:bg-[#f43f5e]/22 border border-[#f43f5e]/30 text-[#fda4af] text-[11px] font-semibold cursor-pointer transition"
+                    >
+                      ✨ زغارف عربية وإنجليزية
+                    </button>
+                  </div>
                   <input id="inputDisplayName" type="text" required class="field-control" />
                 </div>
                 <div class="space-y-1.5">
@@ -342,6 +360,36 @@
                 <div class="space-y-1.5 md:col-span-2">
                   <label for="inputBio" class="block text-xs font-medium text-[#8e8e9a]">الوصف (Bio — افصل بسطر جديد أو | للوصف المتحرك)</label>
                   <textarea id="inputBio" rows="2" class="field-control"></textarea>
+                </div>
+
+                <!-- Interactive Arabic & English Text Decorator (36 Styles) -->
+                <div id="textDecoratorPanel" class="hidden md:col-span-2 rounded-xl bg-[#0b0b0f] border border-[#f43f5e]/25 p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-semibold text-[#fafafa]">✨ مولّد الزغارف الاحترافية (36 نمطاً — 18 عربياً + 18 إنجليزياً)</div>
+                      <p class="text-[11px] text-[#8e8e9a] mt-0.5">اكتب أي اسم أو استورد اسمك الحالي، ثم طبّقه مباشرة أو انسخه للوصف.</p>
+                    </div>
+                    <button id="btnImportCurrentName" type="button" class="action-secondary text-[11px] py-1 px-2.5">
+                      استيراد اسمي الحالي
+                    </button>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                      id="decoratorInput"
+                      type="text"
+                      data-no-autosave="true"
+                      placeholder="اكتب النص المراد زخرفته (مثال: وسام الغامدي أو Wessam)..."
+                      class="field-control text-xs flex-1"
+                    />
+                    <div id="decoratorLangTabs" class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-decorator-lang="all" class="mode-chip active">الكل (36)</button>
+                      <button type="button" data-decorator-lang="ar" class="mode-chip">عربي (18)</button>
+                      <button type="button" data-decorator-lang="en" class="mode-chip">إنجليزي (18)</button>
+                    </div>
+                  </div>
+
+                  <div id="decoratorResultsGrid" class="max-h-[260px] overflow-y-auto custom-scrollbar pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </div>
                 <div class="space-y-1.5">
                   <label for="inputLocation" class="block text-xs font-medium text-[#8e8e9a]">الموقع الجغرافي</label>

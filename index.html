@@ -569,8 +569,8 @@
       <!-- Cinematic Contrast Scrim -->
       <div id="profileBgScrim" class="hidden vex-profile-bg-scrim" aria-hidden="true"></div>
 
-      <!-- Canvas Effects Layer (Legacy hook, kept hidden by default) -->
-      <canvas id="bgEffectsCanvas" class="fixed inset-0 z-[1] pointer-events-none hidden"></canvas>
+      <!-- Canvas Effects Layer (Above background z:-2 & scrim z:-1, below card z:10) -->
+      <canvas id="bgEffectsCanvas" class="fixed inset-0 w-screen h-[100dvh] z-[1] pointer-events-none hidden"></canvas>
 
       <!-- Hidden Admin Button (Top Left, visible ONLY to logged-in user) -->
       <a
