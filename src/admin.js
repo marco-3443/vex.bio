@@ -31,6 +31,13 @@ import {
   startScreenEffect,
 } from './effectsEngine.js';
 import { generateDecoratedTexts } from './textDecorator.js';
+import {
+  ARABIC_FONTS,
+  ENGLISH_FONTS,
+  buildFontFamilyCss,
+  loadGoogleFont,
+  resolveFontEntry,
+} from './fontsCatalog.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
@@ -2316,7 +2323,7 @@ async function loadUserProfile() {
   inputDiscordId.value = p.discord_id || '';
   if (inputCustomizeDiscordId) inputCustomizeDiscordId.value = p.discord_id || '';
   if (inputCardLayout) inputCardLayout.value = p.card_layout || 'centered';
-  if (inputFontFamily) inputFontFamily.value = p.font_family || 'ibm_plex';
+  setSelectedFontUi(p.font_family || 'ibm_plex');
   if (inputLinksStyle) inputLinksStyle.value = p.links_style || 'icons';
   if (inputBannerUrl) inputBannerUrl.value = p.banner_url || '';
   if (chkAnimatedBio) chkAnimatedBio.checked = Boolean(p.animated_bio);
@@ -2932,6 +2939,7 @@ async function initAdminDashboard() {
   iconCatalogModule = await loadIconCatalog();
   renderIconCategories();
   initEffectsLibraryBrowser();
+  initVisualFontPicker();
 }
 
 // ---------------- 500 Screen Effects Unified Browser (12 / page + Live Mini Canvases + Color Wheel) ----------------
@@ -3519,33 +3527,150 @@ const livePrevBio = document.getElementById('livePrevBio');
 const livePrevDiscord = document.getElementById('livePrevDiscord');
 const livePrevLinks = document.getElementById('livePrevLinks');
 
-const ADMIN_FONT_MAP = {
-  ibm_plex: '"IBM Plex Sans Arabic", "Inter", sans-serif',
-  cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
-  tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
-  almarai: '"Almarai", "IBM Plex Sans Arabic", sans-serif',
-  changa: '"Changa", "IBM Plex Sans Arabic", sans-serif',
-  readex_pro: '"Readex Pro", "IBM Plex Sans Arabic", sans-serif',
-  rubik: '"Rubik", "IBM Plex Sans Arabic", sans-serif',
-  alexandria: '"Alexandria", "IBM Plex Sans Arabic", sans-serif',
-  noto_kufi: '"Noto Kufi Arabic", "IBM Plex Sans Arabic", sans-serif',
-  amiri: '"Amiri", serif',
-  reem_kufi: '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif',
-  aref_ruqaa: '"Aref Ruqaa", serif',
-  inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
-  jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
-  space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
-  orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
-  cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
-  playfair_display: '"Playfair Display", "Amiri", serif',
-  press_start_2p: '"Press Start 2P", "Cairo", monospace',
-  syne: '"Syne", "IBM Plex Sans Arabic", sans-serif',
-  outfit: '"Outfit", "IBM Plex Sans Arabic", sans-serif',
-  fira_code: '"Fira Code", "IBM Plex Sans Arabic", monospace',
-  bebas_neue: '"Bebas Neue", "Cairo", sans-serif',
-  righteous: '"Righteous", "Cairo", sans-serif',
-  silkscreen: '"Silkscreen", "Cairo", monospace',
-};
+const fontLangTabs = document.getElementById('fontLangTabs');
+const fontSearchInput = document.getElementById('fontSearchInput');
+const visualFontPickerGrid = document.getElementById('visualFontPickerGrid');
+const selectedFontBadge = document.getElementById('selectedFontBadge');
+let activeFontPickerLang = 'ar';
+let fontCardObserver = null;
+
+function setSelectedFontUi(rawFontKey) {
+  const entry = resolveFontEntry(rawFontKey || 'ibm_plex');
+  if (inputFontFamily) inputFontFamily.value = entry.id;
+  if (selectedFontBadge) selectedFontBadge.textContent = entry.name;
+  void loadGoogleFont(entry.name);
+}
+
+function renderVisualFontPicker() {
+  if (!visualFontPickerGrid) return;
+  if (fontCardObserver) {
+    fontCardObserver.disconnect();
+    fontCardObserver = null;
+  }
+
+  const q = String(fontSearchInput?.value || '').trim().toLowerCase();
+  const sourceList = activeFontPickerLang === 'en' ? ENGLISH_FONTS : ARABIC_FONTS;
+  const filtered = sourceList.filter((f) => {
+    if (!q) return true;
+    return (
+      f.name.toLowerCase().includes(q) ||
+      f.label.toLowerCase().includes(q) ||
+      f.tag.toLowerCase().includes(q) ||
+      f.id.toLowerCase().includes(q)
+    );
+  });
+
+  const currentSelectedId = resolveFontEntry(inputFontFamily?.value || 'ibm_plex').id;
+  const sampleText =
+    activeFontPickerLang === 'ar'
+      ? inputDisplayName?.value.trim() || 'وسام الغامدي'
+      : inputUsername?.value.trim() || 'wessam_alghamdy';
+
+  visualFontPickerGrid.replaceChildren();
+  if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full py-6 text-center text-xs text-[#8e8e9a]';
+    empty.textContent = 'لا يوجد خط مطابق للبحث.';
+    visualFontPickerGrid.appendChild(empty);
+    return;
+  }
+
+  if (typeof IntersectionObserver === 'function') {
+    fontCardObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const fontName = entry.target.getAttribute('data-font-name');
+            if (fontName) void loadGoogleFont(fontName);
+            fontCardObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { root: visualFontPickerGrid, rootMargin: '120px' }
+    );
+  }
+
+  for (const f of filtered) {
+    const isActive = f.id === currentSelectedId;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.setAttribute('data-font-name', f.name);
+    card.className = `text-right rounded-lg border p-3 flex flex-col justify-between gap-2 transition cursor-pointer ${
+      isActive
+        ? 'bg-[#14141a] border-[#f43f5e]'
+        : 'bg-[#0d0d11] border-white/[0.08] hover:border-white/[0.18]'
+    }`;
+
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-center justify-between gap-2 w-full';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'text-[11px] font-semibold text-[#fafafa] truncate en';
+    nameEl.textContent = f.name;
+
+    const tagEl = document.createElement('span');
+    tagEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[#8e8e9a] shrink-0';
+    tagEl.textContent = f.tag;
+
+    topRow.appendChild(nameEl);
+    topRow.appendChild(tagEl);
+
+    const sampleEl = document.createElement('div');
+    sampleEl.className = 'text-base text-[#fafafa] truncate w-full py-0.5';
+    sampleEl.dir = activeFontPickerLang === 'en' ? 'ltr' : 'rtl';
+    sampleEl.style.fontFamily = buildFontFamilyCss(f);
+    sampleEl.textContent = sampleText;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'flex items-center justify-between gap-2 text-[10px] text-[#8e8e9a] w-full';
+    const lbl = document.createElement('span');
+    lbl.className = 'truncate';
+    lbl.textContent = f.label;
+    const state = document.createElement('span');
+    state.className = isActive ? 'text-[#f43f5e] font-semibold shrink-0' : 'shrink-0';
+    state.textContent = isActive ? 'مُختار ✓' : 'اختيار';
+    descEl.appendChild(lbl);
+    descEl.appendChild(state);
+
+    card.appendChild(topRow);
+    card.appendChild(sampleEl);
+    card.appendChild(descEl);
+
+    card.addEventListener('click', () => {
+      setSelectedFontUi(f.id);
+      updateAdminLivePreview();
+      renderVisualFontPicker();
+      scheduleAutoSave(300);
+      showToast(`تم تطبيق خط "${f.name}" ✓`);
+    });
+
+    visualFontPickerGrid.appendChild(card);
+    if (fontCardObserver) {
+      fontCardObserver.observe(card);
+    } else {
+      void loadGoogleFont(f.name);
+    }
+  }
+}
+
+function initVisualFontPicker() {
+  if (!visualFontPickerGrid) return;
+  if (fontLangTabs) {
+    fontLangTabs.querySelectorAll('[data-font-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFontPickerLang = btn.getAttribute('data-font-lang') || 'ar';
+        fontLangTabs.querySelectorAll('[data-font-lang]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderVisualFontPicker();
+      });
+    });
+  }
+  if (fontSearchInput) {
+    fontSearchInput.addEventListener('input', renderVisualFontPicker);
+  }
+  renderVisualFontPicker();
+}
 
 function updateAdminLivePreview() {
   if (!adminLivePreviewCard) return;
@@ -3558,7 +3683,9 @@ function updateAdminLivePreview() {
   const opacity = Math.max(0.15, Math.min(1, Number(inputProfileOpacity?.value || 72) / 100));
 
   if (livePreviewLayoutTag) livePreviewLayoutTag.textContent = layout;
-  const resolvedAdminFont = ADMIN_FONT_MAP[fontKey] || ADMIN_FONT_MAP.ibm_plex;
+  const fontEntry = resolveFontEntry(fontKey);
+  const resolvedAdminFont = buildFontFamilyCss(fontEntry);
+  void loadGoogleFont(fontEntry.name);
   adminLivePreviewCard.style.setProperty('--vex-profile-font', resolvedAdminFont);
   adminLivePreviewCard.style.fontFamily = resolvedAdminFont;
   adminLivePreviewCard.classList.add('vex-custom-font-active');

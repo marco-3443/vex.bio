@@ -14,11 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@500;700;800&family=Changa:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;700&family=Readex+Pro:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;600;700&family=Tajawal:wght@500;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700&family=Fira+Code:wght@500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@600;700&family=Outfit:wght@500;700&family=Playfair+Display:wght@600;700&family=Press+Start+2P&family=Righteous&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -410,39 +406,32 @@
                     <option value="banner">4. تخطيط البانر العلوي (Banner + Avatar Card)</option>
                   </select>
                 </div>
-                <div class="space-y-1.5">
-                  <label for="inputFontFamily" class="block text-xs font-medium text-[#8e8e9a]">نوع الخط (25 خطاً احترافياً — عربي وإنجليزي)</label>
-                  <select id="inputFontFamily" class="field-control">
-                    <optgroup label="خطوط عربية احترافية (12 خطاً)">
-                      <option value="ibm_plex">IBM Plex Sans Arabic (افتراضي)</option>
-                      <option value="cairo">Cairo (عربي هندسي)</option>
-                      <option value="tajawal">Tajawal (عربي ناعم)</option>
-                      <option value="almarai">Almarai (عربي عصري)</option>
-                      <option value="changa">Changa (عربي عريض)</option>
-                      <option value="readex_pro">Readex Pro (مقروء حديث)</option>
-                      <option value="rubik">Rubik (مستدير أنيق)</option>
-                      <option value="alexandria">Alexandria (إسكندرية حديث)</option>
-                      <option value="noto_kufi">Noto Kufi Arabic (كوفي حديث)</option>
-                      <option value="amiri">Amiri (نسخ كلاسيكي)</option>
-                      <option value="reem_kufi">Reem Kufi (كوفي فني)</option>
-                      <option value="aref_ruqaa">Aref Ruqaa (خط الرقعة)</option>
-                    </optgroup>
-                    <optgroup label="خطوط إنجليزية وإبداعية (13 خطاً)">
-                      <option value="inter">Inter (نظيف قياسي)</option>
-                      <option value="jetbrains_mono">JetBrains Mono (برمجي)</option>
-                      <option value="space_grotesk">Space Grotesk (عصري)</option>
-                      <option value="orbitron">Orbitron (سايبر مستقبلي)</option>
-                      <option value="cinzel">Cinzel (كلاسيكي فاخر)</option>
-                      <option value="playfair_display">Playfair Display (تحريري فاخر)</option>
-                      <option value="press_start_2p">Press Start 2P (بكسل ألعاب)</option>
-                      <option value="syne">Syne (فني جريء)</option>
-                      <option value="outfit">Outfit (هندسي ناعم)</option>
-                      <option value="fira_code">Fira Code (برمجي تقني)</option>
-                      <option value="bebas_neue">Bebas Neue (عناوين قوية)</option>
-                      <option value="righteous">Righteous (ريترُو عصري)</option>
-                      <option value="silkscreen">Silkscreen (بكسل حاد)</option>
-                    </optgroup>
-                  </select>
+                <!-- Visual Font Picker (100 Artistic Fonts: 50 Arabic + 50 English) -->
+                <div class="md:col-span-2 rounded-xl bg-[#0b0b0f] border border-white/[0.08] p-4 space-y-3">
+                  <input id="inputFontFamily" type="hidden" value="ibm_plex" />
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-semibold text-[#fafafa]">مكتبة الخطوط الفنية (100 خط مختلف — 50 عربياً + 50 إنجليزياً)</div>
+                      <p class="text-[11px] text-[#8e8e9a] mt-0.5">شاهد اسمك بالشكل الحقيقي لكل خط قبل الاختيار، مع تحميل فوري وحفظ تلقائي.</p>
+                    </div>
+                    <span id="selectedFontBadge" class="vex-serial-badge">IBM Plex Sans Arabic</span>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <div id="fontLangTabs" class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-font-lang="ar" class="mode-chip active">خطوط عربية (50)</button>
+                      <button type="button" data-font-lang="en" class="mode-chip">خطوط إنجليزية (50)</button>
+                    </div>
+                    <input
+                      id="fontSearchInput"
+                      type="text"
+                      data-no-autosave="true"
+                      placeholder="ابحث باسم الخط أو نمطه (مثال: رقعة، كوفي، Pixel، Gothic، Glitch)..."
+                      class="field-control text-xs flex-1"
+                    />
+                  </div>
+
+                  <div id="visualFontPickerGrid" class="max-h-[300px] overflow-y-auto custom-scrollbar pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
                 <div class="space-y-1.5">
                   <label for="inputLinksStyle" class="block text-xs font-medium text-[#8e8e9a]">أسلوب عرض الروابط</label>

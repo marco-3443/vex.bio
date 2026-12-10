@@ -2,6 +2,7 @@ import './style.css';
 import { DEFAULT_PUBLIC_USERNAME, ensureUserProfile, sanitizeUsernameInput, supabase } from './supabaseClient.js';
 import { createBioIconElement } from './bioIcons.js';
 import { startScreenEffect } from './effectsEngine.js';
+import { buildFontFamilyCss, loadGoogleFont, resolveFontEntry } from './fontsCatalog.js';
 import {
   DEFAULT_THEME_ID,
   applyThemeToDocument,
@@ -85,34 +86,6 @@ const profileViewsCount = document.getElementById('profileViewsCount');
 const profileSerialBadge = document.getElementById('profileSerialBadge');
 const copyToast = document.getElementById('copyToast');
 const customCursorEl = document.getElementById('vex-custom-cursor');
-
-const PROFILE_FONT_MAP = {
-  ibm_plex: '"IBM Plex Sans Arabic", "Inter", -apple-system, sans-serif',
-  cairo: '"Cairo", "IBM Plex Sans Arabic", sans-serif',
-  tajawal: '"Tajawal", "IBM Plex Sans Arabic", sans-serif',
-  almarai: '"Almarai", "IBM Plex Sans Arabic", sans-serif',
-  changa: '"Changa", "IBM Plex Sans Arabic", sans-serif',
-  readex_pro: '"Readex Pro", "IBM Plex Sans Arabic", sans-serif',
-  rubik: '"Rubik", "IBM Plex Sans Arabic", sans-serif',
-  alexandria: '"Alexandria", "IBM Plex Sans Arabic", sans-serif',
-  noto_kufi: '"Noto Kufi Arabic", "IBM Plex Sans Arabic", sans-serif',
-  amiri: '"Amiri", serif',
-  reem_kufi: '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif',
-  aref_ruqaa: '"Aref Ruqaa", serif',
-  inter: '"Inter", "IBM Plex Sans Arabic", sans-serif',
-  jetbrains_mono: '"JetBrains Mono", "IBM Plex Sans Arabic", monospace',
-  space_grotesk: '"Space Grotesk", "IBM Plex Sans Arabic", sans-serif',
-  orbitron: '"Orbitron", "IBM Plex Sans Arabic", sans-serif',
-  cinzel: '"Cinzel", "IBM Plex Sans Arabic", serif',
-  playfair_display: '"Playfair Display", "Amiri", serif',
-  press_start_2p: '"Press Start 2P", "Cairo", monospace',
-  syne: '"Syne", "IBM Plex Sans Arabic", sans-serif',
-  outfit: '"Outfit", "IBM Plex Sans Arabic", sans-serif',
-  fira_code: '"Fira Code", "IBM Plex Sans Arabic", monospace',
-  bebas_neue: '"Bebas Neue", "Cairo", sans-serif',
-  righteous: '"Righteous", "Cairo", sans-serif',
-  silkscreen: '"Silkscreen", "Cairo", monospace',
-};
 
 let toastTimer = null;
 let typewriterTimer = null;
@@ -825,8 +798,9 @@ function renderProfile(profile, links, platformBadges = [], isFreshResponse = fa
     ['centered', 'split', 'minimal', 'banner'].includes(layout) ? `layout-${layout}` : 'layout-centered'
   );
 
-  const fontKey = String(profile.font_family || 'ibm_plex').toLowerCase();
-  const resolvedFont = PROFILE_FONT_MAP[fontKey] || PROFILE_FONT_MAP.ibm_plex;
+  const fontEntry = resolveFontEntry(profile.font_family || 'ibm_plex');
+  const resolvedFont = buildFontFamilyCss(fontEntry);
+  void loadGoogleFont(fontEntry.name);
   glassProfileCard.style.setProperty('--vex-profile-font', resolvedFont);
   glassProfileCard.style.fontFamily = resolvedFont;
   glassProfileCard.classList.add('vex-custom-font-active');

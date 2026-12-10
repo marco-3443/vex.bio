@@ -1349,8 +1349,11 @@ html.vex-custom-cursor-active [role='button'] {
   animation: vex-rgb-flow 3.2s linear infinite;
 }
 
-/* 25-Font Forced Profile Typography Override */
+/* 100-Font Forced Profile Typography Override */
 .vex-custom-font-active,
+.vex-custom-font-active .profile-card,
+.vex-custom-font-active #profileName,
+.vex-custom-font-active #profileBio,
 .vex-custom-font-active #profileDisplayName,
 .vex-custom-font-active #profileBioText,
 .vex-custom-font-active #livePrevName,
